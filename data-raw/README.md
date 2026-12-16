@@ -8,7 +8,7 @@ package root, the full build runs with:
 source("data-raw/run_all.R")
 ```
 
-The build requires R >= 4.1 with `data.table` and `qs2`. A full run downloads
+The build requires R >= 4.1 with `data.table`, `qs2` and `jsonlite`. A full run downloads
 about 170 MB, of which 88 MB is the ISTAT reconstruction archive, and takes
 about 10 minutes. Files in `raw/`, `intermediate/` and `output/*.qs2` are not
 versioned. The entire `data-raw/` folder is excluded from the package build via
@@ -20,7 +20,11 @@ versioned. The entire `data-raw/` folder is excluded from the package build via
 | Parse | `01_read_sources.R` | `intermediate/sources_YYYY.qs2`: codes as published, one file per year |
 | Crosswalk | `02_crosswalk.R` | `crosswalk.csv` (versioned), `output/boundary_changes.csv`, `output/new_municipalities.csv` |
 | Harmonize | `03_harmonize.R` | `output/respop_YYYY.qs2` (zstd level 22), `data/*.rda` |
+| Classifications | `05_classifications.R` | adds classification columns to `data/municipality_code.rda`; `output/classification_merges.csv` |
 | Validate | `04_validate.R` | stops on any failed check; `output/large_changes.csv` for review |
+
+`05_classifications.R` runs after `03_harmonize.R` and before `04_validate.R`,
+which also checks the classifications.
 
 ## Sources
 
@@ -35,6 +39,15 @@ versioned. The entire `data-raw/` folder is excluded from the package build via
   publishes 2026 as an estimate.
 - Codes and changes: current list of municipalities and administrative changes
   since 1991 ([ISTAT codes](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/)).
+- Classifications: [SITUAS](https://situas.istat.it/web/#/territorio), read
+  through its JSON API
+  (`https://situas-servizi.istat.it/publish/reportspooljson?pfun=<report>&pdata=<dd/mm/yyyy>`)
+  on 1 January 2026. Report 73, "Comuni - Caratteristiche del territorio",
+  gives the altitude zone, the altitude of the town hall, coastal and
+  small-island municipalities and the degree of urbanisation 2021. Report 74,
+  "Comuni - Dimensione", gives the area in force in 2026. Report 75, "Comuni -
+  Aree di policy", gives the 2020 inner areas classification used for the
+  2021-2027 SNAI cycle. Report 61 gives the cadastral codes.
 
 Ages run from 0 to 100, with 100 meaning 100 and over.
 
@@ -54,6 +67,32 @@ appears in source data after its suppression.
 The populations of all source codes that reach the same municipality are then
 summed. `crosswalk.csv` records every mapping with its full path, so each
 conversion can be checked by hand.
+
+## Municipal classifications
+
+SITUAS reports read on 1 January 2026 already cover the 7,896 municipalities of
+2026, so no crosswalk is needed. From that date, however, SITUAS assigns the 377
+Sardinian municipalities the codes of the new Sardinian provinces (112 to 119),
+while `Elenco-comuni-italiani.csv` and POSAS 2026 still use the previous codes
+(provinces 90, 91, 92, 95 and 111). `05_classifications.R` matches the two lists
+by cadastral code, which is unique in both.
+
+Seven municipalities were formed by mergers after the reference date for degree
+of urbanisation (SITUAS 1 January 2022) or inner areas (SITUAS 1 January 2023).
+ISTAT assigns their classes in SITUAS, and those values are kept.
+`output/classification_merges.csv` compares each new municipality, by field,
+with the municipalities that formed it and flags whether each value matches that
+of the municipality with the largest resident population. This holds in every
+case except the town hall altitude of Bardello con Malgesso e Bregano and
+Uggiate con Ronago, which follows the new town hall. `04_validate.R` checks that
+every class except altitude follows this rule.
+
+The legal classification of mountain municipalities (totally, partially or not
+mountainous, Law 991/1952) is not included: SITUAS has no such field, and the
+ISTAT geographic statistics page on municipalities provides no file for the 2026
+municipalities. SITUAS report 75 has a binary field `ZONE_MONTANE_2014`, which
+does not distinguish totally from partially mountainous municipalities and is
+not used.
 
 ## Known limits
 

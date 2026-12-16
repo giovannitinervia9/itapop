@@ -31,22 +31,22 @@ get_itapop(
 results remain split by sex, citizenship (Italian or foreign), and single
 year of age. Defaults are \code{TRUE}; \code{FALSE} sums across that dimension.}
 
-\item{age_breaks}{Optional integer vector of the lower bounds of age
-groups, such as \code{c(0, 15, 65)} or \code{seq(0, 100, 5)}. It must start at 0,
-be strictly increasing and lie between 0 and 100. When given, the output
-has an \code{age_group} column (an ordered factor with labels such as
-\code{"0-14"}, \code{"15-64"} and \code{"65+"}) instead of \code{age}. The last group is open
-and also holds the 100-and-over age class. Requires \code{by_age = TRUE}.}
+\item{age_breaks}{Optional integer vector of lower bounds for age groups,
+such as \code{c(0, 15, 65)} or \code{seq(0, 100, 5)}. It must start at 0, be strictly
+increasing and lie between 0 and 100. When supplied, the output contains an
+\code{age_group} column (an ordered factor with labels such as \code{"0-14"},
+\code{"15-64"} and \code{"65+"}) instead of \code{age}. The last group is open and
+includes the 100-and-over age class. Requires \code{by_age = TRUE}.}
 
 \item{region, province, municipality}{Optional filters. Each accepts ISTAT
 codes (numeric), as in \link{region_code}, \link{province_code} and
-\link{municipality_code}, or names (character). Provinces can also be given by
-their two-letter abbreviation, such as \code{"MI"} or \code{"NA"} for Napoli.
-Bilingual names match in full or by either language, such as
-\code{"Bolzano/Bozen"}, \code{"Bolzano"} or \code{"Bozen"}. Unknown values give an error.
-The filters work with every \code{geo_level}: with \code{geo_level = "region"} and
-\code{province = "MI"}, for example, the result holds the population of the
-province of Milano under its region.}
+\link{municipality_code}, or names (character). Provinces can also be specified
+by two-letter abbreviation, such as \code{"MI"} or \code{"NA"} for Napoli. Bilingual
+names match in full or by either language, such as \code{"Bolzano/Bozen"},
+\code{"Bolzano"} or \code{"Bozen"}. Unknown values raise an error. The filters work
+at every \code{geo_level}: for example, \code{geo_level = "region"} with
+\code{province = "MI"} returns the population of the province of Milano under
+its region.}
 
 \item{include_names}{Logical flag. When \code{TRUE} (default), official names
 for regions, provinces, and municipalities are attached.}
@@ -87,16 +87,16 @@ came from are estimated; at the municipality level, those rows have
 The 2026 figures are provisional ISTAT estimates and are not marked.
 
 The \code{region}, \code{province} and \code{municipality} filters select municipalities
-by their 2026 boundaries and their 2026 province and region, in every year.
-Each year is filtered right after loading, so only the selected
-municipalities are kept in memory. Several values in one argument select
-their union; several arguments select their intersection, so
-\code{province = c("MI", "TO")} selects both provinces, while
+using 2026 boundaries, provinces and regions in every year. Each year is
+filtered immediately after loading, so only the selected municipalities are
+kept in memory. Multiple values in one argument select their union; multiple
+arguments select their intersection. For example, \code{province = c("MI", "TO")}
+selects both provinces, whereas
 \verb{region = "Lombardia", province = c("MI", "TO")} selects only Milano. Names
-are matched in full and ignoring case. A municipality name shared by
-municipalities in different provinces, such as Castro, Livo, Peglio, Samone
-and San Teodoro, gives an error that lists the candidate codes, and such
-municipalities must be given by code.
+are matched in full, ignoring case. A municipality name shared across
+provinces, such as Castro, Livo, Peglio, Samone and San Teodoro, raises an
+error listing the candidate codes; these municipalities must be specified by
+code.
 }
 \examples{
 \dontrun{

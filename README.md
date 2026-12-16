@@ -58,6 +58,79 @@ Files are downloaded on first use and read from a local cache on later calls
 downloading; scripts need `force_download = TRUE` (or `overwrite = TRUE`).
 `download_itapop_data()` returns one year of data without aggregation.
 
+## Age groups and geographic filters
+
+`age_breaks` sums single years of age into groups. It takes the lower bound of
+each group, starting at 0, and returns an `age_group` column in place of `age`.
+The last group is open and includes ages 100 and over.
+
+`region`, `province` and `municipality` keep only the selected municipalities.
+Each accepts codes or case-insensitive names; provinces can also be specified by
+two-letter abbreviation. Multiple values in one argument are combined, and
+multiple arguments must all match. The filters use 2026 boundaries and provinces
+in every year and work at every `geo_level`.
+
+```r
+# Province of Napoli ("NA") in 2026, by broad age group
+napoli <- get_itapop(2026, province = "NA", geo_level = "province",
+                     by_sex = FALSE, by_citizenship = FALSE,
+                     age_breaks = c(0, 15, 65))
+napoli[, c("province_name", "age_group", "resident_population_jan_1")]
+#>   province_name age_group resident_population_jan_1
+#> 1        Napoli      0-14                    399022
+#> 2        Napoli     15-64                   1935572
+#> 3        Napoli       65+                    620253
+
+# Five-year age groups for two municipalities
+two <- get_itapop(2026, municipality = c("Bologna", "Bolzano"),
+                  by_sex = FALSE, by_citizenship = FALSE,
+                  age_breaks = seq(0, 100, 5))
+```
+
+Names shared by multiple municipalities, such as Samone (Torino and Trento),
+raise an error listing their codes; the code must be used instead.
+
+## Municipal classifications
+
+`municipality_code` also includes ISTAT classifications of the 2026
+municipalities: altitude zone, town hall altitude, area, coastal and
+small-island status, degree of urbanisation (DEGURBA 2021) and inner areas
+classification (SNAI 2020). `get_itapop()` does not attach them, but they can be
+merged with its output by `municipality_code` and used to aggregate the
+population.
+
+```r
+pop <- get_itapop(2026, by_sex = FALSE, by_citizenship = FALSE, by_age = FALSE)
+pop <- merge(pop, municipality_code[, c("municipality_code", "degurba")],
+             by = "municipality_code")
+aggregate(resident_population_jan_1 ~ degurba, data = pop, FUN = sum)
+#>             degurba resident_population_jan_1
+#> 1            cities                  21712662
+#> 2 towns and suburbs                  26771963
+#> 3       rural areas                  10458203
+
+# Share of residents aged 65 and over by inner area class
+pop <- get_itapop(2026, by_sex = FALSE, by_citizenship = FALSE,
+                  age_breaks = c(0, 65))
+pop <- merge(pop, municipality_code[, c("municipality_code", "inner_area")],
+             by = "municipality_code")
+tab <- xtabs(resident_population_jan_1 ~ inner_area + age_group, data = pop)
+round(100 * proportions(tab, margin = 1), 1)
+#>                       age_group
+#> inner_area             0-64  65+
+#>   pole                 74.5 25.5
+#>   inter-municipal pole 74.9 25.1
+#>   belt                 75.7 24.3
+#>   intermediate         74.4 25.6
+#>   peripheral           73.1 26.9
+#>   ultra-peripheral     72.0 28.0
+```
+
+The classifications describe the 2026 municipalities and are the same for every
+year. The legal classification of mountain municipalities (totally, partially or
+not mountainous) is not included because no official ISTAT source covers the 2026
+municipalities.
+
 ## Linking other municipal data
 
 Data from other sources, such as deaths, hospital admissions, election results
@@ -141,6 +214,11 @@ Codes used before they existed are not checked. The full mapping table is
   `estimated` column, which applies only to the split-off municipalities
   described below.
 - Codes: [list of municipalities and administrative changes since 1991](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/).
+- Classifications: [SITUAS](https://situas.istat.it/web/#/territorio), the
+  ISTAT system of territorial units, on 1 January 2026 (reports "Comuni -
+  Caratteristiche del territorio", "Comuni - Dimensione" and "Comuni - Aree di
+  policy"); see also
+  [main geographic statistics on municipalities](https://www.istat.it/classificazione/principali-statistiche-geografiche-sui-comuni/).
 
 ## Method and limits
 

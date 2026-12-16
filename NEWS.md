@@ -9,6 +9,15 @@
   local caching.
 * Adds `harmonize_codes()` and `municipality_crosswalk` to map historical
   ISTAT municipality codes from 1991 onward to 2026 municipalities.
+* `get_itapop()` sums single years of age into groups with `age_breaks`,
+  returning an ordered `age_group` column.
+* `get_itapop()` keeps only selected municipalities with `region`,
+  `province` and `municipality`, which accept codes, names and province
+  abbreviations, and are applied to each year before aggregation.
+* `municipality_code` includes ISTAT classifications of the 2026
+  municipalities from SITUAS: `altitude_zone`, `altitude`, `area_km2`,
+  `coastal`, `island`, `degurba` (degree of urbanisation 2021) and
+  `inner_area` (SNAI inner areas 2020).
 * Includes scripts in `data-raw/` to rebuild all datasets from the ISTAT
   sources.
 * Baranzate, Mappano and Misiliscemi, which were split off from other

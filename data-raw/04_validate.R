@@ -119,6 +119,39 @@ ok(nrow(chk) == nrow(known) && all(chk$municipality_name == chk$municipality_nam
 big <- d[year == max(all_years), .(p = sum(resident_population_jan_1)), by = municipality_code][order(-p)][1:3]
 ok(identical(big$municipality_code, c(58091L, 15146L, 63049L)), "largest municipalities are Roma, Milano, and Napoli")
 
+# Municipal classifications (added by 05_classifications.R) ---------------------
+mc_cols <- c("municipality_code", "istat_code", "municipality_name", "municipality_name_full", "province_code",
+             "region_code", "altitude_zone", "altitude", "area_km2", "coastal", "island", "degurba", "inner_area")
+ok(identical(names(municipality_code), mc_cols), "municipality_code has the 6 lookup columns followed by the 7 classification columns")
+cls <- as.data.table(municipality_code)
+ok(!anyNA(cls), "classification columns have no missing values")
+ok(identical(levels(cls$altitude_zone), c("inner mountain", "coastal mountain", "inner hill", "coastal hill", "plain")) &&
+     identical(levels(cls$degurba), c("cities", "towns and suburbs", "rural areas")) &&
+     identical(levels(cls$inner_area), c("pole", "inter-municipal pole", "belt", "intermediate", "peripheral",
+                                         "ultra-peripheral")) &&
+     is.logical(cls$coastal) && is.logical(cls$island) && is.integer(cls$altitude) && is.numeric(cls$area_km2),
+   "classification columns have the expected types and levels")
+ok(all(table(cls$altitude_zone) > 0) && all(table(cls$degurba) > 0) && all(table(cls$inner_area) > 0),
+   "every class of altitude_zone, degurba and inner_area is used")
+ok(cls[, all(altitude >= -10 & altitude <= 2100) && all(area_km2 > 0)] && abs(sum(cls$area_km2) - 302070) < 300,
+   "altitudes lie between -10 and 2,100 m, areas are positive and sum to about 302,070 km2")
+ok(identical(cls[island == TRUE & !coastal, municipality_code], 17111L),
+   "every small-island municipality is coastal except Monte Isola, on Lake Iseo")
+ok(cls[region_code %in% c(19L, 20L) & island, .N] < cls[island == TRUE, .N] && cls[island == TRUE, .N] > 20 &&
+     cls[island == TRUE, .N] < 50, "small-island municipalities are between 20 and 50, and not only in Sicily and Sardinia")
+spot <- cls[.(c(58091L, 15146L, 7022L, 84020L, 63049L, 27042L, 22205L)), on = "municipality_code"]
+ok(identical(spot$coastal, c(TRUE, FALSE, FALSE, TRUE, TRUE, TRUE, FALSE)) &&
+     identical(as.character(spot$altitude_zone), c("plain", "plain", "inner mountain", "plain", "coastal hill",
+                                                   "plain", "inner mountain")) &&
+     identical(spot$island, c(FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE)) &&
+     identical(as.character(spot$degurba[c(1, 2, 5)]), rep("cities", 3)) &&
+     identical(as.character(spot$inner_area[c(1, 2, 5)]), rep("pole", 3)) &&
+     identical(as.character(spot$inner_area[4]), "ultra-peripheral"),
+   "spot checks: Roma coastal plain, Milano inland plain, Courmayeur inner mountain, Lampedusa e Linosa island")
+merges <- fread(file.path(out_dir, "classification_merges.csv"))
+ok(merges[source_field != "ALT", all(same_as_largest)],
+   "municipalities merged after the classification date have the classes of their largest component")
+
 # Flag large year-on-year changes for manual review -----------------------------
 tot <- d[, .(p = sum(resident_population_jan_1)), by = .(municipality_code, year)][order(municipality_code, year)]
 tot[, prev := shift(p), by = municipality_code]

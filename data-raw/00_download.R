@@ -15,6 +15,15 @@
 # Current list of municipalities, administrative changes since 1991, and list
 # of suppressed municipalities:
 #   https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/
+# Municipal classifications from the ISTAT SITUAS system (https://situas.istat.it),
+# read through its JSON API. Report 73 "Comuni - Caratteristiche del territorio"
+# (altitude zone, altitude, coastal and island municipalities, degree of
+# urbanisation), report 74 "Comuni - Dimensione" (area) and report 75 "Comuni -
+# Aree di policy" (inner areas), plus report 61 (codes and cadastral codes),
+# used to match the SITUAS codes to those of the population data. The 2026
+# files describe the municipalities on 1 January 2026; the 2022 and 2023 files
+# describe the municipalities that merged later and are only used to check how
+# ISTAT classified the mergers.
 
 source("data-raw/config.R")
 
@@ -29,6 +38,15 @@ files <- c(
   elenco_comuni.csv          = file.path(istat, "Elenco-comuni-italiani.csv"),
   soppressi.zip              = file.path(istat, "Elenco-comuni-soppressi.zip")
 )
+situas <- "https://situas-servizi.istat.it/publish/reportspooljson?pfun=%d&pdata=%s"
+files["situas_61_2026.json"] <- sprintf(situas, 61L, "01/01/2026")
+files["situas_73_2026.json"] <- sprintf(situas, 73L, "01/01/2026")
+files["situas_74_2026.json"] <- sprintf(situas, 74L, "01/01/2026")
+files["situas_75_2026.json"] <- sprintf(situas, 75L, "01/01/2026")
+files["situas_73_2022.json"] <- sprintf(situas, 73L, "01/01/2022")
+files["situas_74_2022.json"] <- sprintf(situas, 74L, "01/01/2022")
+files["situas_74_2023.json"] <- sprintf(situas, 74L, "01/01/2023")
+files["situas_75_2023.json"] <- sprintf(situas, 75L, "01/01/2023")
 for (y in census_years) {
   files[sprintf("posas_%d.zip", y)] <- sprintf("%s/posas/POSAS_%d_it_Comuni.zip", demo, y)
   files[sprintf("strasa_%d.zip", y)] <- sprintf("%s/strasa/STRASA_%d_it_Comuni.zip", demo, y)

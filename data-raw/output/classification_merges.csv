@@ -1,0 +1,41 @@
+municipality_code,municipality_name,source_field,reference_date,components,component_population,component_values,largest_component,value_2026,same_as_largest
+5122,Moransengo-Tonengo,ALT,2022-01-01,5110 Tonengo; 5079 Moransengo,211; 186,443; 402,5110,443,TRUE
+5122,Moransengo-Tonengo,COM_ISO,2022-01-01,5110 Tonengo; 5079 Moransengo,211; 186,0; 0,5110,0,TRUE
+5122,Moransengo-Tonengo,COM_LIT,2022-01-01,5110 Tonengo; 5079 Moransengo,211; 186,0; 0,5110,0,TRUE
+5122,Moransengo-Tonengo,DEGURBA_2021,2022-01-01,5110 Tonengo; 5079 Moransengo,211; 186,3; 3,5110,3,TRUE
+5122,Moransengo-Tonengo,ZONA_ALT,2022-01-01,5110 Tonengo; 5079 Moransengo,211; 186,3; 3,5110,3,TRUE
+12144,Bardello con Malgesso e Bregano,ALT,2022-01-01,12009 Bardello; 12095 Malgesso; 12018 Bregano,1598; 1215; 821,256; 258; 300,12009,300,FALSE
+12144,Bardello con Malgesso e Bregano,COM_ISO,2022-01-01,12009 Bardello; 12095 Malgesso; 12018 Bregano,1598; 1215; 821,0; 0; 0,12009,0,TRUE
+12144,Bardello con Malgesso e Bregano,COM_LIT,2022-01-01,12009 Bardello; 12095 Malgesso; 12018 Bregano,1598; 1215; 821,0; 0; 0,12009,0,TRUE
+12144,Bardello con Malgesso e Bregano,DEGURBA_2021,2022-01-01,12009 Bardello; 12095 Malgesso; 12018 Bregano,1598; 1215; 821,2; 2; 2,12009,2,TRUE
+12144,Bardello con Malgesso e Bregano,ZONA_ALT,2022-01-01,12009 Bardello; 12095 Malgesso; 12018 Bregano,1598; 1215; 821,3; 3; 3,12009,3,TRUE
+13256,Uggiate con Ronago,ALT,2022-01-01,13228 Uggiate-Trevano; 13199 Ronago,5037; 1630,418; 365,13228,365,FALSE
+13256,Uggiate con Ronago,COM_ISO,2022-01-01,13228 Uggiate-Trevano; 13199 Ronago,5037; 1630,0; 0,13228,0,TRUE
+13256,Uggiate con Ronago,COM_LIT,2022-01-01,13228 Uggiate-Trevano; 13199 Ronago,5037; 1630,0; 0,13228,0,TRUE
+13256,Uggiate con Ronago,DEGURBA_2021,2022-01-01,13228 Uggiate-Trevano; 13199 Ronago,5037; 1630,2; 2,13228,2,TRUE
+13256,Uggiate con Ronago,ZONA_ALT,2022-01-01,13228 Uggiate-Trevano; 13199 Ronago,5037; 1630,3; 3,13228,3,TRUE
+13256,Uggiate con Ronago,AREE_INT_2020,2023-01-01,13228 Uggiate-Trevano; 13199 Ronago,5145; 1651,D; D,13228,D,TRUE
+18026,Campospinoso Albaredo,ALT,2022-01-01,18026 Campospinoso; 18002 Albaredo Arnaboldi,1091; 225,62; 60,18026,62,TRUE
+18026,Campospinoso Albaredo,COM_ISO,2022-01-01,18026 Campospinoso; 18002 Albaredo Arnaboldi,1091; 225,0; 0,18026,0,TRUE
+18026,Campospinoso Albaredo,COM_LIT,2022-01-01,18026 Campospinoso; 18002 Albaredo Arnaboldi,1091; 225,0; 0,18026,0,TRUE
+18026,Campospinoso Albaredo,DEGURBA_2021,2022-01-01,18026 Campospinoso; 18002 Albaredo Arnaboldi,1091; 225,3; 3,18026,3,TRUE
+18026,Campospinoso Albaredo,ZONA_ALT,2022-01-01,18026 Campospinoso; 18002 Albaredo Arnaboldi,1091; 225,5; 5,18026,5,TRUE
+18026,Campospinoso Albaredo,AREE_INT_2020,2023-01-01,18026 Campospinoso; 18002 Albaredo Arnaboldi,1093; 234,C; C,18026,C,TRUE
+24128,Sovizzo,ALT,2022-01-01,24103 Sovizzo; 24044 Gambugliano,7454; 829,47; 136,24103,47,TRUE
+24128,Sovizzo,COM_ISO,2022-01-01,24103 Sovizzo; 24044 Gambugliano,7454; 829,0; 0,24103,0,TRUE
+24128,Sovizzo,COM_LIT,2022-01-01,24103 Sovizzo; 24044 Gambugliano,7454; 829,0; 0,24103,0,TRUE
+24128,Sovizzo,DEGURBA_2021,2022-01-01,24103 Sovizzo; 24044 Gambugliano,7454; 829,2; 3,24103,2,TRUE
+24128,Sovizzo,ZONA_ALT,2022-01-01,24103 Sovizzo; 24044 Gambugliano,7454; 829,3; 3,24103,3,TRUE
+24128,Sovizzo,AREE_INT_2020,2023-01-01,24103 Sovizzo; 24044 Gambugliano,7460; 848,C; C,24103,C,TRUE
+25075,Setteville,ALT,2022-01-01,25070 Quero Vas; 25002 Alano di Piave,3116; 2665,277; 300,25070,277,TRUE
+25075,Setteville,COM_ISO,2022-01-01,25070 Quero Vas; 25002 Alano di Piave,3116; 2665,0; 0,25070,0,TRUE
+25075,Setteville,COM_LIT,2022-01-01,25070 Quero Vas; 25002 Alano di Piave,3116; 2665,0; 0,25070,0,TRUE
+25075,Setteville,DEGURBA_2021,2022-01-01,25070 Quero Vas; 25002 Alano di Piave,3116; 2665,3; 3,25070,3,TRUE
+25075,Setteville,ZONA_ALT,2022-01-01,25070 Quero Vas; 25002 Alano di Piave,3116; 2665,1; 1,25070,1,TRUE
+25075,Setteville,AREE_INT_2020,2023-01-01,25070 Quero Vas; 25002 Alano di Piave,3068; 2700,C; C,25070,C,TRUE
+28108,Santa Caterina d'Este,ALT,2022-01-01,28022 Carceri; 28098 Vighizzolo d'Este,1492; 897,12; 8,28022,12,TRUE
+28108,Santa Caterina d'Este,COM_ISO,2022-01-01,28022 Carceri; 28098 Vighizzolo d'Este,1492; 897,0; 0,28022,0,TRUE
+28108,Santa Caterina d'Este,COM_LIT,2022-01-01,28022 Carceri; 28098 Vighizzolo d'Este,1492; 897,0; 0,28022,0,TRUE
+28108,Santa Caterina d'Este,DEGURBA_2021,2022-01-01,28022 Carceri; 28098 Vighizzolo d'Este,1492; 897,3; 3,28022,3,TRUE
+28108,Santa Caterina d'Este,ZONA_ALT,2022-01-01,28022 Carceri; 28098 Vighizzolo d'Este,1492; 897,5; 5,28022,5,TRUE
+28108,Santa Caterina d'Este,AREE_INT_2020,2023-01-01,28022 Carceri; 28098 Vighizzolo d'Este,1473; 865,C; C,28022,C,TRUE

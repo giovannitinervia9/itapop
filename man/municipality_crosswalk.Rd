@@ -5,7 +5,7 @@
 \alias{municipality_crosswalk}
 \title{Crosswalk from historical municipality codes to 2026 municipalities}
 \format{
-A data frame with 9,002 rows and 5 variables:
+A data frame with 9,379 rows and 5 variables:
 \describe{
 \item{code}{Historical ISTAT municipality code (integer).}
 \item{istat_code}{Historical ISTAT municipality code as a 6-character string (character).}
@@ -32,5 +32,11 @@ or Sardinian municipalities in 2006 and 2016). \code{to_year} is the last year i
 which the code can be used: the year of the change that retired it, or 2026
 for codes still in use. \code{from_year} is always 1991, the first year of the
 ISTAT register, so years before a code existed are not checked.
+
+The table also includes the 377 codes of the new Sardinian provinces (112 to
+119), which ISTAT SITUAS uses from 1 January 2026 (for example 112050 for
+Sassari), while the 2026 population files still use the previous codes (090064).
+Each new code maps to the same municipality as its previous code. The two codes
+are matched by cadastral code.
 }
 \keyword{datasets}

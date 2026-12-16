@@ -107,6 +107,11 @@ ok(!anyNA(mc) && !anyDuplicated(mc$code) && all(mc$from_year <= mc$to_year) &&
    "municipality_crosswalk has one complete row per code and maps only to 2026 municipalities")
 ok(all(municipality_code$municipality_code %in% mc[to_year == max(all_years), municipality_code[code == municipality_code]]),
    "every 2026 municipality code maps to itself in 2026")
+sard_new <- mc[code %/% 1000L %in% 112:119]
+ok(nrow(sard_new) == 377L && !anyDuplicated(sard_new$municipality_code) &&
+     all(sard_new$municipality_code %in% municipality_code$municipality_code[municipality_code$region_code == 20L]) &&
+     mc[code == 112050L, municipality_code] == 90064L && mc[code == 118006L, municipality_code] == 92009L,
+   "the 377 SITUAS 2026 Sardinian codes map one-to-one to Sardinian municipalities (Sassari, Cagliari)")
 
 # Spot checks against official ISTAT codes --------------------------------------
 known <- data.table(
@@ -125,10 +130,10 @@ mc_cols <- c("municipality_code", "istat_code", "municipality_name", "municipali
 ok(identical(names(municipality_code), mc_cols), "municipality_code has the 6 lookup columns followed by the 7 classification columns")
 cls <- as.data.table(municipality_code)
 ok(!anyNA(cls), "classification columns have no missing values")
-ok(identical(levels(cls$altitude_zone), c("inner mountain", "coastal mountain", "inner hill", "coastal hill", "plain")) &&
-     identical(levels(cls$degurba), c("cities", "towns and suburbs", "rural areas")) &&
-     identical(levels(cls$inner_area), c("pole", "inter-municipal pole", "belt", "intermediate", "peripheral",
-                                         "ultra-peripheral")) &&
+ok(identical(levels(cls$altitude_zone), c("Montagna interna", "Montagna litoranea", "Collina interna", "Collina litoranea", "Pianura")) &&
+     identical(levels(cls$degurba), c("Citt\u00e0", "Piccole citt\u00e0 e sobborghi", "Zone rurali")) &&
+     identical(levels(cls$inner_area), c("Polo", "Polo intercomunale", "Cintura", "Intermedio", "Periferico",
+                                         "Ultraperiferico")) &&
      is.logical(cls$coastal) && is.logical(cls$island) && is.integer(cls$altitude) && is.numeric(cls$area_km2),
    "classification columns have the expected types and levels")
 ok(all(table(cls$altitude_zone) > 0) && all(table(cls$degurba) > 0) && all(table(cls$inner_area) > 0),
@@ -141,12 +146,12 @@ ok(cls[region_code %in% c(19L, 20L) & island, .N] < cls[island == TRUE, .N] && c
      cls[island == TRUE, .N] < 50, "small-island municipalities are between 20 and 50, and not only in Sicily and Sardinia")
 spot <- cls[.(c(58091L, 15146L, 7022L, 84020L, 63049L, 27042L, 22205L)), on = "municipality_code"]
 ok(identical(spot$coastal, c(TRUE, FALSE, FALSE, TRUE, TRUE, TRUE, FALSE)) &&
-     identical(as.character(spot$altitude_zone), c("plain", "plain", "inner mountain", "plain", "coastal hill",
-                                                   "plain", "inner mountain")) &&
+     identical(as.character(spot$altitude_zone), c("Pianura", "Pianura", "Montagna interna", "Pianura", "Collina litoranea",
+                                                   "Pianura", "Montagna interna")) &&
      identical(spot$island, c(FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE)) &&
-     identical(as.character(spot$degurba[c(1, 2, 5)]), rep("cities", 3)) &&
-     identical(as.character(spot$inner_area[c(1, 2, 5)]), rep("pole", 3)) &&
-     identical(as.character(spot$inner_area[4]), "ultra-peripheral"),
+     identical(as.character(spot$degurba[c(1, 2, 5)]), rep("Citt\u00e0", 3)) &&
+     identical(as.character(spot$inner_area[c(1, 2, 5)]), rep("Polo", 3)) &&
+     identical(as.character(spot$inner_area[4]), "Ultraperiferico"),
    "spot checks: Roma coastal plain, Milano inland plain, Courmayeur inner mountain, Lampedusa e Linosa island")
 merges <- fread(file.path(out_dir, "classification_merges.csv"))
 ok(merges[source_field != "ALT", all(same_as_largest)],

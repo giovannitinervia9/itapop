@@ -97,17 +97,18 @@ municipalities: altitude zone, town hall altitude, area, coastal and
 small-island status, degree of urbanisation (DEGURBA 2021) and inner areas
 classification (SNAI 2020). `get_itapop()` does not attach them, but they can be
 merged with its output by `municipality_code` and used to aggregate the
-population.
+population. The classes keep the official Italian labels used by ISTAT, such as
+"Pianura", "Città" or "Polo"; `?municipality_code` explains each class.
 
 ```r
 pop <- get_itapop(2026, by_sex = FALSE, by_citizenship = FALSE, by_age = FALSE)
 pop <- merge(pop, municipality_code[, c("municipality_code", "degurba")],
              by = "municipality_code")
 aggregate(resident_population_jan_1 ~ degurba, data = pop, FUN = sum)
-#>             degurba resident_population_jan_1
-#> 1            cities                  21712662
-#> 2 towns and suburbs                  26771963
-#> 3       rural areas                  10458203
+#>                     degurba resident_population_jan_1
+#> 1                     Città                  21712662
+#> 2 Piccole città e sobborghi                  26771963
+#> 3               Zone rurali                  10458203
 
 # Share of residents aged 65 and over by inner area class
 pop <- get_itapop(2026, by_sex = FALSE, by_citizenship = FALSE,
@@ -116,14 +117,14 @@ pop <- merge(pop, municipality_code[, c("municipality_code", "inner_area")],
              by = "municipality_code")
 tab <- xtabs(resident_population_jan_1 ~ inner_area + age_group, data = pop)
 round(100 * proportions(tab, margin = 1), 1)
-#>                       age_group
-#> inner_area             0-64  65+
-#>   pole                 74.5 25.5
-#>   inter-municipal pole 74.9 25.1
-#>   belt                 75.7 24.3
-#>   intermediate         74.4 25.6
-#>   peripheral           73.1 26.9
-#>   ultra-peripheral     72.0 28.0
+#>                     age_group
+#> inner_area           0-64  65+
+#>   Polo               74.5 25.5
+#>   Polo intercomunale 74.9 25.1
+#>   Cintura            75.7 24.3
+#>   Intermedio         74.4 25.6
+#>   Periferico         73.1 26.9
+#>   Ultraperiferico    72.0 28.0
 ```
 
 The classifications describe the 2026 municipalities and are the same for every
@@ -194,7 +195,8 @@ municipality's code changed more than once. Torre de' Busi was 016215
 (Bergamo), then 097080 (Lecco) from 1992 to January 2018, and then 016215
 again. Sardinian municipalities changed codes when the provinces were
 reorganized in 2006 and again in 2016; some went back to their old code and
-others got a new one. The year only checks whether a code was still in use. A
+others got a new one. The codes of the new Sardinian provinces (112 to 119),
+used by ISTAT from 1 January 2026, also map to the 2026 municipalities. The year only checks whether a code was still in use. A
 code used after it was retired returns `NA`, which usually points to an error
 in the input data. A code stays valid in the year of the change that retires
 it, because ISTAT counts on 1 January of that year still use the old code.

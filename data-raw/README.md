@@ -47,7 +47,7 @@ which also checks the classifications.
   small-island municipalities and the degree of urbanisation 2021. Report 74,
   "Comuni - Dimensione", gives the area in force in 2026. Report 75, "Comuni -
   Aree di policy", gives the 2020 inner areas classification used for the
-  2021-2027 SNAI cycle. Report 61 gives the cadastral codes.
+  2021-2027 SNAI cycle. Report 61 gives the 2026 codes and the cadastral codes.
 
 Ages run from 0 to 100, with 100 meaning 100 and over.
 
@@ -75,7 +75,23 @@ SITUAS reports read on 1 January 2026 already cover the 7,896 municipalities of
 Sardinian municipalities the codes of the new Sardinian provinces (112 to 119),
 while `Elenco-comuni-italiani.csv` and POSAS 2026 still use the previous codes
 (provinces 90, 91, 92, 95 and 111). `05_classifications.R` matches the two lists
-by cadastral code, which is unique in both.
+by cadastral code, which is unique in both. `02_crosswalk.R` uses the same match
+to add the 377 new codes to `municipality_crosswalk`, so `harmonize_codes()`
+converts them.
+
+Factor levels use the official Italian labels:
+
+- `altitude_zone`: Montagna interna, Montagna litoranea, Collina interna,
+  Collina litoranea, Pianura (SITUAS codes 1 to 5), as in the ISTAT codelist
+  `CL_ZONA_ALTIM` (`https://esploradati.istat.it/SDMXWS/rest/codelist/IT1/CL_ZONA_ALTIM`).
+- `degurba`: Città, Piccole città e sobborghi, Zone rurali (codes 1 to 3), the
+  short names of the three classes in the ISTAT note of 20 October 2025 on the
+  2021 update of the degree of urbanisation
+  (`https://www.istat.it/wp-content/uploads/2025/10/Nota-informativa-FUA-20-10-2025.pdf`).
+- `inner_area`: Polo, Polo intercomunale, Cintura, Intermedio, Periferico,
+  Ultraperiferico (codes A to F), as in the `DES_AI_2020` column of the 2020 map
+  of inner areas published by the Department for Cohesion Policies (NUVAP,
+  14 February 2022), without the class letter.
 
 Seven municipalities were formed by mergers after the reference date for degree
 of urbanisation (SITUAS 1 January 2022) or inner areas (SITUAS 1 January 2023).

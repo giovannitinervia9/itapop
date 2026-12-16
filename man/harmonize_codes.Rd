@@ -41,6 +41,11 @@ to the year of the change that retires it, matching ISTAT counts on 1 January
 of that year; later years return \code{NA}. Codes used before the municipality
 existed are not checked. Partial territory transfers between municipalities
 that both continue to exist cannot be represented and are ignored.
+
+The codes of the new Sardinian provinces (112 to 119), which ISTAT SITUAS
+uses from 1 January 2026 (for example 112050 for Sassari), are also
+recognized. They map to the codes used by the 2026 population files
+(090064 for Sassari).
 }
 \examples{
 x <- data.frame(

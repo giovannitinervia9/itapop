@@ -8,7 +8,9 @@
   region or Italy, and `download_itapop_data()` to load a single year with
   local caching.
 * Adds `harmonize_codes()` and `municipality_crosswalk` to map historical
-  ISTAT municipality codes from 1991 onward to 2026 municipalities.
+  ISTAT municipality codes from 1991 onward to 2026 municipalities, including
+  the codes of the new Sardinian provinces (112 to 119) used by ISTAT from
+  1 January 2026.
 * `get_itapop()` sums single years of age into groups with `age_breaks`,
   returning an ordered `age_group` column.
 * `get_itapop()` keeps only selected municipalities with `region`,
@@ -17,7 +19,8 @@
 * `municipality_code` includes ISTAT classifications of the 2026
   municipalities from SITUAS: `altitude_zone`, `altitude`, `area_km2`,
   `coastal`, `island`, `degurba` (degree of urbanisation 2021) and
-  `inner_area` (SNAI inner areas 2020).
+  `inner_area` (SNAI inner areas 2020). Classes keep the official Italian
+  labels.
 * Includes scripts in `data-raw/` to rebuild all datasets from the ISTAT
   sources.
 * Baranzate, Mappano and Misiliscemi, which were split off from other

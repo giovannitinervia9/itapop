@@ -32,6 +32,17 @@ test_that("harmonize_codes follows mergers, province changes and reused codes", 
   ))
 })
 
+test_that("harmonize_codes maps the 2026 codes of the new Sardinian provinces", {
+  x <- data.frame(code = c("112050", "113017", "118006", "090064"), year = 2026)
+  res <- harmonize_codes(x, code = "code", year = "year")
+  expect_identical(res$harmonized_code, c(90064L, 90047L, 92009L, 90064L))  # Sassari, Olbia, Cagliari
+  sard <- municipality_crosswalk[municipality_crosswalk$code %/% 1000L %in% 112:119, ]
+  expect_identical(nrow(sard), 377L)
+  expect_false(anyDuplicated(sard$municipality_code) > 0)
+  expect_true(all(sard$municipality_code %in%
+                    municipality_code$municipality_code[municipality_code$region_code == 20L]))
+})
+
 test_that("harmonize_codes accepts character codes, a single year and a custom column", {
   x <- data.frame(id = c("002114", "015146"))
   res <- harmonize_codes(x, code = "id", year = 2018, to = "mun2026")

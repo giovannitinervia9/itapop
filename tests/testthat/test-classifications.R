@@ -5,10 +5,11 @@ test_that("municipality_code has the classification columns after the lookup col
                                 "island", "degurba", "inner_area"))
   expect_identical(nrow(mc), 7896L)
   expect_false(anyNA(mc))
-  expect_identical(levels(mc$altitude_zone), c("inner mountain", "coastal mountain", "inner hill", "coastal hill", "plain"))
-  expect_identical(levels(mc$degurba), c("cities", "towns and suburbs", "rural areas"))
-  expect_identical(levels(mc$inner_area), c("pole", "inter-municipal pole", "belt", "intermediate", "peripheral",
-                                            "ultra-peripheral"))
+  expect_identical(levels(mc$altitude_zone), c("Montagna interna", "Montagna litoranea", "Collina interna", "Collina litoranea",
+                                              "Pianura"))
+  expect_identical(levels(mc$degurba), c("Citt\u00e0", "Piccole citt\u00e0 e sobborghi", "Zone rurali"))
+  expect_identical(levels(mc$inner_area), c("Polo", "Polo intercomunale", "Cintura", "Intermedio", "Periferico",
+                                            "Ultraperiferico"))
   expect_type(mc$coastal, "logical")
   expect_type(mc$island, "logical")
   expect_type(mc$altitude, "integer")
@@ -19,12 +20,12 @@ test_that("known municipalities have the expected classes", {
   mc <- itapop_dataset("municipality_code")
   get <- function(code, col) as.character(mc[[col]][mc$municipality_code == code])
   expect_identical(get(58091L, "coastal"), "TRUE")              # Roma
-  expect_identical(get(15146L, "altitude_zone"), "plain")       # Milano
+  expect_identical(get(15146L, "altitude_zone"), "Pianura")     # Milano
   expect_identical(get(15146L, "coastal"), "FALSE")
-  expect_identical(get(7022L, "altitude_zone"), "inner mountain") # Courmayeur
+  expect_identical(get(7022L, "altitude_zone"), "Montagna interna") # Courmayeur
   expect_identical(get(84020L, "island"), "TRUE")               # Lampedusa e Linosa
-  expect_identical(get(63049L, "degurba"), "cities")            # Napoli
-  expect_identical(get(63049L, "inner_area"), "pole")
+  expect_identical(get(63049L, "degurba"), "Citt\u00e0")          # Napoli
+  expect_identical(get(63049L, "inner_area"), "Polo")
   expect_identical(mc$municipality_name[mc$island & !mc$coastal], "Monte Isola") # on Lake Iseo
 })
 

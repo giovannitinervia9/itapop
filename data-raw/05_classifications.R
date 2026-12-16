@@ -38,12 +38,8 @@ stopifnot(identical(names(mun), c("municipality_code", "istat_code", "municipali
                                   "municipality_name_full", "province_code", "region_code")))
 
 # SITUAS code on 1 January 2026 -> code used by `{itapop}`, through the cadastral code.
-el <- fread(file.path(raw_dir, "elenco_comuni.csv"), encoding = "Latin-1", colClasses = "character", na.strings = "")
-el <- el[, .(municipality_code = as.integer(`Codice Comune formato alfanumerico`), cadastral = `Codice Catastale del comune`)]
-s61 <- as.data.table(jsonlite::fromJSON(file.path(raw_dir, "situas_61_2026.json"))$resultset)
-code_map <- merge(s61[, .(PRO_COM, cadastral = COD_CATASTO)], el, by = "cadastral")
-stopifnot(nrow(code_map) == nrow(mun), nrow(s61) == nrow(mun), !anyDuplicated(code_map$PRO_COM),
-          setequal(code_map$municipality_code, mun$municipality_code))
+code_map <- situas_code_map()
+stopifnot(nrow(code_map) == nrow(mun), setequal(code_map$municipality_code, mun$municipality_code))
 message(sprintf("SITUAS 2026 codes: %d equal to the itapop codes, %d different (all in Sardinia: %s)",
                 code_map[PRO_COM == municipality_code, .N], code_map[PRO_COM != municipality_code, .N],
                 all(code_map[PRO_COM != municipality_code, municipality_code] %in% mun[region_code == 20L, municipality_code])))
@@ -68,11 +64,17 @@ r75 <- read_situas(75, 2026)
 stopifnot(all(r74$ANNO_AREA == "2026"))
 
 # --- Classes and labels -----------------------------------------------------------
-altitude_zones <- c("1" = "inner mountain", "2" = "coastal mountain", "3" = "inner hill",
-                    "4" = "coastal hill", "5" = "plain")
-degurba_classes <- c("1" = "cities", "2" = "towns and suburbs", "3" = "rural areas")
-inner_classes <- c(A = "pole", B = "inter-municipal pole", C = "belt", D = "intermediate",
-                   E = "peripheral", F = "ultra-peripheral")
+# Official ISTAT Italian labels:
+# - altitude zones: ISTAT codelist CL_ZONA_ALTIM (https://esploradati.istat.it);
+# - degree of urbanisation: short names of the three classes in the ISTAT note
+#   "Aggiornamento al 2021 del grado di urbanizzazione" (20 October 2025);
+# - inner areas: column DES_AI_2020 of "Mappa Aree Interne - Elenco e
+#   classificazione dei Comuni" (NUVAP, 14 February 2022), without the letter.
+altitude_zones <- c("1" = "Montagna interna", "2" = "Montagna litoranea", "3" = "Collina interna",
+                    "4" = "Collina litoranea", "5" = "Pianura")
+degurba_classes <- c("1" = "Citt\u00e0", "2" = "Piccole citt\u00e0 e sobborghi", "3" = "Zone rurali")
+inner_classes <- c(A = "Polo", B = "Polo intercomunale", C = "Cintura", D = "Intermedio",
+                   E = "Periferico", F = "Ultraperiferico")
 to_flag <- function(x) {
   stopifnot(all(x %in% c("0", "1")))
   x == "1"

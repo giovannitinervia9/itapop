@@ -15,6 +15,11 @@
 #' existed are not checked. Partial territory transfers between municipalities
 #' that both continue to exist cannot be represented and are ignored.
 #'
+#' The codes of the new Sardinian provinces (112 to 119), which ISTAT SITUAS
+#' uses from 1 January 2026 (for example 112050 for Sassari), are also
+#' recognized. They map to the codes used by the 2026 population files
+#' (090064 for Sassari).
+#'
 #' @param data A data frame containing municipal records.
 #' @param code Name of the column containing ISTAT municipality codes, stored as numbers
 #'   (`15146`), strings with or without leading zeros (`"015146"`) or factors.

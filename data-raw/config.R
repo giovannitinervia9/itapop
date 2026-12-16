@@ -28,3 +28,22 @@ read_sources <- function(years = all_years) {
 
 dir.create(int_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+
+# On 1 January 2026 ISTAT SITUAS gives the 377 Sardinian municipalities the
+# codes of the new Sardinian provinces (112 to 119), while Elenco-comuni-italiani.csv
+# and POSAS 2026 keep the previous codes (provinces 90, 91, 92, 95 and 111).
+# Returns one row per 2026 municipality with the SITUAS code (PRO_COM,
+# PRO_COM_T) and the code used by `{itapop}` (municipality_code), matched
+# through the cadastral code, which is unique and the same in both lists.
+# Requires jsonlite.
+situas_code_map <- function() {
+  el <- fread(file.path(raw_dir, "elenco_comuni.csv"), encoding = "Latin-1", colClasses = "character",
+              na.strings = "")
+  el <- el[, .(municipality_code = as.integer(`Codice Comune formato alfanumerico`),
+               cadastral = `Codice Catastale del comune`)]
+  s61 <- as.data.table(jsonlite::fromJSON(file.path(raw_dir, "situas_61_2026.json"))$resultset)
+  map <- merge(s61[, .(PRO_COM = as.integer(PRO_COM), PRO_COM_T, cadastral = COD_CATASTO)], el, by = "cadastral")
+  stopifnot(nrow(map) == nrow(el), nrow(map) == nrow(s61), !anyDuplicated(map$PRO_COM),
+            !anyDuplicated(map$municipality_code))
+  map[, cadastral := NULL][]
+}

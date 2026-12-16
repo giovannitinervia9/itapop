@@ -182,6 +182,22 @@ if (nrow(bad)) {
 overlap <- municipality_crosswalk[order(code, from_year)][, .(bad = any(from_year <= shift(to_year), na.rm = TRUE)), by = code]
 stopifnot(!any(overlap$bad))
 
+# Codes of the new Sardinian provinces (112 to 119). ISTAT SITUAS uses them from
+# 1 January 2026, but POSAS 2026 and the register of administrative changes
+# still use the previous codes, so they do not appear above. Each new code maps
+# to the same municipality as its previous code. Like every other code,
+# from_year is the first year of the register, so years before 2026 are not checked.
+sardinia <- situas_code_map()[PRO_COM != municipality_code]
+stopifnot(nrow(sardinia) == 377L, all(sardinia$municipality_code %in% as.integer(target)),
+          all(sardinia$PRO_COM %/% 1000L %in% 112:119),
+          !any(sardinia$PRO_COM %in% municipality_crosswalk$code))
+municipality_crosswalk <- rbind(municipality_crosswalk, sardinia[, .(
+  code = PRO_COM, istat_code = PRO_COM_T, from_year = first_var_year, to_year = target_year,
+  municipality_code = municipality_code
+)])
+setorder(municipality_crosswalk, code, from_year)
+message("Added ", nrow(sardinia), " Sardinian codes used by ISTAT SITUAS from 1 January ", target_year)
+
 municipality_crosswalk <- as.data.frame(municipality_crosswalk)
 save(municipality_crosswalk, file = "data/municipality_crosswalk.rda", compress = "xz")
 message("Saved municipality_crosswalk with ", nrow(municipality_crosswalk), " rows and ",

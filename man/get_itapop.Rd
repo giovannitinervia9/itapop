@@ -10,6 +10,10 @@ get_itapop(
   by_sex = TRUE,
   by_citizenship = TRUE,
   by_age = TRUE,
+  age_breaks = NULL,
+  region = NULL,
+  province = NULL,
+  municipality = NULL,
   include_names = TRUE,
   force_download = FALSE,
   overwrite = FALSE,
@@ -27,6 +31,23 @@ get_itapop(
 results remain split by sex, citizenship (Italian or foreign), and single
 year of age. Defaults are \code{TRUE}; \code{FALSE} sums across that dimension.}
 
+\item{age_breaks}{Optional integer vector of the lower bounds of age
+groups, such as \code{c(0, 15, 65)} or \code{seq(0, 100, 5)}. It must start at 0,
+be strictly increasing and lie between 0 and 100. When given, the output
+has an \code{age_group} column (an ordered factor with labels such as
+\code{"0-14"}, \code{"15-64"} and \code{"65+"}) instead of \code{age}. The last group is open
+and also holds the 100-and-over age class. Requires \code{by_age = TRUE}.}
+
+\item{region, province, municipality}{Optional filters. Each accepts ISTAT
+codes (numeric), as in \link{region_code}, \link{province_code} and
+\link{municipality_code}, or names (character). Provinces can also be given by
+their two-letter abbreviation, such as \code{"MI"} or \code{"NA"} for Napoli.
+Bilingual names match in full or by either language, such as
+\code{"Bolzano/Bozen"}, \code{"Bolzano"} or \code{"Bozen"}. Unknown values give an error.
+The filters work with every \code{geo_level}: with \code{geo_level = "region"} and
+\code{province = "MI"}, for example, the result holds the population of the
+province of Milano under its region.}
+
 \item{include_names}{Logical flag. When \code{TRUE} (default), official names
 for regions, provinces, and municipalities are attached.}
 
@@ -43,7 +64,7 @@ again even if cached copies exist.}
 A \code{data.frame} (or a \code{data.table} when \code{as_data_frame = FALSE})
 containing the grouping columns (\code{year}, the selected geographic codes
 and names, and any kept demographic dimensions among \code{sex},
-\code{citizenship}, and \code{age}) followed by \code{resident_population_jan_1} and
+\code{citizenship}, and \code{age} or \code{age_group}) followed by \code{resident_population_jan_1} and
 \code{average_population}. At municipality level an \code{estimated} column marks
 the estimated rows described above. A grouped sum is \code{NA} only when every
 input value in the group is \code{NA}, such as \code{average_population} in 2026. When some
@@ -64,6 +85,18 @@ first year with data, their population and that of the municipalities they
 came from are estimated; at the municipality level, those rows have
 \code{estimated = TRUE}. Provincial, regional and national totals are unaffected.
 The 2026 figures are provisional ISTAT estimates and are not marked.
+
+The \code{region}, \code{province} and \code{municipality} filters select municipalities
+by their 2026 boundaries and their 2026 province and region, in every year.
+Each year is filtered right after loading, so only the selected
+municipalities are kept in memory. Several values in one argument select
+their union; several arguments select their intersection, so
+\code{province = c("MI", "TO")} selects both provinces, while
+\verb{region = "Lombardia", province = c("MI", "TO")} selects only Milano. Names
+are matched in full and ignoring case. A municipality name shared by
+municipalities in different provinces, such as Castro, Livo, Peglio, Samone
+and San Teodoro, gives an error that lists the candidate codes, and such
+municipalities must be given by code.
 }
 \examples{
 \dontrun{
@@ -72,6 +105,15 @@ pop <- get_itapop(2024)
 
 # National population by year, sex, and age
 italy <- get_itapop(2019:2024, geo_level = "national", by_citizenship = FALSE)
+
+# Broad age groups in the province of Napoli ("NA" is its abbreviation)
+napoli <- get_itapop(2024, province = "NA", geo_level = "province",
+                     by_citizenship = FALSE, age_breaks = c(0, 15, 65))
+
+# Five-year age groups for two municipalities
+two <- get_itapop(2024, municipality = c("Palermo", "Catania"),
+                  by_sex = FALSE, by_citizenship = FALSE,
+                  age_breaks = seq(0, 100, 5))
 
 # Total population by region with region names
 regions <- get_itapop(2024, geo_level = "region",

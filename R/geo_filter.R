@@ -1,0 +1,84 @@
+# Geographic filter for get_itapop() ------------------------------------------
+
+# Returns the 2026 municipality codes selected by the `region`, `province` and
+# `municipality` arguments, or NULL when none of them is given. Values within one
+# argument are combined as a union, and the arguments as an intersection.
+resolve_geo_filter <- function(region = NULL, province = NULL, municipality = NULL) {
+  if (is.null(region) && is.null(province) && is.null(municipality)) return(NULL)
+  mun <- itapop_dataset("municipality_code")
+  keep <- rep(TRUE, nrow(mun))
+
+  if (!is.null(region)) {
+    reg <- itapop_dataset("region_code")
+    codes <- match_geo_values(region, "region", reg$region_code, list(reg$region_name))
+    keep <- keep & mun$region_code %in% codes
+  }
+  if (!is.null(province)) {
+    prov <- itapop_dataset("province_code")
+    codes <- match_geo_values(province, "province", prov$province_code,
+                              list(prov$province_name, prov$province_abbreviation))
+    keep <- keep & mun$province_code %in% codes
+  }
+  if (!is.null(municipality)) {
+    codes <- match_geo_values(municipality, "municipality", mun$municipality_code,
+                              list(mun$municipality_name, mun$municipality_name_full),
+                              province_code = mun$province_code)
+    keep <- keep & mun$municipality_code %in% codes
+  }
+
+  if (!any(keep)) {
+    stop("No municipality matches all of `region`, `province` and `municipality` together.", call. = FALSE)
+  }
+  mun$municipality_code[keep]
+}
+
+# Matches the values of one filter argument against the codes and names of a
+# lookup table. Numbers are taken as codes; strings are compared, ignoring case,
+# with each name and with each part of bilingual names such as "Bolzano/Bozen".
+match_geo_values <- function(x, arg, codes, names_list, province_code = NULL) {
+  if (is.factor(x)) x <- as.character(x)
+  if ((!is.numeric(x) && !is.character(x)) || length(x) == 0 || anyNA(x)) {
+    stop(sprintf("`%s` must be a non-empty vector of codes (numeric) or names (character) without missing values.", arg),
+         call. = FALSE)
+  }
+
+  if (is.numeric(x)) {
+    bad <- x[!x %in% codes]
+    if (length(bad)) {
+      stop(sprintf("Unknown %s code(s) in `%s`: %s.", arg, arg, paste(unique(bad), collapse = ", ")), call. = FALSE)
+    }
+    return(as.integer(unique(x)))
+  }
+
+  # Lookup of every accepted spelling: full names, parts of bilingual names and
+  # abbreviations, all in lower case.
+  key <- character()
+  key_code <- integer()
+  for (nm in names_list) {
+    parts <- strsplit(nm, "/", fixed = TRUE)
+    key <- c(key, tolower(nm), tolower(trimws(unlist(parts))))
+    key_code <- c(key_code, codes, rep(codes, lengths(parts)))
+  }
+  lookup <- unique(data.frame(key = key, code = key_code, stringsAsFactors = FALSE))
+
+  values <- unique(trimws(x))
+  matched <- lapply(values, function(v) lookup$code[lookup$key == tolower(v)])
+  unknown <- values[lengths(matched) == 0]
+  if (length(unknown)) {
+    stop(sprintf("Unknown %s name(s) in `%s`: %s.", arg, arg, paste0("\"", unknown, "\"", collapse = ", ")),
+         call. = FALSE)
+  }
+
+  ambiguous <- lengths(matched) > 1
+  if (any(ambiguous)) {
+    prov <- itapop_dataset("province_code")
+    msg <- vapply(which(ambiguous), function(i) {
+      cand <- matched[[i]]
+      abbr <- prov$province_abbreviation[match(province_code[match(cand, codes)], prov$province_code)]
+      sprintf("\"%s\" matches %s", values[i], paste0(cand, " (", abbr, ")", collapse = ", "))
+    }, character(1))
+    stop(sprintf("Some names in `%s` match more than one %s; use the code instead: %s.",
+                 arg, arg, paste(msg, collapse = "; ")), call. = FALSE)
+  }
+  unique(unlist(matched))
+}

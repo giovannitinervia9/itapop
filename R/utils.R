@@ -43,5 +43,42 @@ check_flag <- function(x, name) {
 utils::globalVariables(c(
   "resident_population_jan_1", "region_name", "i.region_name", "province_name", "i.province_name",
   "province_abbreviation", "i.province_abbreviation", "municipality_name", "i.municipality_name",
-  "from_year", "to_year", "x.municipality_code", ".", "estimated", ".n_estimated"
+  "from_year", "to_year", "x.municipality_code", ".", "estimated", ".n_estimated",
+  "age", "age_group", "municipality_code"
 ))
+
+check_age_breaks <- function(age_breaks, by_age) {
+  if (is.null(age_breaks)) return(NULL)
+  if (!by_age) {
+    stop("`age_breaks` cannot be used with `by_age = FALSE`.", call. = FALSE)
+  }
+  if (!is.numeric(age_breaks) || length(age_breaks) == 0 || anyNA(age_breaks) ||
+      any(age_breaks != round(age_breaks))) {
+    stop("`age_breaks` must be a numeric vector of whole ages without missing values.", call. = FALSE)
+  }
+  if (age_breaks[1] != 0) {
+    stop("`age_breaks` must start at 0.", call. = FALSE)
+  }
+  if (any(diff(age_breaks) <= 0)) {
+    stop("`age_breaks` must be strictly increasing.", call. = FALSE)
+  }
+  if (any(age_breaks > 100)) {
+    stop("`age_breaks` must lie between 0 and 100.", call. = FALSE)
+  }
+  as.integer(age_breaks)
+}
+
+# Labels of the age groups that start at `age_breaks`: "0-14", "15-64", "65+".
+# A group of a single age is labelled with that age alone, such as "0".
+age_group_labels <- function(age_breaks) {
+  upper <- c(age_breaks[-1] - 1L, NA)
+  labels <- ifelse(upper == age_breaks, as.character(age_breaks), paste0(age_breaks, "-", upper))
+  labels[length(labels)] <- paste0(age_breaks[length(age_breaks)], "+")
+  labels
+}
+
+# Ordered factor with the age group of each single age.
+age_to_group <- function(age, age_breaks) {
+  idx <- findInterval(age, age_breaks)
+  factor(age_group_labels(age_breaks)[idx], levels = age_group_labels(age_breaks), ordered = TRUE)
+}

@@ -1,0 +1,280 @@
+year,type,code,name,code_to,name_to
+2002,AQ,015010,Arluno,015204,Sedriano
+2002,CE,015204,Sedriano,015010,Arluno
+2002,CE,016039,Brembilla,016196,Sedrina
+2002,AQ,016196,Sedrina,016039,Brembilla
+2002,AQ,016196,Sedrina,016246,Zogno
+2002,CE,016246,Zogno,016196,Sedrina
+2002,CE,018053,Copiano,018181,Vistarino
+2002,AQ,018053,Copiano,018181,Vistarino
+2002,AQ,018181,Vistarino,018053,Copiano
+2002,CE,018181,Vistarino,018053,Copiano
+2002,CE,017160,Remedello,017001,Acquafredda
+2002,AQ,017001,Acquafredda,017160,Remedello
+2002,CE,017163,Rodengo Saiano,017040,Castegnato
+2002,AQ,017040,Castegnato,017163,Rodengo Saiano
+2003,AQ,093036,Roveredo in Piano,093022,Fontanafredda
+2003,CE,093022,Fontanafredda,093036,Roveredo in Piano
+2003,AQ,071063,Ordona,071036,Orta Nova
+2003,CE,071036,Orta Nova,071063,Ordona
+2004,CE,030116,Tarcento,030052,Magnano in Riviera
+2004,AQ,030116,Tarcento,030052,Magnano in Riviera
+2004,CE,030052,Magnano in Riviera,030116,Tarcento
+2004,AQ,030052,Magnano in Riviera,030116,Tarcento
+2004,CE,015117,Lazzate,015119,Lentate sul Seveso
+2004,AQ,015119,Lentate sul Seveso,015117,Lazzate
+2004,CE,071036,Orta Nova,071063,Ordona
+2004,AQ,071036,Orta Nova,071063,Ordona
+2004,CE,071063,Ordona,071036,Orta Nova
+2004,AQ,071063,Ordona,071036,Orta Nova
+2004,AQ,098041,Mulazzano,098018,Cervignano d'Adda
+2004,CE,098041,Mulazzano,098018,Cervignano d'Adda
+2004,AQ,098018,Cervignano d'Adda,098041,Mulazzano
+2004,CE,098018,Cervignano d'Adda,098041,Mulazzano
+2004,AQ,037050,Sala Bolognese,037009,Calderara di Reno
+2004,CE,037009,Calderara di Reno,037050,Sala Bolognese
+2004,AQ,037009,Calderara di Reno,037050,Sala Bolognese
+2004,CE,037050,Sala Bolognese,037009,Calderara di Reno
+2004,CE,097021,Cesana Brianza,097009,Bosisio Parini
+2004,AQ,097009,Bosisio Parini,097021,Cesana Brianza
+2004,CE,018119,Rea,018162,Travacò Siccomario
+2004,AQ,018162,Travacò Siccomario,018119,Rea
+2004,CE,037051,San Benedetto Val di Sambro,037040,Monghidoro
+2004,AQ,037051,San Benedetto Val di Sambro,037040,Monghidoro
+2004,CE,037040,Monghidoro,037051,San Benedetto Val di Sambro
+2004,AQ,037040,Monghidoro,037051,San Benedetto Val di Sambro
+2004,AQ,075029,Galatina,075075,Sogliano Cavour
+2004,CE,075029,Galatina,075075,Sogliano Cavour
+2004,AQ,075075,Sogliano Cavour,075029,Galatina
+2004,CE,075075,Sogliano Cavour,075029,Galatina
+2005,CE,018023,Bressana Bottarone,018119,Rea
+2005,AQ,018119,Rea,018023,Bressana Bottarone
+2005,CE,015164,Ossona,015134,Marcallo con Casone
+2005,AQ,015134,Marcallo con Casone,015164,Ossona
+2005,AQ,021029,Egna,021053,Montagna
+2005,CE,021053,Montagna,021029,Egna
+2005,CE,018110,Pavia,018135,San Genesio ed Uniti
+2005,AQ,018135,San Genesio ed Uniti,018110,Pavia
+2007,CE,050004,Calcinaia,050029,Pontedera
+2006,CE,045004,Casola in Lunigiana,045007,Fivizzano
+2006,AQ,045007,Fivizzano,045004,Casola in Lunigiana
+2006,CE,030117,Campolongo al Torre,030115,Tapogliano
+2006,AQ,030115,Tapogliano,030117,Campolongo al Torre
+2006,CE,073023,Roccaforzata,073027,Taranto
+2006,AQ,073023,Roccaforzata,073027,Taranto
+2006,CE,073027,Taranto,073023,Roccaforzata
+2006,AQ,073027,Taranto,073023,Roccaforzata
+2006,CE,016086,Costa Volpino,016128,Lovere
+2006,AQ,016128,Lovere,016086,Costa Volpino
+2006,CE,018011,Bastida Pancarana,018038,Castelletto di Branduzzo
+2006,AQ,018011,Bastida Pancarana,018038,Castelletto di Branduzzo
+2006,CE,018038,Castelletto di Branduzzo,018011,Bastida Pancarana
+2006,AQ,018038,Castelletto di Branduzzo,018011,Bastida Pancarana
+2006,CE,068028,Pescara,068041,Spoltore
+2006,AQ,068041,Spoltore,068028,Pescara
+2006,CE,030011,Bicinicco,030062,Mortegliano
+2006,AQ,030011,Bicinicco,030062,Mortegliano
+2006,CE,030011,Bicinicco,030074,Pavia di Udine
+2006,AQ,030011,Bicinicco,030074,Pavia di Udine
+2006,CE,030062,Mortegliano,030011,Bicinicco
+2006,AQ,030062,Mortegliano,030011,Bicinicco
+2006,CE,030062,Mortegliano,030074,Pavia di Udine
+2006,AQ,030062,Mortegliano,030074,Pavia di Udine
+2006,CE,030074,Pavia di Udine,030011,Bicinicco
+2006,AQ,030074,Pavia di Udine,030011,Bicinicco
+2006,CE,030074,Pavia di Udine,030062,Mortegliano
+2006,AQ,030074,Pavia di Udine,030062,Mortegliano
+2006,AQ,014001,Albaredo per San Marco,014045,Morbegno
+2006,CE,014045,Morbegno,014001,Albaredo per San Marco
+2006,CE,030083,Premariacco,030091,Remanzacco
+2006,AQ,030083,Premariacco,030091,Remanzacco
+2006,CE,030091,Remanzacco,030083,Premariacco
+2006,AQ,030091,Remanzacco,030083,Premariacco
+2006,CE,030031,Coseano,030095,Rive d’Arcano
+2006,AQ,030031,Coseano,030095,Rive d’Arcano
+2006,CE,030095,Rive d’Arcano,030031,Coseano
+2006,AQ,030095,Rive d’Arcano,030031,Coseano
+2006,CE,016093,Endine Gaiano,016204,Sovere
+2006,AQ,016093,Endine Gaiano,016204,Sovere
+2006,CE,016204,Sovere,016093,Endine Gaiano
+2006,AQ,016204,Sovere,016093,Endine Gaiano
+2007,CE,075020,Cavallino,075038,Lizzanello
+2007,AQ,075020,Cavallino,075038,Lizzanello
+2007,CE,075038,Lizzanello,075020,Cavallino
+2007,AQ,075038,Lizzanello,075020,Cavallino
+2007,CE,050029,Pontedera,050004,Calcinaia
+2007,AQ,050004,Calcinaia,050029,Pontedera
+2007,AQ,050029,Pontedera,050004,Calcinaia
+2007,CE,100006,Vaiano,100001,Cantagallo
+2007,CE,023004,Arcole,023098,Zimella
+2007,AQ,023004,Arcole,023098,Zimella
+2007,CE,023098,Zimella,023004,Arcole
+2007,AQ,023098,Zimella,023004,Arcole
+2007,CE,030010,Bertiolo,030048,Lestizza
+2007,AQ,030010,Bertiolo,030048,Lestizza
+2007,CE,030048,Lestizza,030010,Bertiolo
+2007,AQ,030048,Lestizza,030010,Bertiolo
+2007,AQ,100001,Cantagallo,100006,Vaiano
+2008,CE,006081,Gavi,006009,Arquata Scrivia
+2008,AQ,006009,Arquata Scrivia,006081,Gavi
+2008,CE,018008,Barbianello,018026,Campospinoso
+2008,AQ,018026,Campospinoso,018008,Barbianello
+2008,CE,082054,Partinico,082007,Balestrate
+2008,AQ,082007,Balestrate,082054,Partinico
+2008,CE,082018,Campofiorito,082034,Corleone
+2008,AQ,082018,Campofiorito,082034,Corleone
+2008,CE,082034,Corleone,082018,Campofiorito
+2008,AQ,022074,Denno,022037,Campodenno
+2008,CE,022037,Campodenno,022074,Denno
+2009,AQ,093016,Clauzetto,093011,Castelnovo del Friuli
+2009,CE,093011,Castelnovo del Friuli,093016,Clauzetto
+2009,AQ,078030,Castiglione Cosentino,078102,Rende
+2009,CE,078102,Rende,078030,Castiglione Cosentino
+2009,AQ,013048,Carugo,013029,Brenna
+2009,CE,013048,Carugo,013029,Brenna
+2009,AQ,013029,Brenna,013048,Carugo
+2009,CE,013029,Brenna,013048,Carugo
+2010,CE,016024,Bergamo,016150,Orio al Serio
+2010,AQ,016150,Orio al Serio,016024,Bergamo
+2010,CE,042018,Falconara Marittima,042027,Montemarciano
+2010,AQ,042027,Montemarciano,042018,Falconara Marittima
+2010,CE,015185,Rodano,015237,Vignate
+2010,AQ,015237,Vignate,015185,Rodano
+2011,CE,095065,Terralba,095006,Arborea
+2011,AQ,095065,Terralba,095006,Arborea
+2011,CE,095006,Arborea,095065,Terralba
+2011,AQ,095006,Arborea,095065,Terralba
+2011,CE,104009,Budoni,104023,San Teodoro
+2011,AQ,104009,Budoni,104023,San Teodoro
+2011,CE,104023,San Teodoro,104009,Budoni
+2011,AQ,104023,San Teodoro,104009,Budoni
+2011,CE,104009,Budoni,091073,Posada
+2011,AQ,104009,Budoni,091073,Posada
+2011,CE,091073,Posada,104009,Budoni
+2011,AQ,091073,Posada,104009,Budoni
+2011,CE,021058,Nova Levante,021059,Nova Ponente
+2011,AQ,021059,Nova Ponente,021058,Nova Levante
+2011,CE,030070,Palmanova,030135,Visco
+2011,AQ,030135,Visco,030070,Palmanova
+2011,CE,016037,Brembate,016051,Capriate San Gervasio
+2011,AQ,016037,Brembate,016051,Capriate San Gervasio
+2011,CE,016051,Capriate San Gervasio,016037,Brembate
+2011,AQ,016051,Capriate San Gervasio,016037,Brembate
+2011,CE,082070,Termini Imerese,082073,Trabia
+2011,AQ,082070,Termini Imerese,082073,Trabia
+2011,CE,082073,Trabia,082070,Termini Imerese
+2011,AQ,082073,Trabia,082070,Termini Imerese
+2011,CE,082046,Marineo,082040,Godrano
+2011,AQ,082040,Godrano,082046,Marineo
+2011,CE,030101,San Giovanni al Natisone,030024,Chiopris-Viscone
+2011,AQ,030024,Chiopris-Viscone,030101,San Giovanni al Natisone
+2011,CE,075035,Lecce,075079,Squinzano
+2011,CE,075035,Lecce,075087,Trepuzzi
+2011,AQ,075035,Lecce,075079,Squinzano
+2011,AQ,075035,Lecce,075087,Trepuzzi
+2011,CE,075079,Squinzano,075035,Lecce
+2011,CE,075087,Trepuzzi,075035,Lecce
+2011,AQ,075079,Squinzano,075035,Lecce
+2011,AQ,075087,Trepuzzi,075035,Lecce
+2012,CE,030098,Ruda,030134,Villa Vicentina
+2012,AQ,030134,Villa Vicentina,030098,Ruda
+2012,CE,030027,Codroipo,030058,Mereto di Tomba
+2012,AQ,030027,Codroipo,030058,Mereto di Tomba
+2012,CE,030058,Mereto di Tomba,030027,Codroipo
+2012,AQ,030058,Mereto di Tomba,030027,Codroipo
+2012,CE,030058,Mereto di Tomba,030009,Basiliano
+2012,AQ,030009,Basiliano,030058,Mereto di Tomba
+2012,CE,030009,Basiliano,030027,Codroipo
+2012,AQ,030027,Codroipo,030009,Basiliano
+2013,AQ,022025,Brentonico,022123,Mori
+2013,CE,022123,Mori,022025,Brentonico
+2013,CE,021011,Bressanone,021111,Varna
+2013,AQ,021111,Varna,021011,Bressanone
+2013,CE,013036,Cadorago,013102,Fino Mornasco
+2013,AQ,013036,Cadorago,013102,Fino Mornasco
+2013,CE,013102,Fino Mornasco,013036,Cadorago
+2013,AQ,013102,Fino Mornasco,013036,Cadorago
+2013,CE,013245,Villa Guardia,013138,Lurate Caccivio
+2013,AQ,013138,Lurate Caccivio,013245,Villa Guardia
+2014,CE,030031,Coseano,030032,Dignano
+2014,AQ,030031,Coseano,030032,Dignano
+2014,CE,030032,Dignano,030031,Coseano
+2014,AQ,030032,Dignano,030031,Coseano
+2014,CE,030039,Flaibano,030031,Coseano
+2014,AQ,030039,Flaibano,030031,Coseano
+2014,CE,030031,Coseano,030039,Flaibano
+2014,AQ,030031,Coseano,030039,Flaibano
+2014,CE,030039,Flaibano,030032,Dignano
+2014,AQ,030039,Flaibano,030032,Dignano
+2014,CE,030032,Dignano,030039,Flaibano
+2014,AQ,030032,Dignano,030039,Flaibano
+2014,CE,030039,Flaibano,030109,Sedegliano
+2014,AQ,030039,Flaibano,030109,Sedegliano
+2014,CE,030109,Sedegliano,030039,Flaibano
+2014,AQ,030109,Sedegliano,030039,Flaibano
+2014,CE,030031,Coseano,030058,Mereto di Tomba
+2014,AQ,030031,Coseano,030058,Mereto di Tomba
+2014,CE,030058,Mereto di Tomba,030031,Coseano
+2014,AQ,030058,Mereto di Tomba,030031,Coseano
+2014,CE,030010,Bertiolo,030048,Lestizza
+2014,AQ,030010,Bertiolo,030048,Lestizza
+2014,CE,030048,Lestizza,030010,Bertiolo
+2014,AQ,030048,Lestizza,030010,Bertiolo
+2014,CE,041013,Fano,041029,Mondolfo
+2014,AQ,041029,Mondolfo,041013,Fano
+2016,AQ,082045,Lercara Friddi,082078,Vicari
+2016,CE,082078,Vicari,082045,Lercara Friddi
+2017,CE,015009,Arese,015027,Bollate
+2017,AQ,015027,Bollate,015009,Arese
+2017,CE,015027,Bollate,015009,Arese
+2017,AQ,015009,Arese,015027,Bollate
+2017,AQ,021114,Villandro/Villanders,021022,Chiusa/Klausen
+2017,CE,021114,Villandro/Villanders,021022,Chiusa/Klausen
+2017,AQ,021022,Chiusa/Klausen,021114,Villandro/Villanders
+2017,CE,021022,Chiusa/Klausen,021114,Villandro/Villanders
+2017,AQ,079095,Petronà,079009,Belcastro
+2017,CE,079009,Belcastro,079095,Petronà
+2017,AQ,095067,Tresnuraghes,095083,Magomadas
+2017,CE,095067,Tresnuraghes,095083,Magomadas
+2017,AQ,095083,Magomadas,095067,Tresnuraghes
+2017,CE,095083,Magomadas,095067,Tresnuraghes
+2018,AQ,087018,Grammichele,087027,Mineo
+2018,CE,087027,Mineo,087018,Grammichele
+2019,AQ,019033,Corte de' Frati,019077,Pozzaglio ed Uniti
+2019,CE,019033,Corte de' Frati,019077,Pozzaglio ed Uniti
+2019,AQ,019077,Pozzaglio ed Uniti,019033,Corte de' Frati
+2019,CE,019077,Pozzaglio ed Uniti,019033,Corte de' Frati
+2020,AQ,095067,Tresnuraghes,095083,Magomadas
+2020,CE,095067,Tresnuraghes,095083,Magomadas
+2020,AQ,095083,Magomadas,095067,Tresnuraghes
+2020,CE,095083,Magomadas,095067,Tresnuraghes
+2020,AQ,084003,Aragona,084017,Favara
+2020,CE,084003,Aragona,084017,Favara
+2020,AQ,084017,Favara,084003,Aragona
+2020,CE,084017,Favara,084003,Aragona
+2020,AQ,084001,Agrigento,084017,Favara
+2020,CE,084001,Agrigento,084017,Favara
+2020,AQ,084017,Favara,084001,Agrigento
+2020,CE,084017,Favara,084001,Agrigento
+2020,CE,007031,Gressan,007066,Sarre
+2020,AQ,007066,Sarre,007031,Gressan
+2020,CE,098010,Casalpusterlengo,098054,Somaglia
+2020,AQ,098054,Somaglia,098010,Casalpusterlengo
+2021,AQ,007036,Issime,007029,Gaby
+2021,CE,007036,Issime,007029,Gaby
+2021,AQ,007029,Gaby,007036,Issime
+2021,CE,007029,Gaby,007036,Issime
+2022,CE,073027,Taranto,073022,Pulsano
+2022,AQ,073022,Pulsano,073027,Taranto
+2024,AQ,024007,Arsiero,024049,Laghi
+2024,CE,024007,Arsiero,024049,Laghi
+2024,AQ,024049,Laghi,024007,Arsiero
+2024,CE,024049,Laghi,024007,Arsiero
+2024,CE,020071,Borgo Virgilio,020003,Bagnolo San Vito
+2024,AQ,020003,Bagnolo San Vito,020071,Borgo Virgilio
+2024,AQ,016150,Orio al Serio,016024,Bergamo
+2024,CE,016024,Bergamo,016150,Orio al Serio
+2024,CE,015125,Locate di Triulzi,015173,Pieve Emanuele
+2024,AQ,015125,Locate di Triulzi,015173,Pieve Emanuele
+2024,CE,015173,Pieve Emanuele,015125,Locate di Triulzi
+2024,AQ,015173,Pieve Emanuele,015125,Locate di Triulzi

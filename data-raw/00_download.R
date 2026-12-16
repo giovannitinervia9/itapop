@@ -1,0 +1,60 @@
+# 00_download.R
+# Downloads the raw ISTAT files needed to build the `{itapop}` datasets into
+# data-raw/raw/. Existing files are skipped unless ITAPOP_REDOWNLOAD is set to
+# true. This script runs from the package root.
+#
+# Sources:
+# Intercensal reconstruction 2002-2019 (RIC), one CSV per municipality, by
+# citizenship, sex, and single year of age, in the 2019 territorial
+# classification:
+#   https://demo.istat.it/app/?i=RIC
+# Resident population by age and sex on 1 January (POSAS), 2019-2026:
+#   https://demo.istat.it/app/?i=POS
+# Foreign resident population by age and sex on 1 January (STRASA), 2019-2026:
+#   https://demo.istat.it/app/?i=STR
+# Current list of municipalities, administrative changes since 1991, and list
+# of suppressed municipalities:
+#   https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/
+
+source("data-raw/config.R")
+
+dir.create(raw_dir, recursive = TRUE, showWarnings = FALSE)
+
+demo <- "https://demo.istat.it/data"
+istat <- "https://www.istat.it/storage/codici-unita-amministrative"
+
+files <- c(
+  ric_singolaarea_comuni.zip = file.path(demo, "ricostruzione/PopolazioneEta-SingolaArea-Comuni.zip"),
+  variazioni.zip             = file.path(istat, "Variazioni-amministrative-e-territoriali-dal-1991.zip"),
+  elenco_comuni.csv          = file.path(istat, "Elenco-comuni-italiani.csv"),
+  soppressi.zip              = file.path(istat, "Elenco-comuni-soppressi.zip")
+)
+for (y in census_years) {
+  files[sprintf("posas_%d.zip", y)] <- sprintf("%s/posas/POSAS_%d_it_Comuni.zip", demo, y)
+  files[sprintf("strasa_%d.zip", y)] <- sprintf("%s/strasa/STRASA_%d_it_Comuni.zip", demo, y)
+}
+
+force <- identical(tolower(Sys.getenv("ITAPOP_REDOWNLOAD")), "true")
+old_timeout <- options(timeout = max(1800, getOption("timeout")))
+on.exit(options(old_timeout), add = TRUE)
+
+for (f in names(files)) {
+  dest <- file.path(raw_dir, f)
+  if (file.exists(dest) && !force) {
+    message("Skipping existing file: ", f)
+    next
+  }
+  message("Downloading: ", files[[f]])
+  utils::download.file(files[[f]], dest, mode = "wb", quiet = TRUE)
+}
+
+# Record file sizes, checksums, and timestamps so each release maps to its inputs.
+info <- data.frame(
+  file = names(files),
+  url = unname(files),
+  bytes = file.size(file.path(raw_dir, names(files))),
+  md5 = unname(tools::md5sum(file.path(raw_dir, names(files)))),
+  mtime = format(file.mtime(file.path(raw_dir, names(files))), "%Y-%m-%d %H:%M:%S")
+)
+utils::write.csv(info, "data-raw/sources_manifest.csv", row.names = FALSE)
+message("Saved manifest to data-raw/sources_manifest.csv")

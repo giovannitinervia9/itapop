@@ -1,35 +1,44 @@
-# Internal constants and helper functions --------------------------------------
+# Internal helper functions -------------------------------------------------------
 
-# Release URL for yearly population files and supported year range.
-itapop_release_url <- "https://github.com/giovannitinervia9/itapop/releases/download/v0.1.0-data"
-itapop_years <- 2002:2026
-
-itapop_columns <- c(
-  "year", "region_code", "province_code", "municipality_code", "citizenship",
-  "sex", "age", "resident_population_jan_1", "average_population", "estimated"
-)
-
-itapop_cache_dir <- function() {
-  tools::R_user_dir("itapop", which = "cache")
-}
-
-# Loads a built-in `{itapop}` dataset without requiring the package to be attached.
-itapop_dataset <- function(name) {
+# Loads a built-in `{itapop}` table without requiring the package to be attached.
+itapop_table <- function(name) {
   env <- new.env(parent = emptyenv())
   utils::data(list = name, package = "itapop", envir = env)
   data.table::as.data.table(env[[name]])
 }
 
-check_years <- function(years) {
+check_years <- function(years, available) {
   if (!is.numeric(years) || length(years) == 0 || anyNA(years) || any(years != round(years))) {
     stop("`years` must be a non-empty numeric vector of whole years.", call. = FALSE)
   }
-  bad <- setdiff(years, itapop_years)
+  bad <- setdiff(years, available)
   if (length(bad)) {
-    stop(sprintf("No data available for year(s) %s. Supported years are %d-%d.",
-                 paste(bad, collapse = ", "), min(itapop_years), max(itapop_years)), call. = FALSE)
+    stop(sprintf("No data available for year(s) %s. Available years are %d-%d.",
+                 paste(bad, collapse = ", "), min(available), max(available)), call. = FALSE)
   }
   as.integer(sort(unique(years)))
+}
+
+check_download <- function(download) {
+  if (!is.null(download) && (!is.logical(download) || length(download) != 1 || is.na(download))) {
+    stop("`download` must be TRUE, FALSE or NULL.", call. = FALSE)
+  }
+  invisible(download)
+}
+
+quote_all <- function(x) paste0("\"", x, "\"", collapse = ", ")
+
+# Returns the breakdowns in `by`, checked against those of the constructor `fun`.
+check_by <- function(by, dims, fun) {
+  if (is.null(by)) return(character())
+  if (!is.character(by) || anyNA(by)) {
+    stop(sprintf("`by` in %s() must be NULL or a character vector without missing values.", fun), call. = FALSE)
+  }
+  bad <- setdiff(by, dims)
+  if (length(bad)) {
+    stop(sprintf("`by` in %s() accepts %s, not %s.", fun, quote_all(dims), quote_all(bad)), call. = FALSE)
+  }
+  unique(by)
 }
 
 check_flag <- function(x, name) {
@@ -41,16 +50,15 @@ check_flag <- function(x, name) {
 
 # Variables referenced through data.table non-standard evaluation.
 utils::globalVariables(c(
-  "resident_population_jan_1", "region_name", "i.region_name", "province_name", "i.province_name",
-  "province_abbreviation", "i.province_abbreviation", "municipality_name", "i.municipality_name",
-  "from_year", "to_year", "x.municipality_code", ".", "estimated", ".n_estimated",
-  "age", "age_group", "municipality_code"
+  ".", "from_year", "to_year", "x.municipality_code", "year", "municipality_code", "country_code", "age",
+  "age_group", "population_jan_1", "households", "household_population", "average_household_size", ".only_missing",
+  "release_files"
 ))
 
-check_age_breaks <- function(age_breaks, by_age) {
+check_age_breaks <- function(age_breaks, by) {
   if (is.null(age_breaks)) return(NULL)
-  if (!by_age) {
-    stop("`age_breaks` cannot be used with `by_age = FALSE`.", call. = FALSE)
+  if (!"age" %in% by) {
+    stop("`age_breaks` requires \"age\" in `by`.", call. = FALSE)
   }
   if (!is.numeric(age_breaks) || length(age_breaks) == 0 || anyNA(age_breaks) ||
       any(age_breaks != round(age_breaks))) {

@@ -1,5 +1,5 @@
-test_that("municipality_code has the classification columns after the lookup columns", {
-  mc <- itapop_dataset("municipality_code")
+test_that("municipalities has the classification columns after the lookup columns", {
+  mc <- itapop_table("municipalities")
   expect_identical(names(mc), c("municipality_code", "istat_code", "municipality_name", "municipality_name_full",
                                 "province_code", "region_code", "altitude_zone", "altitude", "area_km2", "coastal",
                                 "island", "degurba", "inner_area"))
@@ -17,7 +17,7 @@ test_that("municipality_code has the classification columns after the lookup col
 })
 
 test_that("known municipalities have the expected classes", {
-  mc <- itapop_dataset("municipality_code")
+  mc <- itapop_table("municipalities")
   get <- function(code, col) as.character(mc[[col]][mc$municipality_code == code])
   expect_identical(get(58091L, "coastal"), "TRUE")              # Roma
   expect_identical(get(15146L, "altitude_zone"), "Pianura")     # Milano
@@ -32,11 +32,11 @@ test_that("known municipalities have the expected classes", {
 test_that("population can be aggregated by a classification", {
   local_fake_cache(2024, napoli = TRUE)
   raw <- fake_year(2024, napoli = TRUE)
-  pop <- get_itapop(2024, by_sex = FALSE, by_citizenship = FALSE, by_age = FALSE)
-  mc <- itapop_dataset("municipality_code")
+  pop <- get_itapop(istat_population(), 2024)
+  mc <- itapop_table("municipalities")
   pop <- merge(pop, mc[, c("municipality_code", "coastal")], by = "municipality_code")
-  by_coast <- aggregate(resident_population_jan_1 ~ coastal, data = pop, FUN = sum)
-  expect_identical(by_coast$resident_population_jan_1[by_coast$coastal],
-                   sum(raw$resident_population_jan_1[raw$municipality_code == 63049L]))
-  expect_identical(sum(by_coast$resident_population_jan_1), sum(raw$resident_population_jan_1))
+  by_coast <- aggregate(population_jan_1 ~ coastal, data = pop, FUN = sum)
+  expect_identical(by_coast$population_jan_1[by_coast$coastal],
+                   sum(raw$population_jan_1[raw$municipality_code == 63049L]))
+  expect_identical(sum(by_coast$population_jan_1), sum(raw$population_jan_1))
 })

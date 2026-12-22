@@ -1,8 +1,8 @@
 #' Italian municipality (comuni) codes and names
 #'
 #' Official ISTAT codes and names of the Italian municipalities existing on
-#' 1 January 2026, with ISTAT territorial classifications. All yearly population
-#' tables in `{itapop}` are harmonized to this municipal configuration.
+#' 1 January 2026, with ISTAT territorial classifications. All data in
+#' `{itapop}` are harmonized to this municipal configuration.
 #'
 #' The classifications come from the ISTAT SITUAS system, read on 1 January
 #' 2026: report 73 "Comuni - Caratteristiche del territorio" for
@@ -21,7 +21,7 @@
 #'
 #' From 1 January 2026, SITUAS assigns Sardinian municipalities the codes of the
 #' new Sardinian provinces, while the 2026 ISTAT population files and
-#' `municipality_code` keep the previous codes. The two lists are matched by
+#' `municipalities` keep the previous codes. The two lists are matched by
 #' cadastral code, and [harmonize_codes()] converts the new codes.
 #'
 #' The labels of `altitude_zone`, `degurba` and `inner_area` are the official
@@ -33,8 +33,8 @@
 #'   \item{istat_code}{Official 6-character ISTAT municipality code, such as \code{"015146"} (character).}
 #'   \item{municipality_name}{Municipality name in Italian (character).}
 #'   \item{municipality_name_full}{Municipality name in Italian together with the official second-language name where applicable (character).}
-#'   \item{province_code}{ISTAT supramunicipal unit code, matching \code{province_code} (integer).}
-#'   \item{region_code}{ISTAT region code, matching \code{region_code} (integer).}
+#'   \item{province_code}{ISTAT supramunicipal unit code, matching [provinces] (integer).}
+#'   \item{region_code}{ISTAT region code, matching [regions] (integer).}
 #'   \item{altitude_zone}{ISTAT altitude zone (zona altimetrica), with the official ISTAT labels
 #'     (factor): \code{"Montagna interna"} (inland mountain), \code{"Montagna litoranea"}
 #'     (coastal mountain), \code{"Collina interna"} (inland hill), \code{"Collina litoranea"}
@@ -78,7 +78,7 @@
 #'   \url{https://www.istat.it/storage/rapporti-tematici/territorio2020/appendice.pdf},
 #'   \url{https://www.istat.it/wp-content/uploads/2025/10/Nota-informativa-FUA-20-10-2025.pdf},
 #'   \url{https://politichecoesione.governo.it/it/politica-di-coesione/strategie-tematiche-e-territoriali/strategie-territoriali/strategia-nazionale-aree-interne-snai/le-aree-interne-2021-2027/mappa-aree-interne-2020/}
-"municipality_code"
+"municipalities"
 
 #' Italian province codes and names
 #'
@@ -90,10 +90,10 @@
 #'   \item{province_code}{ISTAT supramunicipal unit code (integer).}
 #'   \item{province_name}{Official name of the province or metropolitan city (character).}
 #'   \item{province_abbreviation}{Standard two-letter province abbreviation (character).}
-#'   \item{region_code}{ISTAT region code, matching \code{region_code} (integer).}
+#'   \item{region_code}{ISTAT region code, matching [regions] (integer).}
 #' }
 #' @source \url{https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/}
-"province_code"
+"provinces"
 
 #' Italian region codes and names
 #'
@@ -107,7 +107,7 @@
 #'   \item{macro_region}{Geographic macro-region: 'North-West', 'North-East', 'Center', 'South', or 'Islands' (character).}
 #' }
 #' @source \url{https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/}
-"region_code"
+"regions"
 
 #' Crosswalk from historical municipality codes to 2026 municipalities
 #'
@@ -134,7 +134,23 @@
 #'   \item{code}{Historical ISTAT municipality code (integer).}
 #'   \item{istat_code}{Historical ISTAT municipality code as a 6-character string (character).}
 #'   \item{from_year, to_year}{First and last year in which the code can be converted (integer).}
-#'   \item{municipality_code}{Municipality code in the 2026 configuration, matching [municipality_code] (integer).}
+#'   \item{municipality_code}{Municipality code in the 2026 configuration, matching [municipalities] (integer).}
 #' }
 #' @source \url{https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/}
 "municipality_crosswalk"
+
+#' Countries of citizenship and birth
+#'
+#' Countries used by [istat_origin()], with ISTAT codes and Italian names. The table
+#' includes 100 (Italia), 995 (Altri Paesi, other countries) and 999 (Apolide,
+#' stateless).
+#'
+#' @format A data frame with 199 rows and 4 variables:
+#' \describe{
+#'   \item{country_code}{ISTAT country code (integer).}
+#'   \item{country_name}{Country name in Italian (character).}
+#'   \item{continent}{Continent in Italian, \code{NA} for the codes without one (character).}
+#'   \item{country_area}{ISTAT group of countries, such as \code{"Unione Europea"} (character).}
+#' }
+#' @source \url{https://demo.istat.it/app/?i=RCS}
+"countries"

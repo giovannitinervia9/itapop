@@ -2,95 +2,77 @@
 % Please edit documentation in R/get_itapop.R
 \name{get_itapop}
 \alias{get_itapop}
-\title{Load and aggregate Italian resident population data}
+\title{Get ISTAT data for Italian municipalities}
 \usage{
 get_itapop(
+  dataset,
   years,
   geo_level = c("municipality", "province", "region", "national"),
-  by_sex = TRUE,
-  by_citizenship = TRUE,
-  by_age = TRUE,
-  age_breaks = NULL,
   region = NULL,
   province = NULL,
   municipality = NULL,
   include_names = TRUE,
-  force_download = FALSE,
-  overwrite = FALSE,
+  download = NULL,
   as_data_frame = TRUE
 )
 }
 \arguments{
-\item{years}{Vector of reference years between 2002 and 2026, such as
-\code{2019:2024}. Duplicate values are ignored.}
+\item{dataset}{Object created by an \verb{istat_*()} function, such as
+\code{istat_population(by = "sex")}.}
+
+\item{years}{Vector of years, such as \code{2019:2024}. Duplicate values are ignored.}
 
 \item{geo_level}{Geographic aggregation level: \code{"municipality"} (default),
 \code{"province"}, \code{"region"}, or \code{"national"}.}
 
-\item{by_sex, by_citizenship, by_age}{Logical flags controlling whether
-results remain split by sex, citizenship (Italian or foreign), and single
-year of age. Defaults are \code{TRUE}; \code{FALSE} sums across that dimension.}
-
-\item{age_breaks}{Optional integer vector of lower bounds for age groups,
-such as \code{c(0, 15, 65)} or \code{seq(0, 100, 5)}. It must start at 0, be strictly
-increasing and lie between 0 and 100. When supplied, the output contains an
-\code{age_group} column (an ordered factor with labels such as \code{"0-14"},
-\code{"15-64"} and \code{"65+"}) instead of \code{age}. The last group is open and
-includes the 100-and-over age class. Requires \code{by_age = TRUE}.}
-
 \item{region, province, municipality}{Optional filters. Each accepts ISTAT
-codes (numeric), as in \link{region_code}, \link{province_code} and
-\link{municipality_code}, or names (character). Provinces can also be specified
-by two-letter abbreviation, such as \code{"MI"} or \code{"NA"} for Napoli. Bilingual
-names match in full or by either language, such as \code{"Bolzano/Bozen"},
-\code{"Bolzano"} or \code{"Bozen"}. Unknown values raise an error. The filters work
-at every \code{geo_level}: for example, \code{geo_level = "region"} with
-\code{province = "MI"} returns the population of the province of Milano under
-its region.}
+codes (numeric), as in \link{regions}, \link{provinces} and \link{municipalities}, or names
+(character). Provinces can also be specified by two-letter abbreviation, such
+as \code{"MI"} or \code{"NA"} for Napoli. Bilingual names match in full or by either
+language, such as \code{"Bolzano/Bozen"}, \code{"Bolzano"} or \code{"Bozen"}. Unknown values
+raise an error. The filters work at every \code{geo_level}: for example,
+\code{geo_level = "region"} with \code{province = "MI"} returns the data of the province
+of Milano under its region.}
 
-\item{include_names}{Logical flag. When \code{TRUE} (default), official names
-for regions, provinces, and municipalities are attached.}
+\item{include_names}{Logical flag. When \code{TRUE} (default), the names of areas and
+countries are added next to their codes.}
 
-\item{force_download}{Logical flag. When \code{TRUE}, missing yearly files are
-downloaded without confirmation.}
-
-\item{overwrite}{Logical flag. When \code{TRUE}, yearly files are downloaded
-again even if cached copies exist.}
+\item{download}{What to do when files are missing from the cache or outdated:
+\code{TRUE} downloads them, \code{FALSE} does not, and \code{NULL} (default) asks in
+interactive sessions and does not download in the others.}
 
 \item{as_data_frame}{Logical flag. When \code{TRUE} (default), the output is a
 \code{data.frame}; when \code{FALSE}, it remains a \code{data.table}.}
 }
 \value{
-A \code{data.frame} (or a \code{data.table} when \code{as_data_frame = FALSE})
-containing the grouping columns (\code{year}, the selected geographic codes
-and names, and any kept demographic dimensions among \code{sex},
-\code{citizenship}, and \code{age} or \code{age_group}) followed by \code{resident_population_jan_1} and
-\code{average_population}. At municipality level an \code{estimated} column marks
-the estimated rows described above. A grouped sum is \code{NA} only when every
-input value in the group is \code{NA}, such as \code{average_population} in 2026. When some
-requested years fail to load, a warning lists the missing years. When no
-years can be loaded, \code{get_itapop()} returns \code{NULL}.
+A \code{data.frame} (or a \code{data.table} when \code{as_data_frame = FALSE}) with one
+row for each combination of year, area and breakdown. Its columns are \code{year},
+the area codes and names, the breakdowns of the dataset and its values. A sum
+is \code{NA} only when every value in the group is \code{NA}. When some years cannot be
+loaded, a warning lists them; when none can, \code{get_itapop()} returns \code{NULL}.
 }
 \description{
-Loads the requested years through \code{\link[=download_itapop_data]{download_itapop_data()}}, downloading
-missing files when allowed, and sums resident counts at the chosen
-geographic level. Breakdowns by sex, citizenship, and single year of age
-can be retained or summed out.
+Loads an ISTAT dataset for the requested years, downloading the missing files
+when allowed, and sums it by municipality, province, region or for Italy. The
+dataset and its own options are chosen with one of the \verb{istat_*()} functions:
 }
 \details{
+\itemize{
+\item \code{\link[=istat_population]{istat_population()}}: residents by sex, citizenship and age, 2002-2026;
+\item \code{\link[=istat_balance]{istat_balance()}}: births, deaths, moves and other balance items, 2002-2025;
+\item \code{\link[=istat_origin]{istat_origin()}}: residents by country of citizenship or birth, 2002-2026;
+\item \code{\link[=istat_marital_status]{istat_marital_status()}}: residents by marital status, sex and age, 2019-2026;
+\item \code{\link[=istat_households]{istat_households()}}: households and institutional households, 2019-2025.
+}
+
 Every year uses the municipal boundaries in force on 1 January 2026, so counts
-stay comparable over time. Three municipalities were split off from existing
-ones: Baranzate in 2004, Mappano in 2017 and Misiliscemi in 2021. Before their
-first year with data, their population and that of the municipalities they
-came from are estimated; at the municipality level, those rows have
-\code{estimated = TRUE}. Provincial, regional and national totals are unaffected.
+stay comparable over time. The help page of each dataset describes its columns,
+its sources and the few municipalities that need special care.
 
 The \code{region}, \code{province} and \code{municipality} filters select municipalities
-using 2026 boundaries, provinces and regions in every year. Each year is
-filtered immediately after loading, so only the selected municipalities are
-kept in memory. Multiple values in one argument select their union; multiple
-arguments select their intersection. For example, \code{province = c("MI", "TO")}
-selects both provinces, whereas
+using 2026 boundaries, provinces and regions in every year. Multiple values in
+one argument select their union; multiple arguments select their intersection.
+For example, \code{province = c("MI", "TO")} selects both provinces, whereas
 \verb{region = "Lombardia", province = c("MI", "TO")} selects only Milano. Names
 are matched in full, ignoring case. A municipality name shared across
 provinces, such as Castro, Livo, Peglio, Samone and San Teodoro, raises an
@@ -107,23 +89,24 @@ files.
 }
 \examples{
 \dontrun{
-# Full municipal detail for 2024
-pop <- get_itapop(2024)
+# Residents of every municipality in 2026
+get_itapop(istat_population(), years = 2026)
 
-# National population by year, sex, and age
-italy <- get_itapop(2019:2024, geo_level = "national", by_citizenship = FALSE)
+# Italy by year, sex and age
+get_itapop(istat_population(by = c("sex", "age")), years = 2002:2026, geo_level = "national")
 
 # Broad age groups in the province of Napoli ("NA" is its abbreviation)
-napoli <- get_itapop(2024, province = "NA", geo_level = "province",
-                     by_citizenship = FALSE, age_breaks = c(0, 15, 65))
+get_itapop(istat_population(by = "age", age_breaks = c(0, 15, 65)),
+           years = 2026, geo_level = "province", province = "NA")
 
-# Five-year age groups for two municipalities
-two <- get_itapop(2024, municipality = c("Palermo", "Catania"),
-                  by_sex = FALSE, by_citizenship = FALSE,
-                  age_breaks = seq(0, 100, 5))
+# Demographic balance of Italian and foreign residents by region
+get_itapop(istat_balance(by = "citizenship"), years = 2019:2025, geo_level = "region")
 
-# Total population by region with region names
-regions <- get_itapop(2024, geo_level = "region",
-                      by_sex = FALSE, by_citizenship = FALSE, by_age = FALSE)
+# Residents born in Romania or Morocco, by municipality of Sicilia
+get_itapop(istat_origin(type = "birth", countries = c("Romania", "Marocco")),
+           years = 2026, region = "Sicilia")
 }
+}
+\seealso{
+\code{\link[=download_itapop]{download_itapop()}} to download files in advance.
 }

@@ -9,8 +9,7 @@ source("data-raw/run_all.R")
 ```
 
 The build requires R >= 4.1 with `data.table`, `qs2` and `jsonlite`. A full run downloads
-about 200 MB, of which 88 MB is the ISTAT reconstruction archive, and takes
-about 10 minutes. Files in `raw/`, `intermediate/` and `output/*.qs2` are not
+about 318 MB and takes about 15 minutes. Files in `raw/`, `intermediate/` and `output/*.qs2` are not
 versioned. The entire `data-raw/` folder is excluded from the package build via
 `.Rbuildignore`.
 
@@ -19,13 +18,17 @@ versioned. The entire `data-raw/` folder is excluded from the package build via
 | Download | `00_download.R` | `raw/` (not versioned), `sources_manifest.csv` (URLs, sizes, MD5) |
 | Parse | `01_read_sources.R` | `intermediate/sources_YYYY.qs2`: codes as published, one file per year |
 | Crosswalk | `02_crosswalk.R` | `crosswalk.csv` (versioned), `output/boundary_changes.csv`, `output/new_municipalities.csv` |
-| Harmonize | `03_harmonize.R` | `output/respop_YYYY.qs2` (zstd level 22), `data/*.rda` |
-| Classifications | `05_classifications.R` | adds classification columns to `data/municipality_code.rda`; `output/classification_merges.csv` |
-| Balance | `06_balance.R` | `output/balance.qs2`: demographic balance by year, municipality, citizenship and sex |
-| Validate | `04_validate.R` | stops on any failed check; `output/large_changes.csv` for review |
+| Harmonize | `03_harmonize.R` | `output/population_YYYY.qs2` (zstd level 22), `data/*.rda` |
+| Classifications | `04_classifications.R` | adds classification columns to `data/municipalities.rda`; `output/classification_merges.csv` |
+| Balance | `05_balance.R` | `output/balance.qs2`: demographic balance by year, municipality, citizenship and sex |
+| Marital status | `06_marital_status.R` | `output/marital_status_YYYY.qs2` |
+| Households | `07_households.R` | `output/households.qs2` |
+| Countries | `08_origin.R` | `output/origin_citizenship_YYYY.qs2`, `output/origin_birth_YYYY.qs2`, `data/countries.rda` |
+| Validate | `09_validate.R` | stops on any failed check; `output/large_changes.csv` for review |
+| Release list | `10_release_files.R` | `R/sysdata.rda`: name, size and MD5 of every release file |
 
-`05_classifications.R` and `06_balance.R` run after `03_harmonize.R` and before
-`04_validate.R`, which also checks their results.
+Steps 4 to 8 use the municipalities and the population written by `03_harmonize.R`,
+and `09_validate.R` checks the results of all of them.
 
 ## Sources
 
@@ -46,6 +49,9 @@ versioned. The entire `data-raw/` folder is excluded from the package build via
   ([P02](https://demo.istat.it/app/?i=P02)) and foreign residents
   ([P03](https://demo.istat.it/app/?i=P03)), by municipality and sex. Italian
   citizens are calculated as total minus foreign residents.
+- 2019-2026 marital status: POSAS, as above. 2019-2025 households: P02, as above.
+- 2002-2026 countries of citizenship and birth: residents by municipality, sex and
+  country ([RCS](https://demo.istat.it/app/?i=RCS)).
 - Codes and changes: current list of municipalities and administrative changes
   since 1991 ([ISTAT codes](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/)).
 - Classifications: [SITUAS](https://situas.istat.it/web/#/territorio), read
@@ -79,9 +85,8 @@ conversion can be checked by hand.
 
 ## Demographic balance
 
-`06_balance.R` puts the balance of each calendar year from 2002 to 2025 on the
-2026 boundaries, with the same crosswalk as the population. `balance.qs2` is not
-used by the package yet. Its items are:
+`05_balance.R` puts the balance of each calendar year from 2002 to 2025 on the
+2026 boundaries, with the same crosswalk as the population. Its items are:
 
 | Column | Content |
 |---|---|
@@ -113,13 +118,33 @@ using the data:
 - Territory transfers, such as the 949 residents moved between Agrigento and
   Favara in 2020, appear in `territorial_change` and are not undone.
 
+## Marital status, households and countries
+
+These datasets use the same crosswalk. Unlike the population, they are not estimated
+for Baranzate, Mappano and Misiliscemi before the split: the new municipality is
+`NA`, the parents keep the counts, and `before_split` marks both.
+
+- Marital status: to protect confidentiality, ISTAT adds civil unions to married,
+  divorced and widowed in municipalities with fewer than 20,000 residents.
+  `06_marital_status.R` makes the same sums in the others, so the four classes have
+  the same meaning everywhere.
+- Households: the average size is not stored, because the package computes it after
+  summing. It agrees with the published value within rounding; in 2019 some small
+  municipalities differ by up to 0.15.
+- Countries: the ISTAT files have known errors, kept as published. In 2019, the 195
+  residents of Castellar (now in Saluzzo) are counted in Bonvicino, and the 387 of
+  Ca' d'Andrea (now in Torre de' Picenardi) in Casale Cremasco-Vidolasco. In 2021 and
+  2022, 17 municipalities differ by one to three persons by sex. In 2026, Lirio,
+  Castegnero and Nanto are missing (5,967 residents). `09_validate.R` accepts only
+  these differences.
+
 ## Municipal classifications
 
 SITUAS reports read on 1 January 2026 already cover the 7,896 municipalities of
 2026, so no crosswalk is needed. From that date, however, SITUAS assigns the 377
 Sardinian municipalities the codes of the new Sardinian provinces (112 to 119),
 while `Elenco-comuni-italiani.csv` and POSAS 2026 still use the previous codes
-(provinces 90, 91, 92, 95 and 111). `05_classifications.R` matches the two lists
+(provinces 90, 91, 92, 95 and 111). `04_classifications.R` matches the two lists
 by cadastral code, which is unique in both. `02_crosswalk.R` uses the same match
 to add the 377 new codes to `municipality_crosswalk`, so `harmonize_codes()`
 converts them.
@@ -145,7 +170,7 @@ ISTAT assigns their classes in SITUAS, and those values are kept.
 with the municipalities that formed it and flags whether each value matches that
 of the municipality with the largest resident population. This holds in every
 case except the town hall altitude of Bardello con Malgesso e Bregano and
-Uggiate con Ronago, which follows the new town hall. `04_validate.R` checks that
+Uggiate con Ronago, which follows the new town hall. `09_validate.R` checks that
 every class except altitude follows this rule.
 
 The legal classification of mountain municipalities (totally, partially or not
@@ -177,7 +202,7 @@ drop of 1,233 residents came in 2018 and is not used. The estimates are whole
 numbers, so province, region and national totals stay equal to the ISTAT
 figures. Before the first year with data, every row for both the new and
 parent municipalities has `estimated = TRUE`, even for cells the estimate did
-not change. `04_validate.R` checks that each of the nine municipalities
+not change. `09_validate.R` checks that each of the nine municipalities
 changes by less than 10% between the last estimated year and the first year
 with data (the actual change is under 3% for all of them).
 
@@ -190,6 +215,10 @@ it is `NA` in the last year.
 
 ## Publishing
 
-The files `output/respop_YYYY.qs2` are uploaded as assets of a new GitHub
-release (for example `v0.1.0-data`), and `download_itapop_data()` is updated to
-point to that release.
+The files listed in `R/sysdata.rda` are uploaded from `output/` as assets of a new
+GitHub release (such as `v0.2.0-data`), and `itapop_release_url` in `R/cache.R` is
+updated to point to it. The package compares the MD5 sum of each file with
+`R/sysdata.rda`, so the assets must be the same files listed by
+`10_release_files.R`: after any rebuild, that script runs again and all changed
+files are uploaded. The release must exist before the package version that uses it
+is published.

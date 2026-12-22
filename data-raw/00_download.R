@@ -19,6 +19,9 @@
 # municipality and sex, 2019-2025:
 #   https://demo.istat.it/app/?i=P02
 #   https://demo.istat.it/app/?i=P03
+# Resident population on 1 January by municipality, sex and country of
+# citizenship or birth (RCS), 2002-2026:
+#   https://demo.istat.it/app/?i=RCS
 # Current list of municipalities, administrative changes since 1991, and list
 # of suppressed municipalities:
 #   https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/
@@ -57,6 +60,10 @@ files["situas_75_2023.json"] <- sprintf(situas, 75L, "01/01/2023")
 for (y in census_years) {
   files[sprintf("posas_%d.zip", y)] <- sprintf("%s/posas/POSAS_%d_it_Comuni.zip", demo, y)
   files[sprintf("strasa_%d.zip", y)] <- sprintf("%s/strasa/STRASA_%d_it_Comuni.zip", demo, y)
+}
+for (y in origin_years) {
+  files[sprintf("origin_citizenship_%d.zip", y)] <- sprintf("%s/rcs/Dati_RCS_cittadinanza_%d.zip", demo, y)
+  files[sprintf("origin_birth_%d.zip", y)] <- sprintf("%s/rcs/Dati_RCS_nascita_%d.zip", demo, y)
 }
 files["balance_2001_2018.zip"] <- file.path(demo, "ricostruzione/RBD-Dataset.csv.zip")
 for (y in balance_census_years) {

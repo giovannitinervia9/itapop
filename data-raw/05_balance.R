@@ -1,4 +1,4 @@
-# 06_balance.R --------------------------------------------------------------------
+# 05_balance.R --------------------------------------------------------------------
 # Builds the demographic balance of every municipality by year, citizenship and
 # sex on the 2026 boundaries, and writes data-raw/output/balance.qs2.
 #
@@ -155,8 +155,8 @@ for (nc in unique(new_mun$new_code)) {
 }
 
 # --- Write -----------------------------------------------------------------------
-load("data/municipality_code.rda")
-mun <- as.data.table(municipality_code)
+load("data/municipalities.rda")
+mun <- as.data.table(municipalities)
 bal[, municipality_code := as.integer(code)]
 bal[mun, on = "municipality_code",
     `:=`(region_code = i.region_code, province_code = i.province_code)]

@@ -1,6 +1,6 @@
 test_that("filters accept codes, names and abbreviations", {
   expect_null(resolve_geo_filter())
-  mun <- itapop_dataset("municipality_code")
+  mun <- itapop_table("municipalities")
   napoli_prov <- mun$municipality_code[mun$province_code == 263L]
   expect_setequal(resolve_geo_filter(province = "NA"), napoli_prov)
   expect_setequal(resolve_geo_filter(province = "na"), napoli_prov)
@@ -18,7 +18,7 @@ test_that("filters accept codes, names and abbreviations", {
 })
 
 test_that("values in one argument are a union, arguments an intersection", {
-  mun <- itapop_dataset("municipality_code")
+  mun <- itapop_table("municipalities")
   expect_setequal(resolve_geo_filter(province = c("MI", "TO")),
                   mun$municipality_code[mun$province_code %in% c(215L, 201L)])
   expect_setequal(resolve_geo_filter(province = c("MI", "Milano", "milano")),
@@ -49,8 +49,8 @@ test_that("new Sardinian codes select municipalities but not provinces", {
   expect_identical(resolve_geo_filter(municipality = c(112050, 90064)), 90064L)
   expect_setequal(resolve_geo_filter(municipality = c(118006, 15146)), c(92009L, 15146L))
   expect_identical(resolve_geo_filter(region = "Sardegna", municipality = 112050), 90064L)
-  cw <- itapop_dataset("municipality_crosswalk")
-  mun <- itapop_dataset("municipality_code")
+  cw <- itapop_table("municipality_crosswalk")
+  mun <- itapop_table("municipalities")
   expect_setequal(resolve_geo_filter(municipality = cw$code[cw$code %/% 1000L %in% 112:119]),
                   mun$municipality_code[mun$region_code == 20L])
   expect_error(resolve_geo_filter(municipality = c(112050, 112999)), "Unknown municipality code\\(s\\) in `municipality`: 112999")
@@ -64,34 +64,32 @@ test_that("new Sardinian codes select municipalities but not provinces", {
 test_that("filters select the right rows of the data", {
   local_fake_cache(2024, napoli = TRUE)
   raw <- fake_year(2024, napoli = TRUE)
-  res <- get_itapop(2024, province = "NA")
+  res <- get_itapop(full_detail(), 2024, province = "NA")
   expect_identical(unique(res$municipality_code), 63049L)
   expect_identical(unique(res$province_abbreviation), "NA")
-  expect_identical(sum(res$resident_population_jan_1), sum(raw$resident_population_jan_1[raw$municipality_code == 63049L]))
-  two <- get_itapop(2024, municipality = c("Milano", "Baranzate"), by_sex = FALSE, by_citizenship = FALSE, by_age = FALSE)
+  expect_identical(sum(res$population_jan_1), sum(raw$population_jan_1[raw$municipality_code == 63049L]))
+  two <- get_itapop(istat_population(), 2024, municipality = c("Milano", "Baranzate"))
   expect_identical(two$municipality_code, c(15146L, 15250L))
-  expect_identical(two$resident_population_jan_1, vapply(c(15146L, 15250L), function(m)
-    sum(raw$resident_population_jan_1[raw$municipality_code == m]), integer(1)))
+  expect_identical(two$population_jan_1, vapply(c(15146L, 15250L), function(m)
+    sum(raw$population_jan_1[raw$municipality_code == m]), integer(1)))
   # Filters are checked before any data are loaded.
-  expect_error(get_itapop(2023, municipality = "Samone"), "use the code")
+  expect_error(get_itapop(full_detail(), 2023, municipality = "Samone"), "use the code")
 })
 
 test_that("filters work with every geographic level", {
   local_fake_cache(c(2003, 2026), napoli = TRUE)
   raw <- fake_year(2026, napoli = TRUE)
-  lomb <- sum(raw$resident_population_jan_1[raw$region_code == 3L])
+  lomb <- sum(raw$population_jan_1[raw$region_code == 3L])
   for (lvl in c("municipality", "province", "region", "national")) {
-    res <- get_itapop(c(2003, 2026), geo_level = lvl, region = "Lombardia", by_sex = FALSE, by_citizenship = FALSE,
-                      by_age = FALSE)
+    res <- get_itapop(istat_population(), c(2003, 2026), geo_level = lvl, region = "Lombardia")
     expect_identical(nrow(res), if (lvl == "municipality") 4L else 2L)
-    expect_identical(sum(res$resident_population_jan_1[res$year == 2026]), lomb)
+    expect_identical(sum(res$population_jan_1[res$year == 2026]), lomb)
     if (lvl != "national") expect_identical(unique(res$region_code), 3L)
-    only_baranzate <- get_itapop(2026, geo_level = lvl, municipality = 15250, by_sex = FALSE, by_citizenship = FALSE,
-                                 by_age = FALSE)
-    expect_identical(only_baranzate$resident_population_jan_1,
-                     sum(raw$resident_population_jan_1[raw$municipality_code == 15250L]))
+    only_baranzate <- get_itapop(istat_population(), 2026, geo_level = lvl, municipality = 15250)
+    expect_identical(only_baranzate$population_jan_1,
+                     sum(raw$population_jan_1[raw$municipality_code == 15250L]))
   }
-  est <- get_itapop(2003, municipality = "Napoli", by_sex = FALSE, by_citizenship = FALSE, by_age = FALSE)
+  est <- get_itapop(istat_population(), 2003, municipality = "Napoli")
   expect_false(est$estimated)
 })
 
@@ -99,11 +97,11 @@ test_that("filters and age groups work together", {
   local_fake_cache(2024, napoli = TRUE)
   raw <- fake_year(2024, napoli = TRUE)
   for (lvl in c("municipality", "province", "region", "national")) {
-    res <- get_itapop(2024, geo_level = lvl, province = c("NA", "MI"), municipality = c("Napoli", "Baranzate"),
-                      by_citizenship = FALSE, age_breaks = c(0, 15, 65))
+    res <- get_itapop(istat_population(by = c("sex", "age"), age_breaks = c(0, 15, 65)), 2024, geo_level = lvl,
+                      province = c("NA", "MI"), municipality = c("Napoli", "Baranzate"))
     sel <- raw$municipality_code %in% c(63049L, 15250L) & raw$sex == "male" & raw$age >= 65
     pick <- res$sex == "male" & res$age_group == "65+"
-    expect_identical(sum(res$resident_population_jan_1[pick]), sum(raw$resident_population_jan_1[sel]))
+    expect_identical(sum(res$population_jan_1[pick]), sum(raw$population_jan_1[sel]))
     expect_equal(sum(res$average_population[pick]), sum(raw$average_population[sel]))
     expect_identical(nrow(res), c(municipality = 12L, province = 12L, region = 12L, national = 6L)[[lvl]])
   }

@@ -1,12 +1,12 @@
 # 03_harmonize.R --------------------------------------------------------------
 # Applies the crosswalk to every year and builds a balanced panel on the target
-# municipal boundaries. Writes one yearly file (data-raw/output/respop_YYYY.qs2)
-# for the GitHub release, along with the lookup tables data/region_code.rda,
-# data/province_code.rda, and data/municipality_code.rda.
+# municipal boundaries. Writes one yearly file (data-raw/output/population_YYYY.qs2)
+# for the GitHub release, along with the lookup tables data/regions.rda,
+# data/provinces.rda, and data/municipalities.rda.
 #
 # Counts for 2002-2018 come from the intercensal reconstruction, and counts
 # from 2019 onward come from POSAS/STRASA. The reconstruction also publishes
-# 2019. That series is not used here, but 04_validate.R checks that it matches
+# 2019. That series is not used here, but 09_validate.R checks that it matches
 # POSAS 2019 after harmonization.
 
 source("data-raw/config.R")
@@ -100,21 +100,21 @@ el[, macro_region := c("Nord-ovest" = "North-West", "Nord-est" = "North-East", "
                        "Sud" = "South", "Isole" = "Islands")[macro_region]]
 stopifnot(!anyNA(el$macro_region))
 
-municipality_code <- el[, .(municipality_code = as.integer(istat_code), istat_code, municipality_name,
+municipalities <- el[, .(municipality_code = as.integer(istat_code), istat_code, municipality_name,
                             municipality_name_full, province_code, region_code)]
-setorder(municipality_code, municipality_code)
-province_code <- unique(el[, .(province_code, province_name, province_abbreviation, region_code)])
-setorder(province_code, province_code)
-region_code <- unique(el[, .(region_code, region_name, macro_region)])
-setorder(region_code, region_code)
-stopifnot(!anyDuplicated(province_code$province_code), !anyDuplicated(region_code$region_code))
+setorder(municipalities, municipality_code)
+provinces <- unique(el[, .(province_code, province_name, province_abbreviation, region_code)])
+setorder(provinces, province_code)
+regions <- unique(el[, .(region_code, region_name, macro_region)])
+setorder(regions, region_code)
+stopifnot(!anyDuplicated(provinces$province_code), !anyDuplicated(regions$region_code))
 
-municipality_code <- as.data.frame(municipality_code)
-province_code <- as.data.frame(province_code)
-region_code <- as.data.frame(region_code)
-save(municipality_code, file = "data/municipality_code.rda", compress = "xz")
-save(province_code, file = "data/province_code.rda", compress = "xz")
-save(region_code, file = "data/region_code.rda", compress = "xz")
+municipalities <- as.data.frame(municipalities)
+provinces <- as.data.frame(provinces)
+regions <- as.data.frame(regions)
+save(municipalities, file = "data/municipalities.rda", compress = "xz")
+save(provinces, file = "data/provinces.rda", compress = "xz")
+save(regions, file = "data/regions.rda", compress = "xz")
 
 # --- Write yearly release files --------------------------------------------------
 harm[el, on = .(code = istat_code), `:=`(region_code = i.region_code, province_code = i.province_code)]
@@ -125,14 +125,14 @@ out <- harm[, .(
   citizenship = factor(citizenship, levels = c("italian", "foreign")),
   sex = factor(sex, levels = c("female", "male")),
   age = as.integer(age),
-  resident_population_jan_1 = as.integer(pop),
+  population_jan_1 = as.integer(pop),
   average_population,
   estimated
 )]
 setkey(out, year, municipality_code, citizenship, sex, age)
 
 for (y in all_years) {
-  f <- file.path(out_dir, sprintf("respop_%d.qs2", y))
+  f <- file.path(out_dir, sprintf("population_%d.qs2", y))
   qs_save(out[year == y], f, compress_level = qs2_level, nthreads = qs2_threads)
   message(sprintf("%s  %.1f MB", f, file.size(f) / 2^20))
 }

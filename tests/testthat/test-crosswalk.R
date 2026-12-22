@@ -1,17 +1,17 @@
 test_that("lookup tables are consistent", {
-  expect_equal(nrow(municipality_code), 7896)
-  expect_false(anyDuplicated(municipality_code$municipality_code) > 0)
-  expect_true(all(municipality_code$province_code %in% province_code$province_code))
-  expect_true(all(province_code$region_code %in% region_code$region_code))
-  expect_true(all(municipality_crosswalk$municipality_code %in% municipality_code$municipality_code))
+  expect_equal(nrow(municipalities), 7896)
+  expect_false(anyDuplicated(municipalities$municipality_code) > 0)
+  expect_true(all(municipalities$province_code %in% provinces$province_code))
+  expect_true(all(provinces$region_code %in% regions$region_code))
+  expect_true(all(municipality_crosswalk$municipality_code %in% municipalities$municipality_code))
   # well-known official codes
-  name_of <- function(code) municipality_code$municipality_name[municipality_code$municipality_code == code]
+  name_of <- function(code) municipalities$municipality_name[municipalities$municipality_code == code]
   expect_identical(name_of(15146), "Milano")
   expect_identical(name_of(58091), "Roma")
   expect_identical(name_of(27042), "Venezia")
   expect_identical(name_of(58120), "Fiumicino")
-  expect_identical(province_code$province_abbreviation[province_code$province_code == 263], "NA")  # Napoli
-  expect_false(anyNA(province_code))
+  expect_identical(provinces$province_abbreviation[provinces$province_code == 263], "NA")  # Napoli
+  expect_false(anyNA(provinces))
 })
 
 test_that("harmonize_codes follows mergers, province changes and reused codes", {
@@ -40,7 +40,7 @@ test_that("harmonize_codes maps the 2026 codes of the new Sardinian provinces", 
   expect_identical(nrow(sard), 377L)
   expect_false(anyDuplicated(sard$municipality_code) > 0)
   expect_true(all(sard$municipality_code %in%
-                    municipality_code$municipality_code[municipality_code$region_code == 20L]))
+                    municipalities$municipality_code[municipalities$region_code == 20L]))
 })
 
 test_that("harmonize_codes accepts character codes, a single year and a custom column", {

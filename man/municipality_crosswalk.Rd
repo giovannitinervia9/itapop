@@ -10,7 +10,7 @@ A data frame with 9,379 rows and 5 variables:
 \item{code}{Historical ISTAT municipality code (integer).}
 \item{istat_code}{Historical ISTAT municipality code as a 6-character string (character).}
 \item{from_year, to_year}{First and last year in which the code can be converted (integer).}
-\item{municipality_code}{Municipality code in the 2026 configuration, matching \link{municipality_code} (integer).}
+\item{municipality_code}{Municipality code in the 2026 configuration, matching \link{municipalities} (integer).}
 }
 }
 \source{

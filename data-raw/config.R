@@ -18,6 +18,10 @@ all_years <- c(ric_years, census_years)
 balance_census_years <- 2019:2025
 balance_years <- c(ric_years, balance_census_years)
 
+marital_years <- census_years                # Marital status, in the POSAS files.
+household_years <- balance_census_years      # Households, in the P2 files, on 31 December.
+origin_years <- all_years                    # Country of citizenship or birth.
+
 # Target territorial configuration to which all years are harmonized.
 # It matches the municipalities present in the last POSAS file.
 target_year <- max(census_years)
@@ -29,6 +33,35 @@ qs2_threads <- max(1L, parallel::detectCores() - 1L)
 source_file <- function(y) file.path(int_dir, sprintf("sources_%d.qs2", y))
 read_sources <- function(years = all_years) {
   rbindlist(lapply(years, function(y) qs_read(source_file(y), nthreads = qs2_threads)))
+}
+
+# Crosswalk from the codes published in the sources to the target municipalities.
+read_crosswalk <- function() {
+  fread("data-raw/crosswalk.csv", colClasses = list(character = c("code", "target_code")))
+}
+
+# Municipalities split off from others and their parents, with the first year
+# whose 1 January has data for the new municipality.
+split_families <- function() {
+  new_mun <- fread(file.path(out_dir, "new_municipalities.csv"), colClasses = list(character = c("parent_code", "new_code")))
+  pop <- rbindlist(lapply(all_years, function(y) {
+    unique(qs_read(file.path(out_dir, sprintf("population_%d.qs2", y)))[, .(municipality_code, year, estimated)])
+  }))
+  new_mun <- new_mun[, .(new = as.integer(new_code), parent = as.integer(parent_code))]
+  first <- pop[municipality_code %in% new_mun$new & !estimated, .(first = min(year)), by = .(new = municipality_code)]
+  fam <- unique(rbind(new_mun[, .(new, municipality_code = new)], new_mun[, .(new, municipality_code = parent)]))
+  fam[first, on = "new"]
+}
+
+# Adds the region and province codes and puts the columns in the release order.
+add_areas <- function(dt, cols) {
+  env <- new.env()
+  load("data/municipalities.rda", envir = env)
+  mun <- as.data.table(env$municipalities)
+  dt[mun, on = "municipality_code", `:=`(region_code = i.region_code, province_code = i.province_code)]
+  stopifnot(!anyNA(dt$province_code))
+  setcolorder(dt, c("year", "region_code", "province_code", "municipality_code", cols))
+  dt[]
 }
 
 dir.create(int_dir, recursive = TRUE, showWarnings = FALSE)

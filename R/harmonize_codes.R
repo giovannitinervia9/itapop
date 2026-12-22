@@ -74,7 +74,7 @@ harmonize_codes <- function(data, code, year, to = "harmonized_code") {
   codes <- as_whole_number(raw_codes, "code")
   ref_year <- as_whole_number(ref_year, "year")
 
-  cw <- itapop_dataset("municipality_crosswalk")
+  cw <- itapop_table("municipality_crosswalk")
   q <- data.table::data.table(code = codes, ref_year = ref_year)
   res <- cw[q, on = .(code, from_year <= ref_year, to_year >= ref_year), x.municipality_code, mult = "first"]
 

@@ -1,4 +1,4 @@
-# 04_validate.R -----------------------------------------------------------------
+# 09_validate.R -----------------------------------------------------------------
 # Checks the yearly release files before upload and stops with an error if any
 # check fails. Also writes data-raw/output/large_changes.csv, listing
 # municipality-years whose total population changed by more than 15%, for manual
@@ -11,29 +11,29 @@ ok <- function(cond, msg) {
   message("ok   ", msg)
 }
 
-files <- file.path(out_dir, sprintf("respop_%d.qs2", all_years))
+files <- file.path(out_dir, sprintf("population_%d.qs2", all_years))
 ok(all(file.exists(files)), "one release file exists for each year")
 d <- rbindlist(lapply(files, qs_read, nthreads = qs2_threads))
 
-load("data/municipality_code.rda"); load("data/province_code.rda"); load("data/region_code.rda")
+load("data/municipalities.rda"); load("data/provinces.rda"); load("data/regions.rda")
 src <- read_sources()
 new_mun <- fread(file.path(out_dir, "new_municipalities.csv"), colClasses = list(character = "new_code"))
 
 # Table structure ---------------------------------------------------------------
-n_mun <- nrow(municipality_code)
+n_mun <- nrow(municipalities)
 ok(identical(names(d), c("year", "region_code", "province_code", "municipality_code", "citizenship",
-                         "sex", "age", "resident_population_jan_1", "average_population", "estimated")), "expected column names")
+                         "sex", "age", "population_jan_1", "average_population", "estimated")), "expected column names")
 ok(all(d[, .N, by = year]$N == n_mun * 2 * 2 * 101), "balanced grid covers every municipality, citizenship, sex, and age each year")
 ok(identical(sort(unique(d$age)), 0:100) && identical(levels(d$sex), c("female", "male")) &&
      identical(levels(d$citizenship), c("italian", "foreign")) && setequal(d$year, all_years),
    "ages are 0-100, sex and citizenship have the expected levels, and all years are present")
 ok(!anyDuplicated(d, by = c("year", "municipality_code", "citizenship", "sex", "age")), "no duplicate rows by year, municipality, citizenship, sex, and age")
 ok(all(d[, uniqueN(municipality_code), by = year]$V1 == n_mun), "same number of municipalities in every year")
-ok(setequal(d$municipality_code, municipality_code$municipality_code), "release data and lookup table contain the same municipalities")
-ok(d[resident_population_jan_1 < 0, .N] == 0 && d[average_population < 0, .N] == 0, "no negative population counts")
+ok(setequal(d$municipality_code, municipalities$municipality_code), "release data and lookup table contain the same municipalities")
+ok(d[population_jan_1 < 0, .N] == 0 && d[average_population < 0, .N] == 0, "no negative population counts")
 
 # Missing values and estimates --------------------------------------------------
-ok(!anyNA(d$resident_population_jan_1), "resident_population_jan_1 has no missing values")
+ok(!anyNA(d$population_jan_1), "population_jan_1 has no missing values")
 ok(d[year == max(all_years), all(is.na(average_population))], "average_population is NA in the final year")
 ok(d[year < max(all_years), !anyNA(average_population)], "average_population is present in all earlier years")
 # For each split-off municipality and its parents, the estimated years must be
@@ -49,7 +49,7 @@ est_check <- est[fam, on = "municipality_code"][, .(ok = all(estimated == (year 
 ok(nrow(est_check) == nrow(fam) && all(est_check$ok), "estimated is TRUE exactly in 2002 to the year before each split-off existed, for the new municipality and its parents")
 ok(est[estimated == TRUE, all(municipality_code %in% fam$municipality_code)], "no estimated rows outside split-off families")
 # Estimates for the year before the split should be close to the first published year.
-jump <- d[municipality_code %in% fam$municipality_code, .(p = sum(resident_population_jan_1)), by = .(municipality_code, year)]
+jump <- d[municipality_code %in% fam$municipality_code, .(p = sum(population_jan_1)), by = .(municipality_code, year)]
 jump <- jump[fam, on = "municipality_code"][year %in% c(first - 1L, first)][order(municipality_code, year)][, .(ratio = p[2] / p[1]), by = municipality_code]
 print(jump)
 ok(nrow(jump) == nrow(fam) && jump[, all(abs(ratio - 1) < 0.1)],
@@ -58,17 +58,17 @@ ok(nrow(jump) == nrow(fam) && jump[, all(abs(ratio - 1) < 0.1)],
 # Territorial hierarchy ---------------------------------------------------------
 m <- unique(d[, .(municipality_code, province_code, region_code)])
 ok(nrow(m) == n_mun, "each municipality maps to one province and one region")
-ok(nrow(merge(m, municipality_code, by = c("municipality_code", "province_code", "region_code"))) == n_mun,
-   "data hierarchy matches municipality_code")
-ok(all(municipality_code$province_code %in% province_code$province_code), "every municipality province appears in province_code")
-ok(!anyNA(province_code) && !anyNA(region_code) && !anyNA(municipality_code[, c("municipality_code", "municipality_name", "province_code", "region_code")]), "lookup tables contain no missing values")
-ok(all(province_code$region_code %in% region_code$region_code), "every province region appears in region_code")
-ok(!anyDuplicated(municipality_code[, c("province_code", "municipality_name")]), "municipality names are unique within each province")
+ok(nrow(merge(m, municipalities, by = c("municipality_code", "province_code", "region_code"))) == n_mun,
+   "data hierarchy matches municipalities")
+ok(all(municipalities$province_code %in% provinces$province_code), "every municipality province appears in provinces")
+ok(!anyNA(provinces) && !anyNA(regions) && !anyNA(municipalities[, c("municipality_code", "municipality_name", "province_code", "region_code")]), "lookup tables contain no missing values")
+ok(all(provinces$region_code %in% regions$region_code), "every province region appears in regions")
+ok(!anyDuplicated(municipalities[, c("province_code", "municipality_name")]), "municipality names are unique within each province")
 
 # National totals preserved by harmonization ------------------------------------
 src_tot <- src[(source == "RIC" & year %in% ric_years) | (source == "POSAS" & year %in% census_years),
                .(src = sum(pop)), by = .(year, citizenship, sex)]
-out_tot <- d[, .(out = sum(resident_population_jan_1, na.rm = TRUE)), by = .(year, citizenship = as.character(citizenship), sex = as.character(sex))]
+out_tot <- d[, .(out = sum(population_jan_1, na.rm = TRUE)), by = .(year, citizenship = as.character(citizenship), sex = as.character(sex))]
 cmp <- merge(src_tot, out_tot, by = c("year", "citizenship", "sex"))
 ok(nrow(cmp) == length(all_years) * 4 && cmp[src != out, .N] == 0, "national totals by year, citizenship, and sex match the source files")
 
@@ -79,7 +79,7 @@ cw <- fread("data-raw/crosswalk.csv", colClasses = list(character = c("code", "t
 stopifnot(!anyDuplicated(cw$code))
 src_mun <- src[(source == "RIC" & year %in% ric_years) | (source == "POSAS" & year %in% census_years)][
   cw, on = "code", nomatch = 0][, .(src = sum(pop)), by = .(year, municipality_code = as.integer(target_code))]
-out_mun <- d[, .(out = sum(resident_population_jan_1)), by = .(year, municipality_code)]
+out_mun <- d[, .(out = sum(population_jan_1)), by = .(year, municipality_code)]
 mun_cmp <- merge(out_mun, src_mun, by = c("year", "municipality_code"), all.x = TRUE)
 mun_cmp[is.na(src), src := 0]
 mun_cmp[fam, on = "municipality_code", family := i.new]
@@ -89,7 +89,7 @@ ok(mun_cmp[!is.na(family), .(d = sum(out) - sum(src)), by = .(year, family)][, a
 
 # Average population check ------------------------------------------------------
 setkey(d, municipality_code, citizenship, sex, age, year)
-avg_bad <- d[, .(bad = sum(abs(average_population - (resident_population_jan_1 + shift(resident_population_jan_1, type = "lead")) / 2) > 1e-9,
+avg_bad <- d[, .(bad = sum(abs(average_population - (population_jan_1 + shift(population_jan_1, type = "lead")) / 2) > 1e-9,
                            na.rm = TRUE)), by = .(municipality_code)][, sum(bad)]
 ok(avg_bad == 0, "average_population equals the mean of 1 January t and t+1 in every cell")
 
@@ -103,13 +103,13 @@ ok(nrow(diff19) == 0, "2019 reconstruction and POSAS match for every municipalit
 load("data/municipality_crosswalk.rda")
 mc <- as.data.table(municipality_crosswalk)
 ok(!anyNA(mc) && !anyDuplicated(mc$code) && all(mc$from_year <= mc$to_year) &&
-     identical(mc$istat_code, sprintf("%06d", mc$code)) && all(mc$municipality_code %in% municipality_code$municipality_code),
+     identical(mc$istat_code, sprintf("%06d", mc$code)) && all(mc$municipality_code %in% municipalities$municipality_code),
    "municipality_crosswalk has one complete row per code and maps only to 2026 municipalities")
-ok(all(municipality_code$municipality_code %in% mc[to_year == max(all_years), municipality_code[code == municipality_code]]),
+ok(all(municipalities$municipality_code %in% mc[to_year == max(all_years), municipality_code[code == municipality_code]]),
    "every 2026 municipality code maps to itself in 2026")
 sard_new <- mc[code %/% 1000L %in% 112:119]
 ok(nrow(sard_new) == 377L && !anyDuplicated(sard_new$municipality_code) &&
-     all(sard_new$municipality_code %in% municipality_code$municipality_code[municipality_code$region_code == 20L]) &&
+     all(sard_new$municipality_code %in% municipalities$municipality_code[municipalities$region_code == 20L]) &&
      mc[code == 112050L, municipality_code] == 90064L && mc[code == 118006L, municipality_code] == 92009L,
    "the 377 SITUAS 2026 Sardinian codes map one-to-one to Sardinian municipalities (Sassari, Cagliari)")
 
@@ -119,16 +119,16 @@ known <- data.table(
   municipality_name = c("Milano", "Sesto San Giovanni", "Roma", "Fiumicino", "Venezia", "Cavallino-Treporti",
                         "Bergamo", "Pavia", "Pescara", "Torino", "Napoli", "Palermo")
 )
-chk <- merge(known, municipality_code, by = "municipality_code", suffixes = c("", ".lk"))
+chk <- merge(known, municipalities, by = "municipality_code", suffixes = c("", ".lk"))
 ok(nrow(chk) == nrow(known) && all(chk$municipality_name == chk$municipality_name.lk), "spot check of known municipality codes matches official names")
-big <- d[year == max(all_years), .(p = sum(resident_population_jan_1)), by = municipality_code][order(-p)][1:3]
+big <- d[year == max(all_years), .(p = sum(population_jan_1)), by = municipality_code][order(-p)][1:3]
 ok(identical(big$municipality_code, c(58091L, 15146L, 63049L)), "largest municipalities are Roma, Milano, and Napoli")
 
-# Municipal classifications (added by 05_classifications.R) ---------------------
+# Municipal classifications (added by 04_classifications.R) ---------------------
 mc_cols <- c("municipality_code", "istat_code", "municipality_name", "municipality_name_full", "province_code",
              "region_code", "altitude_zone", "altitude", "area_km2", "coastal", "island", "degurba", "inner_area")
-ok(identical(names(municipality_code), mc_cols), "municipality_code has the 6 lookup columns followed by the 7 classification columns")
-cls <- as.data.table(municipality_code)
+ok(identical(names(municipalities), mc_cols), "municipalities has the 6 lookup columns followed by the 7 classification columns")
+cls <- as.data.table(municipalities)
 ok(!anyNA(cls), "classification columns have no missing values")
 ok(identical(levels(cls$altitude_zone), c("Montagna interna", "Montagna litoranea", "Collina interna", "Collina litoranea", "Pianura")) &&
      identical(levels(cls$degurba), c("Citt\u00e0", "Piccole citt\u00e0 e sobborghi", "Zone rurali")) &&
@@ -157,7 +157,7 @@ merges <- fread(file.path(out_dir, "classification_merges.csv"))
 ok(merges[source_field != "ALT", all(same_as_largest)],
    "municipalities merged after the classification date have the classes of their largest component")
 
-# Demographic balance (built by 06_balance.R) -------------------------------------
+# Demographic balance (built by 05_balance.R) -------------------------------------
 b <- qs_read(file.path(out_dir, "balance.qs2"), nthreads = qs2_threads)
 flow_cols <- c("births", "deaths", "internal_in", "internal_out", "foreign_in", "foreign_out")
 bal_items <- c("population_jan_1", flow_cols, "citizenship_change", "territorial_change", "statistical_adjustment",
@@ -166,7 +166,7 @@ ok(identical(names(b), c("year", "region_code", "province_code", "municipality_c
                          "before_split")), "balance has the expected columns")
 ok(setequal(b$year, balance_years) && all(b[, .N, by = year]$N == n_mun * 4L) &&
      !anyDuplicated(b, by = c("year", "municipality_code", "citizenship", "sex")) &&
-     setequal(b$municipality_code, municipality_code$municipality_code) &&
+     setequal(b$municipality_code, municipalities$municipality_code) &&
      nrow(unique(b[, .(municipality_code, province_code, region_code)])) == n_mun,
    "balance has one row for each year, municipality, citizenship and sex")
 ok(all(vapply(b[, ..bal_items], is.integer, TRUE)) &&
@@ -191,7 +191,7 @@ ok(b[, .(s = sum(internal_in, na.rm = TRUE) - sum(internal_out, na.rm = TRUE),
          c = sum(citizenship_change, na.rm = TRUE), t = sum(territorial_change, na.rm = TRUE)), by = year][, all(s == 0 & c == 0 & t == 0)],
    "internal moves, citizenship changes and territorial changes sum to zero in Italy every year")
 # Populations at both ends of each year must equal the 1 January files.
-pop <- d[, .(pop = sum(resident_population_jan_1)), by = .(year, municipality_code, citizenship, sex)]
+pop <- d[, .(pop = sum(population_jan_1)), by = .(year, municipality_code, citizenship, sex)]
 start <- pop[b, on = .(year, municipality_code, citizenship, sex)]
 end <- pop[copy(b)[, year := year + 1L], on = .(year, municipality_code, citizenship, sex)]
 ok(start[before_split == FALSE, all(pop == population_jan_1)], "population_jan_1 equals the population files")
@@ -203,11 +203,61 @@ nat <- b[, .(births = sum(births, na.rm = TRUE), deaths = sum(deaths, na.rm = TR
 ok(nat[year == 2002, births == 538198L && deaths == 557393L] && nat[year == 2018, births == 439747L && deaths == 633133L] &&
      nat[year == 2020, births == 404892L && deaths == 740317L], "national births and deaths match the ISTAT figures (2002, 2018, 2020)")
 
+# Marital status, households and countries ----------------------------------------
+pop_age <- d[year %in% marital_years, .(pop = sum(population_jan_1)), by = .(year, municipality_code, sex, age)]
+m <- rbindlist(lapply(file.path(out_dir, sprintf("marital_status_%d.qs2", marital_years)), qs_read, nthreads = qs2_threads))
+statuses <- c("single", "married", "divorced", "widowed")
+ok(identical(names(m), c("year", "region_code", "province_code", "municipality_code", "sex", "age", statuses, "before_split")) &&
+     nrow(m) == n_mun * 2 * 101 * length(marital_years) && !anyDuplicated(m, by = c("year", "municipality_code", "sex", "age")),
+   "marital status has the expected columns and one row per year, municipality, sex and age")
+m[, total := rowSums(.SD), .SDcols = statuses]
+m <- pop_age[m, on = .(year, municipality_code, sex, age)]
+ok(m[before_split == FALSE, all(total == pop)], "marital statuses add up to the population files")
+ok(m[before_split == TRUE, .(d = sum(pop) - sum(total, na.rm = TRUE)), by = .(year, sex, age)][, all(d == 0)],
+   "before the split, Trapani holds the marital statuses of Misiliscemi")
+ok(m[age < 15, all(married + divorced + widowed == 0, na.rm = TRUE)], "nobody under 15 is or was married")
+
+h <- qs_read(file.path(out_dir, "households.qs2"))
+ok(nrow(h) == n_mun * length(household_years) && !anyDuplicated(h, by = c("year", "municipality_code")),
+   "households have one row per year and municipality")
+dec <- b[, .(dec = if (all(is.na(population_dec_31))) NA_integer_ else sum(population_dec_31, na.rm = TRUE)),
+         by = .(year, municipality_code)]
+h <- dec[h, on = .(year, municipality_code)]
+ok(h[!is.na(households), all(household_population + institutional_population == dec)],
+   "residents in households and institutional households add up to the balance")
+
+load("data/countries.rda")
+ok(!anyDuplicated(countries$country_code) && !anyNA(countries$country_name), "countries have unique codes and names")
+pop_mun <- d[, .(pop = sum(population_jan_1), foreign = sum(population_jan_1[citizenship == "foreign"])), by = .(year, municipality_code, sex)]
+for (type in c("citizenship", "birth")) {
+  o <- rbindlist(lapply(file.path(out_dir, sprintf("origin_%s_%d.qs2", type, origin_years)), qs_read, nthreads = qs2_threads))
+  ok(all(na.omit(o$country_code) %in% countries$country_code) && all(o[, uniqueN(municipality_code), by = year]$V1 == n_mun) &&
+       !anyDuplicated(o, by = c("year", "municipality_code", "country_code", "sex")),
+     paste(type, "files cover every municipality and use known countries"))
+  s <- o[, .(total = sum(population_jan_1), foreign_o = sum(population_jan_1[country_code != 100L]), split = before_split[1]),
+         by = .(year, municipality_code, sex)]
+  s <- pop_mun[s, on = .(year, municipality_code, sex)]
+  ok(s[is.na(total) & split == FALSE, all(year == 2026 & municipality_code %in% c(18082L, 24027L, 24071L))],
+     paste(type, "files miss only the three known municipalities of 2026"))
+  bad <- s[split == FALSE & !is.na(total) & total != pop]
+  # Known differences of the ISTAT files: four municipalities in 2019 (see
+  # 08_origin.R) and one to three persons, mostly between the sexes, in a few
+  # municipalities in 2021 and 2022.
+  ok(bad[, all((year == 2019 & municipality_code %in% c(4023L, 4203L, 19017L, 19107L)) | (year %in% 2021:2022 & abs(total - pop) <= 3))],
+     paste(type, "files equal the population files, except for known ISTAT differences"))
+  ok(all(s[!(year == 2026 & is.na(total)), .(d = sum(pop) - sum(total, na.rm = TRUE)), by = year]$d == 0),
+     paste(type, "files have the national totals of the population files"))
+  if (type == "citizenship") {
+    f <- s[split == FALSE & !is.na(total) & foreign_o != foreign]
+    ok(f[, all(year %in% c(2019, 2021, 2022))], "foreign residents equal the population files outside the known years")
+  }
+}
+
 # Flag large year-on-year changes for manual review -----------------------------
-tot <- d[, .(p = sum(resident_population_jan_1)), by = .(municipality_code, year)][order(municipality_code, year)]
+tot <- d[, .(p = sum(population_jan_1)), by = .(municipality_code, year)][order(municipality_code, year)]
 tot[, prev := shift(p), by = municipality_code]
 large <- tot[!is.na(prev) & prev >= 500 & abs(p / prev - 1) > 0.15]
-large <- merge(large, municipality_code[, c("municipality_code", "municipality_name")], by = "municipality_code")
+large <- merge(large, municipalities[, c("municipality_code", "municipality_name")], by = "municipality_code")
 boundary <- fread(file.path(out_dir, "boundary_changes.csv"), colClasses = list(character = c("code", "code_to")))
 large[, boundary_change := municipality_code %in% as.integer(c(boundary$code, new_mun$parent_code))]
 fwrite(large[order(year, municipality_code)], file.path(out_dir, "large_changes.csv"))

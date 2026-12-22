@@ -1,23 +1,23 @@
-#' Load and aggregate Italian resident population data
+#' Get ISTAT data for Italian municipalities
 #'
-#' Loads the requested years through [download_itapop_data()], downloading
-#' missing files when allowed, and sums resident counts at the chosen
-#' geographic level. Breakdowns by sex, citizenship, and single year of age
-#' can be retained or summed out.
+#' Loads an ISTAT dataset for the requested years, downloading the missing files
+#' when allowed, and sums it by municipality, province, region or for Italy. The
+#' dataset and its own options are chosen with one of the `istat_*()` functions:
+#'
+#' - [istat_population()]: residents by sex, citizenship and age, 2002-2026;
+#' - [istat_balance()]: births, deaths, moves and other balance items, 2002-2025;
+#' - [istat_origin()]: residents by country of citizenship or birth, 2002-2026;
+#' - [istat_marital_status()]: residents by marital status, sex and age, 2019-2026;
+#' - [istat_households()]: households and institutional households, 2019-2025.
 #'
 #' Every year uses the municipal boundaries in force on 1 January 2026, so counts
-#' stay comparable over time. Three municipalities were split off from existing
-#' ones: Baranzate in 2004, Mappano in 2017 and Misiliscemi in 2021. Before their
-#' first year with data, their population and that of the municipalities they
-#' came from are estimated; at the municipality level, those rows have
-#' `estimated = TRUE`. Provincial, regional and national totals are unaffected.
+#' stay comparable over time. The help page of each dataset describes its columns,
+#' its sources and the few municipalities that need special care.
 #'
 #' The `region`, `province` and `municipality` filters select municipalities
-#' using 2026 boundaries, provinces and regions in every year. Each year is
-#' filtered immediately after loading, so only the selected municipalities are
-#' kept in memory. Multiple values in one argument select their union; multiple
-#' arguments select their intersection. For example, `province = c("MI", "TO")`
-#' selects both provinces, whereas
+#' using 2026 boundaries, provinces and regions in every year. Multiple values in
+#' one argument select their union; multiple arguments select their intersection.
+#' For example, `province = c("MI", "TO")` selects both provinces, whereas
 #' `region = "Lombardia", province = c("MI", "TO")` selects only Milano. Names
 #' are matched in full, ignoring case. A municipality name shared across
 #' provinces, such as Castro, Livo, Peglio, Samone and San Teodoro, raises an
@@ -32,91 +32,76 @@
 #' most of them have different boundaries from the provinces in the population
 #' files.
 #'
-#' @param years Vector of reference years between 2002 and 2026, such as
-#'   `2019:2024`. Duplicate values are ignored.
+#' @param dataset Object created by an `istat_*()` function, such as
+#'   `istat_population(by = "sex")`.
+#' @param years Vector of years, such as `2019:2024`. Duplicate values are ignored.
 #' @param geo_level Geographic aggregation level: `"municipality"` (default),
 #'   `"province"`, `"region"`, or `"national"`.
-#' @param by_sex,by_citizenship,by_age Logical flags controlling whether
-#'   results remain split by sex, citizenship (Italian or foreign), and single
-#'   year of age. Defaults are `TRUE`; `FALSE` sums across that dimension.
-#' @param age_breaks Optional integer vector of lower bounds for age groups,
-#'   such as `c(0, 15, 65)` or `seq(0, 100, 5)`. It must start at 0, be strictly
-#'   increasing and lie between 0 and 100. When supplied, the output contains an
-#'   `age_group` column (an ordered factor with labels such as `"0-14"`,
-#'   `"15-64"` and `"65+"`) instead of `age`. The last group is open and
-#'   includes the 100-and-over age class. Requires `by_age = TRUE`.
 #' @param region,province,municipality Optional filters. Each accepts ISTAT
-#'   codes (numeric), as in [region_code], [province_code] and
-#'   [municipality_code], or names (character). Provinces can also be specified
-#'   by two-letter abbreviation, such as `"MI"` or `"NA"` for Napoli. Bilingual
-#'   names match in full or by either language, such as `"Bolzano/Bozen"`,
-#'   `"Bolzano"` or `"Bozen"`. Unknown values raise an error. The filters work
-#'   at every `geo_level`: for example, `geo_level = "region"` with
-#'   `province = "MI"` returns the population of the province of Milano under
-#'   its region.
-#' @param include_names Logical flag. When `TRUE` (default), official names
-#'   for regions, provinces, and municipalities are attached.
-#' @param force_download Logical flag. When `TRUE`, missing yearly files are
-#'   downloaded without confirmation.
-#' @param overwrite Logical flag. When `TRUE`, yearly files are downloaded
-#'   again even if cached copies exist.
+#'   codes (numeric), as in [regions], [provinces] and [municipalities], or names
+#'   (character). Provinces can also be specified by two-letter abbreviation, such
+#'   as `"MI"` or `"NA"` for Napoli. Bilingual names match in full or by either
+#'   language, such as `"Bolzano/Bozen"`, `"Bolzano"` or `"Bozen"`. Unknown values
+#'   raise an error. The filters work at every `geo_level`: for example,
+#'   `geo_level = "region"` with `province = "MI"` returns the data of the province
+#'   of Milano under its region.
+#' @param include_names Logical flag. When `TRUE` (default), the names of areas and
+#'   countries are added next to their codes.
+#' @param download What to do when files are missing from the cache or outdated:
+#'   `TRUE` downloads them, `FALSE` does not, and `NULL` (default) asks in
+#'   interactive sessions and does not download in the others.
 #' @param as_data_frame Logical flag. When `TRUE` (default), the output is a
 #'   `data.frame`; when `FALSE`, it remains a `data.table`.
 #'
-#' @return A `data.frame` (or a `data.table` when `as_data_frame = FALSE`)
-#'   containing the grouping columns (`year`, the selected geographic codes
-#'   and names, and any kept demographic dimensions among `sex`,
-#'   `citizenship`, and `age` or `age_group`) followed by `resident_population_jan_1` and
-#'   `average_population`. At municipality level an `estimated` column marks
-#'   the estimated rows described above. A grouped sum is `NA` only when every
-#'   input value in the group is `NA`, such as `average_population` in 2026. When some
-#'   requested years fail to load, a warning lists the missing years. When no
-#'   years can be loaded, `get_itapop()` returns `NULL`.
-#' @importFrom data.table .SD .N := setorderv setcolorder
+#' @return A `data.frame` (or a `data.table` when `as_data_frame = FALSE`) with one
+#'   row for each combination of year, area and breakdown. Its columns are `year`,
+#'   the area codes and names, the breakdowns of the dataset and its values. A sum
+#'   is `NA` only when every value in the group is `NA`. When some years cannot be
+#'   loaded, a warning lists them; when none can, `get_itapop()` returns `NULL`.
+#' @seealso [download_itapop()] to download files in advance.
+#' @importFrom data.table .SD .N := setorderv setcolorder fifelse
 #' @export
 #'
 #' @examples
 #' \dontrun{
-#' # Full municipal detail for 2024
-#' pop <- get_itapop(2024)
+#' # Residents of every municipality in 2026
+#' get_itapop(istat_population(), years = 2026)
 #'
-#' # National population by year, sex, and age
-#' italy <- get_itapop(2019:2024, geo_level = "national", by_citizenship = FALSE)
+#' # Italy by year, sex and age
+#' get_itapop(istat_population(by = c("sex", "age")), years = 2002:2026, geo_level = "national")
 #'
 #' # Broad age groups in the province of Napoli ("NA" is its abbreviation)
-#' napoli <- get_itapop(2024, province = "NA", geo_level = "province",
-#'                      by_citizenship = FALSE, age_breaks = c(0, 15, 65))
+#' get_itapop(istat_population(by = "age", age_breaks = c(0, 15, 65)),
+#'            years = 2026, geo_level = "province", province = "NA")
 #'
-#' # Five-year age groups for two municipalities
-#' two <- get_itapop(2024, municipality = c("Palermo", "Catania"),
-#'                   by_sex = FALSE, by_citizenship = FALSE,
-#'                   age_breaks = seq(0, 100, 5))
+#' # Demographic balance of Italian and foreign residents by region
+#' get_itapop(istat_balance(by = "citizenship"), years = 2019:2025, geo_level = "region")
 #'
-#' # Total population by region with region names
-#' regions <- get_itapop(2024, geo_level = "region",
-#'                       by_sex = FALSE, by_citizenship = FALSE, by_age = FALSE)
+#' # Residents born in Romania or Morocco, by municipality of Sicilia
+#' get_itapop(istat_origin(type = "birth", countries = c("Romania", "Marocco")),
+#'            years = 2026, region = "Sicilia")
 #' }
 get_itapop <- function(
+  dataset,
   years,
   geo_level = c("municipality", "province", "region", "national"),
-  by_sex = TRUE,
-  by_citizenship = TRUE,
-  by_age = TRUE,
-  age_breaks = NULL,
   region = NULL,
   province = NULL,
   municipality = NULL,
   include_names = TRUE,
-  force_download = FALSE,
-  overwrite = FALSE,
+  download = NULL,
   as_data_frame = TRUE
 ) {
-  years <- check_years(years)
-  geo_level <- match.arg(geo_level)
-  for (nm in c("by_sex", "by_citizenship", "by_age", "include_names", "force_download", "overwrite", "as_data_frame")) {
-    check_flag(get(nm), nm)
+  dataset <- as_dataset(dataset)
+  spec <- dataset_spec(dataset)
+  if (missing(years)) {
+    stop(sprintf("`years` is required. Available years are %d-%d.", min(spec$years), max(spec$years)), call. = FALSE)
   }
-  age_breaks <- check_age_breaks(age_breaks, by_age)
+  years <- check_years(years, spec$years)
+  geo_level <- match.arg(geo_level)
+  check_flag(include_names, "include_names")
+  check_flag(as_data_frame, "as_data_frame")
+  check_download(download)
   keep_codes <- resolve_geo_filter(region, province, municipality)
 
   geo_cols <- switch(geo_level,
@@ -125,79 +110,74 @@ get_itapop <- function(
     region = "region_code",
     national = character()
   )
-  age_col <- if (is.null(age_breaks)) "age" else "age_group"
-  by_cols <- c("year", geo_cols, c("sex", "citizenship", age_col)[c(by_sex, by_citizenship, by_age)])
+  area_cols <- c("year", geo_cols)
+  group_cols <- file_dims(dataset)
 
-  # Each year is loaded and aggregated on its own, so memory use stays at about
-  # one year of detailed data however many years are requested.
-  agg_list <- lapply(years, function(y) {
-    dt <- download_itapop_data(y, force_download = force_download, overwrite = overwrite)
-    if (is.null(dt)) return(NULL)
-    if (!is.null(keep_codes)) dt <- dt[municipality_code %in% keep_codes]
-    aggregate_year(dt, by_cols, age_breaks)
-  })
-  loaded <- !vapply(agg_list, is.null, logical(1))
+  files <- spec$file(years)
+  available <- ensure_files(unique(files), download)
+  loaded <- files %in% available
   if (!any(loaded)) {
-    message("No population data were loaded.")
+    message("No data were loaded.")
     return(invisible(NULL))
   }
   if (!all(loaded)) {
     warning("Data could not be loaded for year(s): ", paste(years[!loaded], collapse = ", "),
             ". Output includes only ", paste(years[loaded], collapse = ", "), ".", call. = FALSE)
   }
-  agg <- data.table::rbindlist(agg_list[loaded])
 
-  # Estimates move residents between municipalities of the same province, so
-  # only municipal figures are affected.
-  if (geo_level == "municipality") agg[, estimated := .n_estimated > 0L]
-  agg[, .n_estimated := NULL]
-  setorderv(agg, by_cols)
+  # Each file is loaded and summed on its own, so memory use stays at about one
+  # file of detailed data however many years are requested.
+  agg <- data.table::rbindlist(lapply(available, function(f) {
+    dt <- read_cached_file(f)
+    dt <- dt[year %in% years]
+    if (!is.null(keep_codes)) dt <- dt[municipality_code %in% keep_codes]
+    sum_groups(prepare_data(dataset, dt), c(area_cols, group_cols), spec$values, spec$flag)
+  }))
 
-  if (include_names && geo_level != "national") {
-    agg <- add_names(agg, geo_level)
-  }
+  # Special cases move residents between municipalities of the same province, so
+  # only municipal figures are marked.
+  if (geo_level != "municipality") agg[, (spec$flag) := NULL]
+  agg <- finish_data(dataset, agg, area_cols, group_cols)
+
+  dims <- output_dims(dataset)
+  setorderv(agg, c(area_cols, dims))
+  values <- setdiff(names(agg), c(area_cols, dims, spec$flag))
+  setcolorder(agg, c(area_cols, dims, values))
+  if (include_names) add_names(agg)
 
   if (as_data_frame) data.table::setDF(agg)
-  agg
+  agg[]
 }
 
-# Attaches region, province, and municipality names right after their codes
-# while preserving row order.
-add_names <- function(x, geo_level) {
-  reg <- itapop_dataset("region_code")
-  x[reg, on = "region_code", region_name := i.region_name]
-  if (geo_level %in% c("province", "municipality")) {
-    prov <- itapop_dataset("province_code")
-    x[prov, on = "province_code", `:=`(province_name = i.province_name,
-                                         province_abbreviation = i.province_abbreviation)]
-  }
-  if (geo_level == "municipality") {
-    mun <- itapop_dataset("municipality_code")
-    x[mun, on = "municipality_code", municipality_name := i.municipality_name]
-  }
-  order <- c("year", "region_code", "region_name", "province_code", "province_name",
-             "province_abbreviation", "municipality_code", "municipality_name")
-  setcolorder(x, intersect(order, names(x)))
-  x
-}
-
-# Sums one year of detailed data by `by_cols`. A sum is NA only when every
-# value in the group is NA. Helper columns count the non-missing values so
-# data.table can use its fast grouped sum.
-aggregate_year <- function(dt, by_cols, age_breaks = NULL) {
-  if (!is.null(age_breaks)) dt[, age_group := age_to_group(age, age_breaks)]
-  value_cols <- c("resident_population_jan_1", "average_population")
-  n_cols <- paste0(".n_", value_cols)
-  dt[, (n_cols) := lapply(.SD, function(x) as.integer(!is.na(x))), .SDcols = value_cols]
-  dt[, .n_estimated := as.integer(estimated)]
-  agg <- dt[, lapply(.SD, sum, na.rm = TRUE), by = by_cols, .SDcols = c(value_cols, n_cols, ".n_estimated")]
-  for (i in seq_along(value_cols)) {
-    v <- value_cols[i]
-    n <- n_cols[i]
-    agg[, (v) := as.numeric(get(v))]
-    agg[get(n) == 0L, (v) := NA_real_]
+# Sums `values` by `by_cols`. A sum is NA only when every value in the group is
+# NA: helper columns count the non-missing values, so that data.table can use its
+# fast grouped sum. `flag` is TRUE when it is TRUE for any row of the group.
+sum_groups <- function(dt, by_cols, values, flag) {
+  n_cols <- paste0(".n_", values)
+  dt[, (n_cols) := lapply(.SD, function(x) as.integer(!is.na(x))), .SDcols = values]
+  dt[, (flag) := as.integer(get(flag))]
+  agg <- dt[, lapply(.SD, sum, na.rm = TRUE), by = by_cols, .SDcols = c(values, n_cols, flag)]
+  for (i in seq_along(values)) {
+    data.table::set(agg, i = which(agg[[n_cols[i]]] == 0L), j = values[i], value = NA)
   }
   agg[, (n_cols) := NULL]
-  agg[, resident_population_jan_1 := as.integer(resident_population_jan_1)]
+  agg[, (flag) := get(flag) > 0L]
   agg
+}
+
+# Adds the names of regions, provinces, municipalities and countries right after
+# the codes in `x`, keeping the order of the rows.
+add_names <- function(x) {
+  add <- function(table, code, cols) {
+    if (!code %in% names(x)) return(invisible())
+    tab <- itapop_table(table)
+    pos <- match(x[[code]], tab[[code]])
+    for (col in cols) data.table::set(x, j = col, value = tab[[col]][pos])
+    setcolorder(x, cols, after = code)
+  }
+  add("regions", "region_code", "region_name")
+  add("provinces", "province_code", c("province_name", "province_abbreviation"))
+  add("municipalities", "municipality_code", "municipality_name")
+  add("countries", "country_code", "country_name")
+  invisible(x)
 }

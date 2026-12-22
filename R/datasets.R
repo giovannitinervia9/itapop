@@ -1,0 +1,177 @@
+# Datasets -----------------------------------------------------------------------
+# Each ISTAT dataset is an S7 class derived from `itapop_dataset`. An object holds
+# the options chosen by the user; dataset_spec() describes the files behind it.
+# get_itapop() works with any class that has a dataset_spec() method, so a new
+# dataset needs a class, a constructor (R/constructors.R), that method and, only
+# when its data need special treatment, prepare_data() and finish_data() methods.
+
+# The validator also covers options changed after creation, such as `x@by <- "foo"`.
+itapop_dataset <- S7::new_class("itapop_dataset",
+  package = "itapop", abstract = TRUE,
+  properties = list(by = S7::class_character),
+  validator = function(self) {
+    dims <- dataset_spec(self)$dims
+    if (anyDuplicated(self@by) || !all(self@by %in% dims)) {
+      if (length(dims)) paste("@by must contain only", quote_all(dims), "without repetitions") else "@by must be empty"
+    }
+  }
+)
+
+optional_integer <- S7::new_union(NULL, S7::class_integer)
+
+population_class <- S7::new_class("istat_population", package = "itapop", parent = itapop_dataset,
+                                  properties = list(age_breaks = optional_integer))
+balance_class <- S7::new_class("istat_balance", package = "itapop", parent = itapop_dataset)
+origin_class <- S7::new_class("istat_origin", package = "itapop", parent = itapop_dataset,
+                              properties = list(type = S7::class_character, countries = optional_integer))
+marital_class <- S7::new_class("istat_marital_status", package = "itapop", parent = itapop_dataset,
+                               properties = list(age_breaks = optional_integer))
+households_class <- S7::new_class("istat_households", package = "itapop", parent = itapop_dataset)
+
+# Descriptions ---------------------------------------------------------------------
+
+# Describes a dataset with a list of:
+#   title  short description;
+#   years  available years;
+#   dims   breakdowns accepted by `by`;
+#   values columns summed over areas and breakdowns;
+#   flag   column marking municipalities with special treatment;
+#   file   function giving the name of the file with the data of each year.
+dataset_spec <- S7::new_generic("dataset_spec", "x")
+
+S7::method(dataset_spec, population_class) <- function(x) {
+  list(title = "Resident population on 1 January", years = 2002:2026, dims = c("sex", "citizenship", "age"),
+       values = c("population_jan_1", "average_population"), flag = "estimated",
+       file = function(year) sprintf("population_%d.qs2", year))
+}
+
+S7::method(dataset_spec, balance_class) <- function(x) {
+  list(title = "Demographic balance", years = 2002:2025, dims = c("sex", "citizenship"),
+       values = c("population_jan_1", "births", "deaths", "internal_in", "internal_out", "foreign_in", "foreign_out",
+                  "citizenship_change", "territorial_change", "statistical_adjustment", "population_dec_31"),
+       flag = "before_split", file = function(year) rep("balance.qs2", length(year)))
+}
+
+S7::method(dataset_spec, origin_class) <- function(x) {
+  type <- x@type
+  list(title = sprintf("Resident population on 1 January by country of %s", type), years = 2002:2026,
+       dims = c("country", "sex"), values = "population_jan_1", flag = "before_split",
+       file = function(year) sprintf("origin_%s_%d.qs2", type, year))
+}
+
+marital_statuses <- c("single", "married", "divorced", "widowed")
+
+S7::method(dataset_spec, marital_class) <- function(x) {
+  list(title = "Resident population on 1 January by marital status", years = 2019:2026,
+       dims = c("marital_status", "sex", "age"), values = marital_statuses, flag = "before_split",
+       file = function(year) sprintf("marital_status_%d.qs2", year))
+}
+
+S7::method(dataset_spec, households_class) <- function(x) {
+  list(title = "Households on 31 December", years = 2019:2025, dims = character(),
+       values = c("households", "household_population", "institutional_households", "institutional_population"),
+       flag = "before_split", file = function(year) rep("households.qs2", length(year)))
+}
+
+# Special treatment ------------------------------------------------------------------
+
+# Changes the detailed data of one file before they are summed.
+prepare_data <- S7::new_generic("prepare_data", "x", function(x, dt) S7::S7_dispatch())
+S7::method(prepare_data, itapop_dataset) <- function(x, dt) dt
+
+add_age_groups <- function(x, dt) {
+  if (!is.null(x@age_breaks)) dt[, age_group := age_to_group(age, x@age_breaks)]
+  dt
+}
+S7::method(prepare_data, population_class) <- add_age_groups
+S7::method(prepare_data, marital_class) <- add_age_groups
+
+# Rows with a missing country stand for municipalities without data and are kept.
+# Without a breakdown by country, the other countries count as zero instead of
+# being dropped, so that areas without residents from the chosen ones are returned.
+S7::method(prepare_data, origin_class) <- function(x, dt) {
+  if (is.null(x@countries)) return(dt)
+  if ("country" %in% x@by) return(dt[is.na(country_code) | country_code %in% x@countries])
+  dt[!is.na(country_code) & !country_code %in% x@countries, population_jan_1 := 0L]
+}
+
+# Completes the summed data. `area_cols` are the year and area columns, `group_cols`
+# the breakdowns.
+finish_data <- S7::new_generic("finish_data", "x", function(x, agg, area_cols, group_cols) S7::S7_dispatch())
+S7::method(finish_data, itapop_dataset) <- function(x, agg, area_cols, group_cols) agg
+
+# In an area, the row without a country is needed only when it is the only one.
+S7::method(finish_data, origin_class) <- function(x, agg, area_cols, group_cols) {
+  if (!"country_code" %in% group_cols) return(agg)
+  agg[, .only_missing := all(is.na(country_code)), by = area_cols]
+  agg <- agg[!is.na(country_code) | .only_missing]
+  agg[, .only_missing := NULL]
+  agg
+}
+
+S7::method(finish_data, households_class) <- function(x, agg, area_cols, group_cols) {
+  agg[, average_household_size := fifelse(households > 0L, household_population / households, NA_real_)]
+  setcolorder(agg, "average_household_size", after = "household_population")
+  agg
+}
+
+# The files have one column for each marital status.
+S7::method(finish_data, marital_class) <- function(x, agg, area_cols, group_cols) {
+  if (!"marital_status" %in% x@by) {
+    m <- as.matrix(agg[, marital_statuses, with = FALSE])
+    total <- as.integer(rowSums(m, na.rm = TRUE))
+    total[rowSums(!is.na(m)) == 0] <- NA
+    agg[, (marital_statuses) := NULL]
+    agg[, population_jan_1 := total]
+    return(agg)
+  }
+  data.table::melt(agg, measure.vars = marital_statuses, variable.name = "marital_status",
+                   value.name = "population_jan_1", variable.factor = TRUE)
+}
+
+# Columns of the result for the breakdowns in `by`, in the same order.
+output_dims <- function(x) {
+  dims <- x@by
+  dims[dims == "country"] <- "country_code"
+  if (has_age_groups(x)) dims[dims == "age"] <- "age_group"
+  dims
+}
+
+# Columns of the files used for the breakdowns in `by`. Marital statuses are
+# separate columns, turned into rows by finish_data().
+file_dims <- function(x) setdiff(output_dims(x), "marital_status")
+
+has_age_groups <- function(x) {
+  "age_breaks" %in% S7::prop_names(x) && !is.null(x@age_breaks) && "age" %in% x@by
+}
+
+# Printing ----------------------------------------------------------------------------
+
+S7::method(print, itapop_dataset) <- function(x, ...) {
+  spec <- dataset_spec(x)
+  cat("<", sub("^.*::", "", class(x)[1]), "> ", spec$title, "\n", sep = "")
+  cat("Years:      ", min(spec$years), "-", max(spec$years), "\n", sep = "")
+  if (length(spec$dims)) {
+    cat("Breakdowns: ", if (length(x@by)) paste(x@by, collapse = ", ") else "none (totals)", "\n", sep = "")
+  }
+  if (has_age_groups(x)) cat("Age groups: ", paste(age_group_labels(x@age_breaks), collapse = ", "), "\n", sep = "")
+  if ("countries" %in% S7::prop_names(x) && !is.null(x@countries)) {
+    tab <- itapop_table("countries")
+    cat("Countries:  ", paste(tab$country_name[match(x@countries, tab$country_code)], collapse = ", "), "\n", sep = "")
+  }
+  invisible(x)
+}
+
+# Returns a dataset object. A constructor without parentheses, such as
+# `istat_balance`, is called with its default options.
+as_dataset <- function(x) {
+  if (is.function(x)) {
+    constructors <- list(istat_population, istat_balance, istat_origin, istat_marital_status, istat_households)
+    if (any(vapply(constructors, identical, logical(1), x))) x <- x()
+  }
+  if (!S7::S7_inherits(x, itapop_dataset)) {
+    stop("`dataset` must be created by an istat_*() function, such as istat_population().", call. = FALSE)
+  }
+  S7::validate(x)
+  x
+}

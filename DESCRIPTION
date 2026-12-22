@@ -1,20 +1,22 @@
 Package: itapop
-Title: Resident Population of Italian Municipalities from ISTAT
-Version: 0.1.0
+Title: Population Data of Italian Municipalities from ISTAT
+Version: 0.2.0
 Authors@R:
     c(
     person("Giovanni", "Tinervia", , "giovannitinervia9@gmail.com", role = c("aut", "cre")),
     person("Emanuele", "Amodio", , "emanuele.amodio@unipa.it", role = c("aut"))
     )
-Description: Provides the resident population of Italian municipalities from
-    2002 to 2026 by sex, citizenship and single year of age, based on official
-    ISTAT data. All years are harmonized to the municipalities existing on
+Description: Provides data on the population of Italian municipalities
+    published by ISTAT, the Italian National Institute of Statistics:
+    residents by sex, citizenship and single year of age, by country of
+    citizenship or birth and by marital status, the yearly demographic balance
+    and households. All years are harmonized to the municipalities existing on
     1 January 2026 using the ISTAT record of administrative changes, including
     mergers, incorporations and province changes, so municipal series can be
-    compared over time. Includes data.table-backed functions to download, cache
-    and aggregate the data by municipality, province, region or Italy, along
-    with a crosswalk that converts historical municipality codes since 1991 to
-    the 2026 codes.
+    compared over time. Includes functions to download, cache and aggregate
+    the data by municipality, province, region or Italy, along with a
+    crosswalk that converts historical municipality codes since 1991 to the
+    2026 codes.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
@@ -26,8 +28,9 @@ Depends:
 LazyData: true
 LazyDataCompression: xz
 Imports:
-    data.table,
+    data.table (>= 1.15.0),
     qs2,
+    S7,
     tools,
     utils
 Suggests:

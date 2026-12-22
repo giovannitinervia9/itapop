@@ -1,5 +1,5 @@
-# 05_classifications.R -----------------------------------------------------------
-# Adds ISTAT municipal classifications to data/municipality_code.rda, after the
+# 04_classifications.R -----------------------------------------------------------
+# Adds ISTAT municipal classifications to data/municipalities.rda, after the
 # six columns written by 03_harmonize.R. Also writes
 # data-raw/output/classification_merges.csv, which compares the classes of the
 # municipalities formed by mergers after the reference date of the
@@ -20,7 +20,7 @@
 #
 # On 1 January 2026 SITUAS gives the 377 Sardinian municipalities the new codes
 # of the provinces created by the Sardinian reform (112 to 119), while the
-# population files and data/municipality_code.rda use the codes in
+# population files and data/municipalities.rda use the codes in
 # Elenco-comuni-italiani.csv and POSAS 2026 (provinces 90, 91, 92, 95 and 111).
 # SITUAS codes are therefore matched to municipality_code through the cadastral
 # code, which is unique and the same in both lists (SITUAS report 61).
@@ -32,8 +32,8 @@
 
 source("data-raw/config.R")
 
-load("data/municipality_code.rda")
-mun <- as.data.table(municipality_code)[, 1:6]
+load("data/municipalities.rda")
+mun <- as.data.table(municipalities)[, 1:6]
 stopifnot(identical(names(mun), c("municipality_code", "istat_code", "municipality_name",
                                   "municipality_name_full", "province_code", "region_code")))
 
@@ -96,13 +96,13 @@ cls[r75, on = .(municipality_code = PRO_COM), inner_area := to_factor(i.AREE_INT
 new_cols <- c("altitude_zone", "altitude", "area_km2", "coastal", "island", "degurba", "inner_area")
 stopifnot(!anyNA(cls[, ..new_cols]))
 mun <- cls[mun, on = "municipality_code"]
-setcolorder(mun, c(names(municipality_code)[1:6], new_cols))
+setcolorder(mun, c(names(municipalities)[1:6], new_cols))
 setorder(mun, municipality_code)
 
-municipality_code <- as.data.frame(mun)
-save(municipality_code, file = "data/municipality_code.rda", compress = "xz")
-message(sprintf("data/municipality_code.rda: %d municipalities, %d columns", nrow(municipality_code),
-                ncol(municipality_code)))
+municipalities <- as.data.frame(mun)
+save(municipalities, file = "data/municipalities.rda", compress = "xz")
+message(sprintf("data/municipalities.rda: %d municipalities, %d columns", nrow(municipalities),
+                ncol(municipalities)))
 
 # --- Municipalities merged after the classification date ----------------------------
 crosswalk <- fread("data-raw/crosswalk.csv", colClasses = list(character = c("code", "target_code")))

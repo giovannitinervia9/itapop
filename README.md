@@ -1,4 +1,4 @@
-# itapop
+# itapop <img src="man/figures/logo.png" align="right" height="139" alt="itapop logo" />
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/giovannitinervia9/itapop/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/giovannitinervia9/itapop/actions/workflows/R-CMD-check.yaml)

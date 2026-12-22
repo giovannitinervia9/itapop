@@ -46,3 +46,10 @@ were modified.
 itapop is an independent project. ISTAT and the Department for Cohesion Policies
 have not reviewed or endorsed the package or the changes made to the data, and are
 not responsible for them. The data are provided without warranties of any kind.
+
+Logo
+----
+The logo (man/figures/logo.svg and man/figures/logo.png) uses the outline of Italy
+from Natural Earth, https://www.naturalearthdata.com (public domain), and the
+JetBrains Mono font (SIL Open Font License 1.1). The shades of its tiles are based on
+the ISTAT resident population on 1 January 2026, aggregated and ranked (CC BY 4.0).

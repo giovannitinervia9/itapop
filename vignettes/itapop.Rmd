@@ -1,0 +1,272 @@
+---
+title: "Five questions about Italian municipalities"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Five questions about Italian municipalities}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+
+
+`{itapop}` provides ISTAT demographic data for Italian municipalities from 2002
+onward, harmonized to the 7,896 municipalities in force on 1 January 2026. Every
+query goes through `get_itapop()`, paired with an `istat_*()` constructor that
+selects the dataset and its demographic breakdowns.
+
+This vignette walks through five concrete questions that cover the main
+workflows of the package: grouping ages at provincial level, combining balance
+and population data into national vital rates, tracking population trends across
+territorial classifications from `municipalities`, inspecting foreign
+citizenships by region, and aligning external historical municipal records with
+`harmonize_codes()`.
+
+
+``` r
+library(itapop)
+```
+
+## Which provinces have the oldest populations?
+
+Age structure varies widely across Italian provinces and has shifted over time.
+To compare provinces between 2002 and 2026, `istat_population()` requests counts
+grouped into three broad age bands via `age_breaks = c(0, 15, 65)` (`"0-14"`,
+`"15-64"` and `"65+"`), aggregated to `geo_level = "province"`. The code then
+sums each province's total population, computes the percentage aged 65 and over
+in both years, reshapes the table to wide format and computes the
+percentage-point change. Sorting in descending order of the 2026 share puts the
+oldest provinces at the top and the youngest at the bottom.
+
+
+``` r
+age <- get_itapop(istat_population(by = "age", age_breaks = c(0, 15, 65)),
+                  years = c(2002, 2026), geo_level = "province")
+total <- aggregate(population_jan_1 ~ year + province_name, data = age, FUN = sum)
+old <- merge(age[age$age_group == "65+", c("year", "province_name", "population_jan_1")],
+             total, by = c("year", "province_name"), suffixes = c("_65", "_total"))
+old$share_65 <- round(100 * old$population_jan_1_65 / old$population_jan_1_total, 1)
+
+wide <- reshape(old[, c("year", "province_name", "share_65")], direction = "wide",
+                idvar = "province_name", timevar = "year")
+wide$change <- wide$share_65.2026 - wide$share_65.2002
+wide <- wide[order(-wide$share_65.2026), ]
+head(wide, 5)
+#>    province_name share_65.2002 share_65.2026 change
+#> 61      Oristano          18.8          30.8   12.0
+#> 13        Biella          23.0          30.7    7.7
+#> 85        Savona          26.0          30.5    4.5
+#> 89  Sud Sardegna          17.0          30.4   13.4
+#> 39      Grosseto          24.2          29.7    5.5
+tail(wide, 5)
+#>            province_name share_65.2002 share_65.2026 change
+#> 9  Barletta-Andria-Trani          14.0          22.8    8.8
+#> 75                Ragusa          17.4          22.2    4.8
+#> 15         Bolzano/Bozen          15.8          21.5    5.7
+#> 58                Napoli          12.5          20.9    8.4
+#> 21               Caserta          13.4          20.2    6.8
+```
+
+Four provinces exceed 30% aged 65 and over in 2026: Oristano (30.8%), Biella
+(30.7%), Savona (30.5%) and Sud Sardegna (30.4%), followed by Grosseto (29.7%).
+At the opposite end of the ranking, Caserta (20.2%) and Napoli (20.9%) record
+the lowest shares in 2026, just below Bolzano/Bozen (21.5%), Ragusa (22.2%) and
+Barletta-Andria-Trani (22.8%).
+
+Every province shown experienced an increase between 2002 and 2026. Among the
+ten provinces printed, the steepest rises occurred in Sud Sardegna (+13.4
+percentage points, from 17.0% to 30.4%) and Oristano (+12.0 percentage points,
+from 18.8% to 30.8%), whereas Savona (+4.5 points, from 26.0% to 30.5%) and
+Ragusa (+4.8 points, from 17.4% to 22.2%) changed more gradually. Even the
+lowest share in 2026 (Caserta at 20.2%) is above the 2002 values of both
+Sardinian provinces at the top of the 2026 table.
+
+## How have national birth and death rates evolved?
+
+Comparing births and deaths across years requires dividing annual counts by the
+average resident population of each year. Here `istat_balance()` supplies
+national `births` and `deaths` for 2002-2025, while `istat_population()`
+supplies `average_population` over the same span (`average_population` is `NA`
+in 2026, and the balance series ends in 2025). Merging the two tables by
+`year` yields annual crude birth and death rates per 1,000 residents, summarised
+at four reference years and plotted across the full 2002-2025 period.
+
+
+``` r
+balance <- get_itapop(istat_balance(), years = 2002:2025, geo_level = "national")
+population <- get_itapop(istat_population(), years = 2002:2025, geo_level = "national")
+rates <- merge(balance[, c("year", "births", "deaths")],
+               population[, c("year", "average_population")], by = "year")
+rates$birth_rate <- 1000 * rates$births / rates$average_population
+rates$death_rate <- 1000 * rates$deaths / rates$average_population
+round(rates[rates$year %in% c(2002, 2010, 2020, 2025), c("year", "birth_rate", "death_rate")], 1)
+#>    year birth_rate death_rate
+#> 1  2002        9.4        9.8
+#> 9  2010        9.4        9.8
+#> 19 2020        6.8       12.5
+#> 24 2025        6.0       11.1
+
+matplot(rates$year, rates[, c("birth_rate", "death_rate")], type = "l", lty = 1, lwd = 2,
+        col = c("#0072B2", "#D55E00"), ylim = c(0, 14), xlab = "", ylab = "Per 1,000 residents")
+legend("bottomleft", legend = c("Births", "Deaths"), col = c("#0072B2", "#D55E00"), lwd = 2, bty = "n")
+```
+
+<div class="figure">
+<img src="itapop-rates-1.png" alt="Line chart of births and deaths per 1,000 residents in Italy, 2002-2025"  />
+<p class="caption">plot of chunk rates</p>
+</div>
+
+In both 2002 and 2010, the printed rates are identical: 9.4 births and 9.8
+deaths per 1,000 residents, a gap of 0.4 per 1,000. By 2020, the birth rate
+falls to 6.8 per 1,000 while the death rate rises to 12.5 per 1,000. In 2025,
+the birth rate stands at 6.0 per 1,000 and the death rate at 11.1 per 1,000: the
+gap of 5.1 per 1,000 residents is smaller than in 2020 but far wider than in
+2002 and 2010. The chart displays the complete
+yearly trajectories of both series from 2002 to 2025.
+
+## How has population changed across inner area classes?
+
+The `municipalities` table includes the 2020 SNAI inner areas classification
+(`inner_area`), which groups the 7,896 municipalities into six classes ranging
+from service hubs (`Polo` and `Polo intercomunale`) and surrounding belts
+(`Cintura`) to progressively more remote inner areas (`Intermedio`, `Periferico`
+and `Ultraperiferico`). Because every year in `{itapop}` uses 2026 municipal
+boundaries, merging municipal population for 2002-2026 with `inner_area` by
+`municipality_code` tracks the exact same territories over all 25 years.
+`xtabs()` sums residents by year and class, and `sweep()` indexes each class to
+its 2002 population (`2002 = 100`).
+
+
+``` r
+towns <- get_itapop(istat_population(), years = 2002:2026)
+towns <- merge(towns, municipalities[, c("municipality_code", "inner_area")], by = "municipality_code")
+inner <- xtabs(population_jan_1 ~ year + inner_area, data = towns)
+index <- 100 * sweep(inner, 2, inner["2002", ], "/")
+round(index[c("2002", "2014", "2026"), ], 1)
+#>       inner_area
+#> year    Polo Polo intercomunale Cintura Intermedio Periferico Ultraperiferico
+#>   2002 100.0              100.0   100.0      100.0      100.0           100.0
+#>   2014 103.7              104.7   109.8      104.9      100.6            96.9
+#>   2026 102.0              102.4   108.3      100.6       93.6            88.4
+
+colours <- c("#000000", "#999999", "#0072B2", "#009E73", "#E69F00", "#D55E00")
+matplot(as.integer(rownames(index)), index, type = "l", lty = 1, lwd = 2, col = colours,
+        xlab = "", ylab = "Residents (2002 = 100)")
+legend("bottomleft", legend = colnames(index), col = colours, lwd = 2, bty = "n", cex = 0.8)
+```
+
+<div class="figure">
+<img src="itapop-inner-1.png" alt="Line chart of the population of each inner area class, with 2002 equal to 100"  />
+<p class="caption">plot of chunk inner</p>
+</div>
+
+Between 2002 and 2014, five of the six classes expanded: `Cintura` rose to
+109.8, `Intermedio` to 104.9, `Polo intercomunale` to 104.7, `Polo` to 103.7 and
+`Periferico` to 100.6, whereas `Ultraperiferico` had already fallen to 96.9.
+Between 2014 and 2026, every class declined relative to its 2014 level, with
+sharper contractions in the more remote classes.
+
+Over the full 2002-2026 period, the hub and belt classes stayed above their 2002
+baseline (`Cintura` at 108.3, `Polo intercomunale` at 102.4 and `Polo` at
+102.0). Among the three inner-area classes, `Intermedio` stood near its starting
+level at 100.6, while `Periferico` dropped to 93.6 and `Ultraperiferico` to
+88.4.
+
+## Which foreign citizenship is largest in each region?
+
+`istat_origin()` returns 1 January residents broken down by country of
+citizenship by default (`by = "country"`, `type = "citizenship"`), including
+Italian citizens. Querying 2026 at `geo_level = "region"`, excluding `"Italia"`,
+sorting within each region by descending resident count and taking the first row
+per region identifies the largest foreign citizenship in all 20 regions. (In the
+2026 ISTAT origin files, Lirio, Castegnero and Nanto are missing, so their 5,967
+residents are not included in their regional totals.)
+
+
+``` r
+origin <- get_itapop(istat_origin(), years = 2026, geo_level = "region")
+foreign <- origin[origin$country_name != "Italia", ]
+foreign <- foreign[order(foreign$region_code, -foreign$population_jan_1), ]
+top <- foreign[!duplicated(foreign$region_code), c("region_name", "country_name", "population_jan_1")]
+print(top, row.names = FALSE)
+#>                   region_name country_name population_jan_1
+#>                      Piemonte      Romania           123764
+#>  Valle d'Aosta/Vallée d'Aoste      Romania             2115
+#>                     Lombardia      Romania           165958
+#>  Trentino-Alto Adige/Südtirol      Romania            13905
+#>                        Veneto      Romania           122461
+#>         Friuli-Venezia Giulia      Romania            24576
+#>                       Liguria      Albania            21766
+#>                Emilia-Romagna      Romania            92983
+#>                       Toscana         Cina            70227
+#>                        Umbria      Romania            21100
+#>                        Marche      Romania            22270
+#>                         Lazio      Romania           185396
+#>                       Abruzzo      Romania            20833
+#>                        Molise      Romania             2769
+#>                      Campania      Ucraina            45163
+#>                        Puglia      Romania            28292
+#>                    Basilicata      Romania             6713
+#>                      Calabria      Romania            25040
+#>                       Sicilia      Romania            43187
+#>                      Sardegna      Romania            10693
+```
+
+Romania is the largest foreign citizenship in 17 of the 20 regions, reaching its
+highest regional counts in Lazio (185,396), Lombardia (165,958), Piemonte
+(123,764) and Veneto (122,461), and its smallest among those 17 regions in Valle
+d'Aosta/Vallée d'Aoste (2,115) and Molise (2,769). Only three regions have a
+different top foreign citizenship in 2026: Albania in Liguria (21,766), Cina in
+Toscana (70,227) and Ucraina in Campania (45,163).
+
+## How can external municipal data be linked to 2026 boundaries?
+
+External municipal datasets generally carry the ISTAT codes active in their own
+reference year, which may have been retired by subsequent mergers or province
+transfers. Merging such records directly with `{itapop}` drops unmatched rows
+and can pair a merged municipality's combined population with only part of its
+events.
+
+The example below constructs a small table of made-up 2018 death counts for four
+municipalities: Alagna Valsesia (`2002`, 9 deaths), Riva Valdobbia (`2114`, 4
+deaths, merged into Alagna Valsesia in 2019), Torre de' Busi (`97080` under
+Lecco until January 2018, 21 deaths, moved to Bergamo as `16215`) and Milano
+(`15146`, 13,650 deaths). `harmonize_codes()` appends the corresponding 2026
+code in `harmonized_code`; aggregating by `harmonized_code` before merging with
+the 2018 population from `get_itapop()` puts numerator and denominator on the
+same boundaries.
+
+
+``` r
+deaths <- data.frame(
+  year   = 2018,
+  code   = c(2002, 2114, 97080, 15146),
+  deaths = c(9, 4, 21, 13650)
+)
+deaths <- harmonize_codes(deaths, code = "code", year = "year")
+deaths
+#>   year  code deaths harmonized_code
+#> 1 2018  2002      9            2002
+#> 2 2018  2114      4            2002
+#> 3 2018 97080     21           16215
+#> 4 2018 15146  13650           15146
+
+deaths <- aggregate(deaths ~ harmonized_code, data = deaths, FUN = sum)
+residents <- get_itapop(istat_population(), years = 2018)
+linked <- merge(deaths, residents, by.x = "harmonized_code", by.y = "municipality_code")
+linked$per_1000 <- round(1000 * linked$deaths / linked$population_jan_1, 1)
+linked[, c("municipality_name", "deaths", "population_jan_1", "per_1000")]
+#>   municipality_name deaths population_jan_1 per_1000
+#> 1   Alagna Valsesia     13              696     18.7
+#> 2            Milano  13650          1380995      9.9
+#> 3    Torre de' Busi     21             2125      9.9
+```
+
+`harmonize_codes()` maps both `2002` and `2114` to `2002`, maps `97080` to
+`16215` and keeps `15146` unchanged. After summing by `harmonized_code` and
+merging with 2018 residents, all three 2026 municipalities are retained with
+matched counts: Alagna Valsesia has 13 deaths across 696 residents (18.7 per
+1,000), Milano has 13,650 deaths across 1,380,995 residents (9.9 per 1,000), and
+Torre de' Busi has 21 deaths across 2,125 residents (9.9 per 1,000). Without
+harmonization, Riva Valdobbia and Torre de' Busi would have dropped out of the
+join and Alagna Valsesia's rate would have been computed from 9 deaths instead
+of 13.

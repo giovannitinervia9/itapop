@@ -4,64 +4,71 @@
 \alias{istat_balance}
 \title{Demographic balance}
 \source{
-ISTAT intercensal reconstruction of the balance for 2002-2018
-(\url{https://demo.istat.it/app/?i=RBD}); balance of the total and foreign
-population from 2019 (\url{https://demo.istat.it/app/?i=P02},
-\url{https://demo.istat.it/app/?i=P03}).
+ISTAT intercensal reconstruction of the demographic balance for
+2002-2018 (\url{https://demo.istat.it/app/?i=RBD}); demographic balance of the
+total and foreign populations from 2019 onward
+(\url{https://demo.istat.it/app/?i=P02}, \url{https://demo.istat.it/app/?i=P03}).
 }
 \usage{
 istat_balance(by = NULL)
 }
 \arguments{
-\item{by}{Character vector with the breakdowns to keep, among \code{"sex"} and
-\code{"citizenship"} (Italian or foreign). The default \code{NULL} returns totals.}
+\item{by}{Character vector naming the breakdowns to retain, chosen from
+\code{"sex"} and \code{"citizenship"} (Italian or foreign). The default \code{NULL}
+aggregates to totals.}
 }
 \value{
-An S7 object describing the request. No data are loaded.
+An S7 object describing the dataset request; no data are loaded.
 }
 \description{
-Selects the yearly demographic balance of Italian municipalities, from 2002 to
-2025, for \code{\link[=get_itapop]{get_itapop()}} and \code{\link[=download_itapop]{download_itapop()}}: births, deaths, moves and the
-other items that turn the population on 1 January into that on 31 December.
+Configures a request for the annual demographic balance of Italian
+municipalities, covering 2002-2025, for use with \code{\link[=get_itapop]{get_itapop()}} and
+\code{\link[=download_itapop]{download_itapop()}}: live births, deaths, residential moves and the other
+components linking 1 January population to 31 December population.
 }
 \details{
-In every row, \code{population_jan_1} plus births and arrivals, minus deaths and
-departures, plus the changes and the adjustment equals \code{population_dec_31},
-counting missing items as zero. When using the data:
+Every row satisfies the accounting identity: \code{population_jan_1} plus births
+and arrivals, minus deaths and departures, plus changes and adjustments
+equals \code{population_dec_31}, with missing components treated as zero. Three
+caveats apply:
 \itemize{
-\item Migration flows of 2002-2018 and of 2019-2025 are not comparable. Up to 2018,
-ISTAT adds the correction towards the censuses to the migration flows; from
-2019 it is the separate item \code{statistical_adjustment}. Births and deaths are
-not affected.
-\item \code{internal_in} and \code{internal_out} count moves between municipalities. For
-provinces, regions and Italy they include the moves within the same area, so
-only their difference measures the exchange with other areas. The same holds
-for moves between municipalities that merged after 2018.
-\item Baranzate, Mappano and Misiliscemi have no flows before their first 1 January
-with data (2004, 2017 and 2022). Their values are \code{NA} and remain in the
-municipalities they came from: unlike the population of \code{\link[=istat_population]{istat_population()}},
-they are not estimated.
+\item Migration flows for 2002-2018 are not comparable with those for 2019-2025.
+Through 2018, ISTAT folded the census correction into migration flows; from
+2019 onward, it appears separately in \code{statistical_adjustment}. Births and
+deaths are unaffected.
+\item \code{internal_in} and \code{internal_out} measure moves across municipal boundaries.
+At provincial, regional and national levels they therefore include moves
+occurring inside the aggregated area, so only their net difference reflects
+exchange with outside areas. The same applies to pre-merger moves between
+municipalities that merged after 2018.
+\item Baranzate, Mappano and Misiliscemi have no flow figures before their first
+1 January with data (2004, 2017 and 2022). Unlike \code{\link[=istat_population]{istat_population()}},
+their earlier counts are not estimated: values are \code{NA} and remain in the
+parent municipalities. The only exception is Misiliscemi in 2021, when ISTAT
+records its first 8,415 residents as a \code{territorial_change} from Trapani.
 }
 }
 \section{Columns}{
 
-Besides \code{year}, the areas and the breakdowns, \code{\link[=get_itapop]{get_itapop()}} returns these
-counts (integer):
+Alongside \code{year}, the geographic columns and any requested breakdowns,
+\code{\link[=get_itapop]{get_itapop()}} returns these integer counts:
 \describe{
-\item{population_jan_1}{Residents on 1 January.}
+\item{population_jan_1}{Resident population on 1 January.}
 \item{births, deaths}{Live births and deaths of residents during the year.}
-\item{internal_in, internal_out}{Moves from and to other Italian municipalities.}
-\item{foreign_in, foreign_out}{Moves from and to other countries.}
-\item{citizenship_change}{Foreign residents who became Italian: positive for
-Italian citizens, negative for foreign residents and zero in total.}
-\item{territorial_change}{Residents gained or lost through boundary changes,
+\item{internal_in, internal_out}{Residential moves from and to other Italian
+municipalities.}
+\item{foreign_in, foreign_out}{Residential moves from and to other countries.}
+\item{citizenship_change}{Foreign residents who acquired Italian
+citizenship: positive for Italian citizens, negative for foreign residents
+and zero in total.}
+\item{territorial_change}{Residents gained or lost via boundary changes;
 \code{NA} before 2019.}
-\item{statistical_adjustment}{ISTAT correction towards the census count, \code{NA}
-before 2019.}
-\item{population_dec_31}{Residents on 31 December.}
+\item{statistical_adjustment}{ISTAT correction towards the census count;
+\code{NA} before 2019.}
+\item{population_dec_31}{Resident population on 31 December.}
 }
-At municipality level, \code{before_split} is \code{TRUE} for Baranzate, Mappano,
-Misiliscemi and the municipalities they came from in the years without separate
+At municipality level only, \code{before_split} is \code{TRUE} for Baranzate, Mappano,
+Misiliscemi and their municipalities of origin in years lacking separate
 data.
 }
 

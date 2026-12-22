@@ -77,23 +77,24 @@ read_cached_file <- function(file) {
   dt[]
 }
 
-#' Download data files in advance
+#' Pre-download dataset files into the local cache
 #'
-#' Downloads the files of a dataset into the local cache, so that [get_itapop()]
-#' can later work without an internet connection. Files already in the cache are
-#' downloaded again only when they are outdated or damaged.
+#' Fetches the files of a dataset into the local cache so that [get_itapop()]
+#' can run without an internet connection. Cached files are downloaded again
+#' only if they are outdated or damaged.
 #'
-#' The cache is the directory `tools::R_user_dir("itapop", "cache")`. Calling this
-#' function counts as consent to download, so it never asks for confirmation. When a
-#' download fails, it gives a message instead of an error.
+#' Files are stored in `tools::R_user_dir("itapop", "cache")`. Calling
+#' `download_itapop()` implies consent to download and never prompts for
+#' confirmation. Download failures emit a message rather than an error.
 #'
-#' @param dataset Object created by an `istat_*()` function, such as
-#'   [istat_population()]. Breakdowns make no difference, because the files always
-#'   hold the full detail.
-#' @param years Vector of years. The default `NULL` selects all available years.
+#' @param dataset Dataset specification created by an `istat_*()` constructor,
+#'   such as [istat_population()]. Breakdown options have no effect because
+#'   cached files always contain the full detail.
+#' @param years Numeric vector of years to download. The default `NULL`
+#'   downloads every available year for the dataset.
 #'
-#' @return The paths of the available files, invisibly.
-#' @seealso [clear_itapop_cache()] to delete the downloaded files.
+#' @return Character vector of paths to the available cached files, invisibly.
+#' @seealso [clear_itapop_cache()] to remove cached files.
 #' @export
 #'
 #' @examples
@@ -108,11 +109,11 @@ download_itapop <- function(dataset, years = NULL) {
   invisible(file.path(itapop_cache_dir(), files))
 }
 
-#' Delete the downloaded data
+#' Remove cached data files
 #'
-#' Deletes the data files in the local cache of `{itapop}`, including those left by
-#' earlier versions. [get_itapop()] and [download_itapop()] can download the data
-#' again.
+#' Deletes all cached `{itapop}` data files on disk, including any left behind
+#' by earlier package versions. Removed files can be fetched again via
+#' [get_itapop()] or [download_itapop()].
 #'
 #' @return The number of deleted files, invisibly.
 #' @export

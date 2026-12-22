@@ -1,38 +1,41 @@
-#' Map historical municipality codes to the 2026 configuration
+#' Map historical municipality codes to 2026 municipalities
 #'
 #' Appends the 1 January 2026 ISTAT municipality code corresponding to each
-#' historical municipality code in a data frame. External municipal datasets,
-#' such as election returns, registries, or surveys, can then be aligned with
-#' the `{itapop}` population series and aggregated by the harmonized code.
+#' historical code in a data frame, enabling external municipal tables (such as
+#' election returns, registries or surveys) to be aggregated by harmonized code
+#' and joined to `{itapop}` series.
 #'
-#' The mapping follows ISTAT administrative changes since 1991 that alter a
-#' municipality code: mergers, incorporations and moves to another province. Each
-#' code always maps to the same 2026 municipality, even when it changed more than
-#' once (Torre de' Busi in 1992 and 2018; Sardinian municipalities in 2006 and
-#' 2016). The year only checks whether the code was in use. A code stays valid up
-#' to the year of the change that retires it, matching ISTAT counts on 1 January
-#' of that year; later years return `NA`. Codes used before the municipality
-#' existed are not checked. Partial territory transfers between municipalities
-#' that both continue to exist cannot be represented and are ignored.
+#' Conversions trace ISTAT administrative changes since 1991 that alter a
+#' municipality code: mergers, incorporations and province transfers. Every
+#' historical code maps to a single 2026 municipality, even after multiple code
+#' changes (for example, Torre de' Busi in 1992 and 2018, or Sardinian
+#' municipalities in 2006 and 2016). `year` checks only whether a code was still
+#' active: codes remain valid through the year of the change that retires them
+#' (matching 1 January ISTAT counts for that year) and return `NA` in later
+#' years. Codes used before a municipality existed are not checked, but
+#' years before 1991 or after 2026 also return `NA`. Partial
+#' territory transfers between municipalities that both continue to exist cannot
+#' be represented and are ignored.
 #'
-#' The codes of the new Sardinian provinces (112 to 119), which ISTAT SITUAS
-#' uses from 1 January 2026 (for example 112050 for Sassari), are also
-#' recognized. They map to the codes used by the 2026 population files
-#' (090064 for Sassari).
+#' Codes of the new Sardinian provinces (112 to 119), introduced by ISTAT SITUAS
+#' on 1 January 2026 (such as 112050 for Sassari), are also recognised and
+#' mapped to the corresponding codes of the 2026 population files (090064 for
+#' Sassari).
 #'
 #' @param data A data frame containing municipal records.
-#' @param code Name of the column containing ISTAT municipality codes, stored as numbers
+#' @param code Name of the column holding ISTAT municipality codes as numbers
 #'   (`15146`), strings with or without leading zeros (`"015146"`) or factors.
-#'   Values that are not whole numbers become `NA`.
-#' @param year Name of a column in `data` giving the year of each code (as numbers, strings
-#'   or factors), or a single year applied to all rows.
-#' @param to Name of the column to add (default `"harmonized_code"`). It must differ from
-#'   `code` and `year`. If a column with this name already exists, it is replaced
-#'   and a warning is issued.
+#'   Non-whole numbers become `NA`.
+#' @param year Name of a column in `data` containing each row's reference year
+#'   (numbers, strings or factors), or a single year applied to every row.
+#' @param to Name of the output column to append (default `"harmonized_code"`).
+#'   Must differ from `code` and `year`. Overwriting an existing column emits a
+#'   warning.
 #'
-#' @return `data` with the new integer column named in `to`. Codes that cannot be mapped
-#'   become `NA`, with a warning reporting how many failed and why: invalid code,
-#'   missing year, unknown code, or code not in use in that year.
+#' @return `data` with an added integer column named in `to`. Unmappable codes
+#'   are returned as `NA`, accompanied by a warning summarising the failure
+#'   counts by cause: invalid code, missing year, unknown code or code not in
+#'   use in that year.
 #' @seealso [municipality_crosswalk] for the underlying lookup table.
 #' @export
 #'

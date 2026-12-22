@@ -3,14 +3,14 @@
 \docType{data}
 \name{municipality_crosswalk}
 \alias{municipality_crosswalk}
-\title{Crosswalk from historical municipality codes to 2026 municipalities}
+\title{Crosswalk from historical municipality codes to 2026 boundaries}
 \format{
 A data frame with 9,379 rows and 5 variables:
 \describe{
 \item{code}{Historical ISTAT municipality code (integer).}
-\item{istat_code}{Historical ISTAT municipality code as a 6-character string (character).}
+\item{istat_code}{Historical ISTAT municipality code as a 6-character zero-padded string (character).}
 \item{from_year, to_year}{First and last year in which the code can be converted (integer).}
-\item{municipality_code}{Municipality code in the 2026 configuration, matching \link{municipalities} (integer).}
+\item{municipality_code}{Corresponding 2026 municipality code, matching \link{municipalities} (integer).}
 }
 }
 \source{
@@ -20,23 +20,23 @@ A data frame with 9,379 rows and 5 variables:
 municipality_crosswalk
 }
 \description{
-Maps every ISTAT municipality code used since 1991 to the municipality that
-contains it on 1 January 2026. Built from the ISTAT register of administrative
-changes, the table covers mergers, incorporations and moves to another
-province. \code{\link[=harmonize_codes]{harmonize_codes()}} uses this table to convert codes.
+Maps every ISTAT municipality code active since 1991 to the municipality
+containing it on 1 January 2026. Derived from the ISTAT register of
+administrative changes, it covers mergers, incorporations and province
+transfers, and serves as the lookup table behind \code{\link[=harmonize_codes]{harmonize_codes()}}.
 }
 \details{
-The table has one row per code, and each code maps to a single 2026
-municipality, even when it changed more than once (for example, Torre de' Busi
-or Sardinian municipalities in 2006 and 2016). \code{to_year} is the last year in
-which the code can be used: the year of the change that retired it, or 2026
-for codes still in use. \code{from_year} is always 1991, the first year of the
-ISTAT register, so years before a code existed are not checked.
+Each code appears once and resolves to a single 2026 municipality, even after
+multiple code changes (such as Torre de' Busi, or Sardinian municipalities in
+2006 and 2016). \code{to_year} holds the final year in which the code is valid
+(either its retirement year or 2026 for active codes); \code{from_year} is fixed
+at 1991 (the start of the ISTAT register), so years prior to a code's
+introduction are not checked.
 
 The table also includes the 377 codes of the new Sardinian provinces (112 to
-119), which ISTAT SITUAS uses from 1 January 2026 (for example 112050 for
-Sassari), while the 2026 population files still use the previous codes (090064).
-Each new code maps to the same municipality as its previous code. The two codes
-are matched by cadastral code.
+119) adopted by ISTAT SITUAS on 1 January 2026 (such as 112050 for Sassari),
+while the 2026 population files retain the previous codes (090064). Matched
+via cadastral code, each new code resolves to the same 2026 municipality as
+its predecessor.
 }
 \keyword{datasets}

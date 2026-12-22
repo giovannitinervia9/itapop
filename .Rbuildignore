@@ -3,3 +3,5 @@
 ^LICENSE\.md$
 ^data-raw$
 ^\.github$
+^vignettes/.*\.orig$
+^vignettes/build\.R$

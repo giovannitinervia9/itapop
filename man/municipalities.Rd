@@ -3,51 +3,60 @@
 \docType{data}
 \name{municipalities}
 \alias{municipalities}
-\title{Italian municipality (comuni) codes and names}
+\title{Italian municipalities (comuni): codes, names and classifications}
 \format{
 A data frame with 7,896 rows and 13 variables:
 \describe{
 \item{municipality_code}{ISTAT municipality code (integer).}
-\item{istat_code}{Official 6-character ISTAT municipality code, such as \code{"015146"} (character).}
+\item{istat_code}{Official 6-character zero-padded ISTAT municipality code,
+such as \code{"015146"} (character).}
 \item{municipality_name}{Municipality name in Italian (character).}
-\item{municipality_name_full}{Municipality name in Italian together with the official second-language name where applicable (character).}
-\item{province_code}{ISTAT supramunicipal unit code, matching \link{provinces} (integer).}
+\item{municipality_name_full}{Municipality name in Italian paired with its
+official second-language name where applicable (character).}
+\item{province_code}{ISTAT supramunicipal unit code, matching \link{provinces}
+(integer).}
 \item{region_code}{ISTAT region code, matching \link{regions} (integer).}
-\item{altitude_zone}{ISTAT altitude zone (zona altimetrica), with the official ISTAT labels
-(factor): \code{"Montagna interna"} (inland mountain), \code{"Montagna litoranea"}
-(coastal mountain), \code{"Collina interna"} (inland hill), \code{"Collina litoranea"}
-(coastal hill) or \code{"Pianura"} (plain). The zones follow ISTAT criteria of 1958:
-mountain covers relief above 600-700 metres, hill covers lower relief, and plain
-covers flat or hilly land not above 300 metres. To account for the moderating effect
-of the sea on climate, mountain and hill are split into coastal zones, bordering or
-close to the sea, and inland zones.}
-\item{altitude}{Altitude of the town hall in metres above sea level (integer).}
-\item{area_km2}{Area in square kilometres, as published for 2026 (numeric).}
-\item{coastal}{\code{TRUE} for coastal municipalities, whose territory borders the sea (logical).}
-\item{island}{\code{TRUE} for municipalities lying entirely on small islands, such as
-Lampedusa e Linosa, Capri or Monte Isola on Lake Iseo; Sicily and Sardinia do not count
-as small islands (logical).}
-\item{degurba}{Degree of urbanisation 2021 (Eurostat DEGURBA), with the short official ISTAT
-labels (factor). It is based on the 2021 census population on a grid of 1 square kilometre cells:
-\code{"Città"} (cities; full label "Città o Zone densamente popolate"), at least
-50\% of the population lives in high-density clusters; \code{"Piccole città e sobborghi"}
-    (towns and suburbs; "Piccole città e sobborghi o Zone a densità intermedia di
-popolazione"), less than 50\% in high-density clusters but at least 50\% in urban clusters;
-\code{"Zone rurali"} (rural areas; "Zone rurali o Zone scarsamente popolate"), more than
-50\% in rural grid cells.}
-\item{inner_area}{Inner areas classification 2020 of the National Strategy for Inner Areas
-(SNAI), with the official labels of the 2020 map without the class letter (factor).
-\code{"Polo"} (A, hub) is a municipality offering at the same time a hospital with an
-emergency department (DEA) of at least first level, at least one liceo and one
-technical or vocational upper secondary school, and a railway station of at least
-Silver category; \code{"Polo intercomunale"}
-(B, inter-municipal hub) is a group of neighbouring municipalities offering these
-services together. The other municipalities are classified by road travel time to
-the nearest hub: \code{"Cintura"} (C, belt) up to 27.7 minutes, the median;
-\code{"Intermedio"} (D, intermediate) up to 40.9 minutes, the third quartile;
-\code{"Periferico"} (E, peripheral) up to 66.9 minutes, the 95th percentile;
-\code{"Ultraperiferico"} (F, ultra-peripheral) beyond that. Intermedio, Periferico
-and Ultraperiferico municipalities form the inner areas.}
+\item{altitude_zone}{ISTAT altitude zone (zona altimetrica) using official
+ISTAT labels (factor): \code{"Montagna interna"} (inland mountain),
+\code{"Montagna litoranea"} (coastal mountain), \code{"Collina interna"}
+(inland hill), \code{"Collina litoranea"} (coastal hill) or
+\code{"Pianura"} (plain). Defined under ISTAT 1958 criteria: mountain
+covers relief above 600-700 metres, hill covers lower relief, and plain
+covers flat or hilly terrain not exceeding 300 metres. Mountain and hill
+are split into coastal zones (bordering or close to the sea) and inland
+zones to reflect the moderating climatic effect of the sea.}
+\item{altitude}{Town hall elevation in metres above sea level (integer).}
+\item{area_km2}{Surface area in square kilometres as published for 2026
+(numeric).}
+\item{coastal}{\code{TRUE} for municipalities whose territory borders the
+sea (logical).}
+\item{island}{\code{TRUE} for municipalities located entirely on small
+islands, such as Lampedusa e Linosa, Capri or Monte Isola on Lake Iseo;
+Sicily and Sardinia do not count as small islands (logical).}
+\item{degurba}{Degree of urbanisation 2021 (Eurostat DEGURBA) using the
+short official ISTAT labels (factor), computed from the 2021 census
+population on a 1 square kilometre grid: \code{"Città"} (cities; full
+label "Città o Zone densamente popolate"), at least 50\% of residents live
+in high-density clusters; \code{"Piccole città e sobborghi"} (towns and
+suburbs; "Piccole città e sobborghi o Zone a densità intermedia di
+popolazione"), under 50\% in high-density clusters but at least 50\% in
+urban clusters; \code{"Zone rurali"} (rural areas; "Zone rurali o Zone
+scarsamente popolate"), more than 50\% in rural grid cells.}
+\item{inner_area}{Inner areas classification 2020 of the National Strategy
+for Inner Areas (SNAI), using the official 2020 map labels without the
+class letter (factor). \code{"Polo"} (A, hub) denotes a municipality
+simultaneously hosting a hospital with at least a first-level emergency
+department (DEA), at least one liceo and one technical or vocational
+upper secondary school, and a railway station of at least Silver
+category; \code{"Polo intercomunale"} (B, inter-municipal hub) denotes a
+cluster of neighbouring municipalities providing those services jointly.
+All remaining municipalities are grouped by road travel time to the
+nearest hub: \code{"Cintura"} (C, belt) up to 27.7 minutes (median);
+\code{"Intermedio"} (D, intermediate) up to 40.9 minutes (third
+quartile); \code{"Periferico"} (E, peripheral) up to 66.9 minutes (95th
+percentile); \code{"Ultraperiferico"} (F, ultra-peripheral) above 66.9
+minutes. Intermedio, Periferico and Ultraperiferico together constitute
+the inner areas.}
 }
 }
 \source{
@@ -63,32 +72,34 @@ and Ultraperiferico municipalities form the inner areas.}
 municipalities
 }
 \description{
-Official ISTAT codes and names of the Italian municipalities existing on
-1 January 2026, with ISTAT territorial classifications. All data in
-\code{{itapop}} are harmonized to this municipal configuration.
+Official ISTAT codes, names and territorial classifications of the Italian
+municipalities in force on 1 January 2026. Every dataset in \code{{itapop}} is
+harmonized to this municipal configuration.
 }
 \details{
-The classifications come from the ISTAT SITUAS system, read on 1 January
-2026: report 73 "Comuni - Caratteristiche del territorio" for
+Territorial attributes are sourced from ISTAT SITUAS as of 1 January 2026:
+report 73 ("Comuni - Caratteristiche del territorio") supplies
 \code{altitude_zone}, \code{altitude}, \code{coastal}, \code{island} and \code{degurba}; report 74
-"Comuni - Dimensione" for \code{area_km2}; and report 75 "Comuni - Aree di
-policy" for \code{inner_area}. They describe the 2026 municipalities only and do
-not change over time; \code{\link[=get_itapop]{get_itapop()}} does not attach them, but they can be
-merged with its output by \code{municipality_code}.
+("Comuni - Dimensione") supplies \code{area_km2}; report 75 ("Comuni - Aree di
+policy") supplies \code{inner_area}. These fields reflect the 2026 municipalities
+and remain fixed over time. \code{\link[=get_itapop]{get_itapop()}} does not append them
+automatically, but merging by \code{municipality_code} attaches them to any
+municipal result.
 
-Seven municipalities were formed by mergers after the reference date for
+Seven municipalities resulted from mergers after the reference date for
 degree of urbanisation (2021) or inner areas (2020): Moransengo-Tonengo,
 Bardello con Malgesso e Bregano, Uggiate con Ronago, Campospinoso Albaredo,
-Sovizzo, Setteville and Santa Caterina d'Este. Their classes are used as
-published by ISTAT and equal those of the constituent municipality with the
-largest population; only the altitude follows the new town hall.
+Sovizzo, Setteville and Santa Caterina d'Este. Their ISTAT-published classes
+are retained as is and match those of the constituent municipality with the
+largest population; only town hall altitude reflects the new town hall.
 
 From 1 January 2026, SITUAS assigns Sardinian municipalities the codes of the
-new Sardinian provinces, while the 2026 ISTAT population files and
-\code{municipalities} keep the previous codes. The two lists are matched by
+new Sardinian provinces, whereas the 2026 ISTAT population files and
+\code{municipalities} retain the earlier codes. The two registers are linked via
 cadastral code, and \code{\link[=harmonize_codes]{harmonize_codes()}} converts the new codes.
 
-The labels of \code{altitude_zone}, \code{degurba} and \code{inner_area} are the official
-Italian labels used by ISTAT and by the SNAI map, so they match ISTAT tables.
+Factor levels of \code{altitude_zone}, \code{degurba} and \code{inner_area} retain the
+official Italian labels used by ISTAT and the SNAI map so they align with
+official ISTAT tables.
 }
 \keyword{datasets}

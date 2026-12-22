@@ -2,50 +2,53 @@
 % Please edit documentation in R/harmonize_codes.R
 \name{harmonize_codes}
 \alias{harmonize_codes}
-\title{Map historical municipality codes to the 2026 configuration}
+\title{Map historical municipality codes to 2026 municipalities}
 \usage{
 harmonize_codes(data, code, year, to = "harmonized_code")
 }
 \arguments{
 \item{data}{A data frame containing municipal records.}
 
-\item{code}{Name of the column containing ISTAT municipality codes, stored as numbers
+\item{code}{Name of the column holding ISTAT municipality codes as numbers
 (\code{15146}), strings with or without leading zeros (\code{"015146"}) or factors.
-Values that are not whole numbers become \code{NA}.}
+Non-whole numbers become \code{NA}.}
 
-\item{year}{Name of a column in \code{data} giving the year of each code (as numbers, strings
-or factors), or a single year applied to all rows.}
+\item{year}{Name of a column in \code{data} containing each row's reference year
+(numbers, strings or factors), or a single year applied to every row.}
 
-\item{to}{Name of the column to add (default \code{"harmonized_code"}). It must differ from
-\code{code} and \code{year}. If a column with this name already exists, it is replaced
-and a warning is issued.}
+\item{to}{Name of the output column to append (default \code{"harmonized_code"}).
+Must differ from \code{code} and \code{year}. Overwriting an existing column emits a
+warning.}
 }
 \value{
-\code{data} with the new integer column named in \code{to}. Codes that cannot be mapped
-become \code{NA}, with a warning reporting how many failed and why: invalid code,
-missing year, unknown code, or code not in use in that year.
+\code{data} with an added integer column named in \code{to}. Unmappable codes
+are returned as \code{NA}, accompanied by a warning summarising the failure
+counts by cause: invalid code, missing year, unknown code or code not in
+use in that year.
 }
 \description{
 Appends the 1 January 2026 ISTAT municipality code corresponding to each
-historical municipality code in a data frame. External municipal datasets,
-such as election returns, registries, or surveys, can then be aligned with
-the \code{{itapop}} population series and aggregated by the harmonized code.
+historical code in a data frame, enabling external municipal tables (such as
+election returns, registries or surveys) to be aggregated by harmonized code
+and joined to \code{{itapop}} series.
 }
 \details{
-The mapping follows ISTAT administrative changes since 1991 that alter a
-municipality code: mergers, incorporations and moves to another province. Each
-code always maps to the same 2026 municipality, even when it changed more than
-once (Torre de' Busi in 1992 and 2018; Sardinian municipalities in 2006 and
-2016). The year only checks whether the code was in use. A code stays valid up
-to the year of the change that retires it, matching ISTAT counts on 1 January
-of that year; later years return \code{NA}. Codes used before the municipality
-existed are not checked. Partial territory transfers between municipalities
-that both continue to exist cannot be represented and are ignored.
+Conversions trace ISTAT administrative changes since 1991 that alter a
+municipality code: mergers, incorporations and province transfers. Every
+historical code maps to a single 2026 municipality, even after multiple code
+changes (for example, Torre de' Busi in 1992 and 2018, or Sardinian
+municipalities in 2006 and 2016). \code{year} checks only whether a code was still
+active: codes remain valid through the year of the change that retires them
+(matching 1 January ISTAT counts for that year) and return \code{NA} in later
+years. Codes used before a municipality existed are not checked, but
+years before 1991 or after 2026 also return \code{NA}. Partial
+territory transfers between municipalities that both continue to exist cannot
+be represented and are ignored.
 
-The codes of the new Sardinian provinces (112 to 119), which ISTAT SITUAS
-uses from 1 January 2026 (for example 112050 for Sassari), are also
-recognized. They map to the codes used by the 2026 population files
-(090064 for Sassari).
+Codes of the new Sardinian provinces (112 to 119), introduced by ISTAT SITUAS
+on 1 January 2026 (such as 112050 for Sassari), are also recognised and
+mapped to the corresponding codes of the 2026 population files (090064 for
+Sassari).
 }
 \examples{
 x <- data.frame(

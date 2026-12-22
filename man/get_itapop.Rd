@@ -2,7 +2,7 @@
 % Please edit documentation in R/get_itapop.R
 \name{get_itapop}
 \alias{get_itapop}
-\title{Get ISTAT data for Italian municipalities}
+\title{Retrieve ISTAT demographic data for Italian municipalities}
 \usage{
 get_itapop(
   dataset,
@@ -17,44 +17,48 @@ get_itapop(
 )
 }
 \arguments{
-\item{dataset}{Object created by an \verb{istat_*()} function, such as
-\code{istat_population(by = "sex")}.}
+\item{dataset}{Dataset specification created by an \verb{istat_*()} constructor,
+such as \code{istat_population(by = "sex")}.}
 
-\item{years}{Vector of years, such as \code{2019:2024}. Duplicate values are ignored.}
+\item{years}{Numeric vector of years, such as \code{2019:2024}. Duplicate entries
+are ignored.}
 
 \item{geo_level}{Geographic aggregation level: \code{"municipality"} (default),
-\code{"province"}, \code{"region"}, or \code{"national"}.}
+\code{"province"}, \code{"region"} or \code{"national"}.}
 
-\item{region, province, municipality}{Optional filters. Each accepts ISTAT
-codes (numeric), as in \link{regions}, \link{provinces} and \link{municipalities}, or names
-(character). Provinces can also be specified by two-letter abbreviation, such
-as \code{"MI"} or \code{"NA"} for Napoli. Bilingual names match in full or by either
-language, such as \code{"Bolzano/Bozen"}, \code{"Bolzano"} or \code{"Bozen"}. Unknown values
-raise an error. The filters work at every \code{geo_level}: for example,
-\code{geo_level = "region"} with \code{province = "MI"} returns the data of the province
-of Milano under its region.}
+\item{region, province, municipality}{Optional geographic filters accepting
+numeric ISTAT codes (as in \link{regions}, \link{provinces} and \link{municipalities}) or
+character names. \code{province} also accepts two-letter abbreviations such as
+\code{"MI"} or \code{"NA"} (Napoli). Bilingual names match either in full or by one
+language alone, such as \code{"Bolzano/Bozen"}, \code{"Bolzano"} or \code{"Bozen"}.
+Unknown values raise an error. Filters apply before aggregation at every
+\code{geo_level}: for example, \code{geo_level = "region"} with \code{province = "MI"}
+aggregates only the province of Milano and labels it under its region.}
 
-\item{include_names}{Logical flag. When \code{TRUE} (default), the names of areas and
-countries are added next to their codes.}
+\item{include_names}{Logical flag. When \code{TRUE} (default), area and country
+names, and province abbreviations, are inserted alongside their codes.}
 
-\item{download}{What to do when files are missing from the cache or outdated:
-\code{TRUE} downloads them, \code{FALSE} does not, and \code{NULL} (default) asks in
-interactive sessions and does not download in the others.}
+\item{download}{Controls downloading of missing or outdated cache files:
+\code{TRUE} downloads them, \code{FALSE} skips downloading, and \code{NULL} (default)
+prompts in interactive sessions and skips downloading in non-interactive
+ones.}
 
-\item{as_data_frame}{Logical flag. When \code{TRUE} (default), the output is a
-\code{data.frame}; when \code{FALSE}, it remains a \code{data.table}.}
+\item{as_data_frame}{Logical flag. When \code{TRUE} (default), returns a
+\code{data.frame}; when \code{FALSE}, returns a \code{data.table}.}
 }
 \value{
-A \code{data.frame} (or a \code{data.table} when \code{as_data_frame = FALSE}) with one
-row for each combination of year, area and breakdown. Its columns are \code{year},
-the area codes and names, the breakdowns of the dataset and its values. A sum
-is \code{NA} only when every value in the group is \code{NA}. When some years cannot be
-loaded, a warning lists them; when none can, \code{get_itapop()} returns \code{NULL}.
+A \code{data.frame} (or \code{data.table} if \code{as_data_frame = FALSE}) with one
+row per combination of year, geographic unit and breakdown. Columns are
+ordered as \code{year}, area codes and names, dataset breakdowns and value
+columns. Grouped sums evaluate to \code{NA} only when every constituent value is
+\code{NA}. If some requested years cannot be loaded, a warning lists them; if no
+years can be loaded, \code{get_itapop()} returns \code{NULL}.
 }
 \description{
-Loads an ISTAT dataset for the requested years, downloading the missing files
-when allowed, and sums it by municipality, province, region or for Italy. The
-dataset and its own options are chosen with one of the \verb{istat_*()} functions:
+Loads a requested ISTAT dataset for the given years, downloads missing or
+outdated files when permitted, and aggregates counts to municipal,
+provincial, regional or national level. The dataset and its breakdowns are
+configured through an \verb{istat_*()} constructor:
 }
 \details{
 \itemize{
@@ -65,27 +69,26 @@ dataset and its own options are chosen with one of the \verb{istat_*()} function
 \item \code{\link[=istat_households]{istat_households()}}: households and institutional households, 2019-2025.
 }
 
-Every year uses the municipal boundaries in force on 1 January 2026, so counts
-stay comparable over time. The help page of each dataset describes its columns,
-its sources and the few municipalities that need special care.
+All years are aligned to the municipal boundaries in force on 1 January 2026
+so that counts remain comparable over time. Each constructor's help page
+details its columns, sources and municipal caveats.
 
-The \code{region}, \code{province} and \code{municipality} filters select municipalities
-using 2026 boundaries, provinces and regions in every year. Multiple values in
-one argument select their union; multiple arguments select their intersection.
-For example, \code{province = c("MI", "TO")} selects both provinces, whereas
-\verb{region = "Lombardia", province = c("MI", "TO")} selects only Milano. Names
-are matched in full, ignoring case. A municipality name shared across
-provinces, such as Castro, Livo, Peglio, Samone and San Teodoro, raises an
-error listing the candidate codes; these municipalities must be specified by
-code.
+The \code{region}, \code{province} and \code{municipality} filters subset municipalities
+according to 2026 boundaries, provinces and regions in every year. Multiple
+values within one argument take their union; combining different arguments
+takes their intersection. Thus \code{province = c("MI", "TO")} retains both
+provinces, while \verb{region = "Lombardia", province = c("MI", "TO")} retains
+only Milano. Name matching is full and case-insensitive. Municipality names
+shared across provinces, namely Castro, Livo, Peglio, Samone and San Teodoro,
+raise an error listing candidate codes and must be supplied by numeric code.
 
-Sardinian municipalities can also be selected by the codes that ISTAT SITUAS
-uses from 1 January 2026, such as 112050 for Sassari. The output keeps the
-codes of the 2026 population files (90064 for Sassari); \code{\link[=harmonize_codes]{harmonize_codes()}}
-converts the new codes in other data before merging. The codes of the new
-Sardinian provinces (112 to 119) raise an error in \code{province}, because
-most of them have different boundaries from the provinces in the population
-files.
+Sardinian municipalities may also be filtered with the codes adopted by ISTAT
+SITUAS from 1 January 2026 (such as 112050 for Sassari), while the output
+retains the codes of the 2026 population files (90064 for Sassari);
+\code{\link[=harmonize_codes]{harmonize_codes()}} converts the new codes in external tables before merging.
+Supplying the new Sardinian province codes (112 to 119) to \code{province} raises
+an error because most of those provinces differ in boundaries from the
+provinces in the population files.
 }
 \examples{
 \dontrun{

@@ -3,13 +3,13 @@
 \docType{data}
 \name{regions}
 \alias{regions}
-\title{Italian region codes and names}
+\title{Italian regions: codes, names and macro-regions}
 \format{
 A data frame with 20 rows and 3 variables:
 \describe{
 \item{region_code}{ISTAT region code (integer).}
 \item{region_name}{Official region name, including bilingual names where official (character).}
-\item{macro_region}{Geographic macro-region: 'North-West', 'North-East', 'Center', 'South', or 'Islands' (character).}
+\item{macro_region}{Geographic macro-region: 'North-West', 'North-East', 'Center', 'South' or 'Islands' (character).}
 }
 }
 \source{
@@ -19,7 +19,7 @@ A data frame with 20 rows and 3 variables:
 regions
 }
 \description{
-Official ISTAT codes, names, and macro-regional groupings of Italian
+Official ISTAT codes, names and macro-regional groupings of the 20 Italian
 regions.
 }
 \keyword{datasets}

@@ -3,7 +3,7 @@
 \docType{data}
 \name{provinces}
 \alias{provinces}
-\title{Italian province codes and names}
+\title{Italian provinces: codes, names and abbreviations}
 \format{
 A data frame with 107 rows and 4 variables:
 \describe{
@@ -20,7 +20,7 @@ A data frame with 107 rows and 4 variables:
 provinces
 }
 \description{
-Official ISTAT codes, names, and abbreviations of Italian provinces and
-metropolitan cities.
+Official ISTAT codes, names and two-letter abbreviations of Italian provinces
+and metropolitan cities.
 }
 \keyword{datasets}

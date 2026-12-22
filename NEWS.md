@@ -1,41 +1,46 @@
 # itapop 0.2.0
 
-## New interface
+## Breaking changes and revised interface
 
-* `get_itapop()` now takes a dataset object, created by an `istat_*()` function
-  that also holds the options of that dataset. For example,
+* `get_itapop()` now accepts a dataset object produced by an `istat_*()`
+  constructor that carries dataset-specific options. For example,
   `get_itapop(2024, by_citizenship = FALSE, by_age = FALSE)` becomes
-  `get_itapop(istat_population(by = "sex"), years = 2024)`. Datasets return totals
-  unless `by` asks for breakdowns, except that `istat_origin()` and
-  `istat_marital_status()` keep countries and marital statuses.
-* `download` replaces `force_download` and `overwrite`. Outdated and damaged files
-  in the cache are recognised and downloaded again.
+  `get_itapop(istat_population(by = "sex"), years = 2024)`. Datasets return
+  totals unless `by` requests specific breakdowns, except `istat_origin()` and
+  `istat_marital_status()`, which keep countries and marital statuses by
+  default.
+* `download` replaces `force_download` and `overwrite`. Cached files that are
+  outdated or damaged are detected and downloaded again.
 * `download_itapop()` replaces `download_itapop_data()`, and
-  `clear_itapop_cache()` deletes the downloaded files.
-* The column `resident_population_jan_1` is now `population_jan_1`.
-* The tables `municipality_code`, `province_code` and `region_code` are now
-  `municipalities`, `provinces` and `regions`.
+  `clear_itapop_cache()` deletes all cached data files.
+* The column `resident_population_jan_1` has been renamed to `population_jan_1`.
+* The lookup tables `municipality_code`, `province_code` and `region_code` have
+  been renamed to `municipalities`, `provinces` and `regions`.
 
-## New data (release `v0.2.0-data`)
+## New datasets and updated data (release `v0.2.0-data`)
 
-* `istat_balance()`: demographic balance, 2002-2025.
-* `istat_origin()`: residents by country of citizenship or birth, 2002-2026, with the
-  new table `countries`.
-* `istat_marital_status()`: residents by marital status, sex and age, 2019-2026.
-* `istat_households()`: households and institutional households, 2019-2025.
-* The 2026 population uses the figures released by ISTAT on 17 December 2026, which
-  replaced the earlier estimate.
-* `municipalities` includes ISTAT classifications from SITUAS: `altitude_zone`,
-  `altitude`, `area_km2`, `coastal`, `island`, `degurba` (degree of urbanisation
-  2021) and `inner_area` (SNAI inner areas 2020), with the official Italian labels.
+* Added `istat_balance()` for the annual demographic balance (2002-2025).
+* Added `istat_origin()` for residents by country of citizenship or birth
+  (2002-2026), accompanied by the `countries` lookup table.
+* Added `istat_marital_status()` for residents by marital status, sex and age
+  (2019-2026).
+* Added `istat_households()` for households and institutional households
+  (2019-2025).
+* Updated the 2026 population figures to the ISTAT release of 17 December 2026,
+  replacing the earlier estimate.
+* Added ISTAT SITUAS classifications to `municipalities`: `altitude_zone`,
+  `altitude`, `area_km2`, `coastal`, `island`, `degurba` (degree of
+  urbanisation 2021) and `inner_area` (SNAI inner areas 2020), using the
+  official Italian labels.
 
-## Other changes
+## Additional features
 
-* `age_breaks` sums single years of age into groups.
-* `region`, `province` and `municipality` in `get_itapop()` keep only the selected
-  areas. They accept codes, names and province abbreviations.
-* `harmonize_codes()` and `municipality_crosswalk` include the codes of the new
-  Sardinian provinces (112 to 119), used by ISTAT from 1 January 2026.
+* Added the vignette "Five questions about Italian municipalities".
+* Added `age_breaks` to aggregate single years of age into custom age groups.
+* Added `region`, `province` and `municipality` filters to `get_itapop()`,
+  accepting codes, names and two-letter province abbreviations.
+* Added the codes of the new Sardinian provinces (112 to 119), in use by ISTAT
+  from 1 January 2026, to `harmonize_codes()` and `municipality_crosswalk`.
 
 # itapop 0.1.0
 

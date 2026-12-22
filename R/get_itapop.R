@@ -1,8 +1,9 @@
-#' Get ISTAT data for Italian municipalities
+#' Retrieve ISTAT demographic data for Italian municipalities
 #'
-#' Loads an ISTAT dataset for the requested years, downloading the missing files
-#' when allowed, and sums it by municipality, province, region or for Italy. The
-#' dataset and its own options are chosen with one of the `istat_*()` functions:
+#' Loads a requested ISTAT dataset for the given years, downloads missing or
+#' outdated files when permitted, and aggregates counts to municipal,
+#' provincial, regional or national level. The dataset and its breakdowns are
+#' configured through an `istat_*()` constructor:
 #'
 #' - [istat_population()]: residents by sex, citizenship and age, 2002-2026;
 #' - [istat_balance()]: births, deaths, moves and other balance items, 2002-2025;
@@ -10,54 +11,56 @@
 #' - [istat_marital_status()]: residents by marital status, sex and age, 2019-2026;
 #' - [istat_households()]: households and institutional households, 2019-2025.
 #'
-#' Every year uses the municipal boundaries in force on 1 January 2026, so counts
-#' stay comparable over time. The help page of each dataset describes its columns,
-#' its sources and the few municipalities that need special care.
+#' All years are aligned to the municipal boundaries in force on 1 January 2026
+#' so that counts remain comparable over time. Each constructor's help page
+#' details its columns, sources and municipal caveats.
 #'
-#' The `region`, `province` and `municipality` filters select municipalities
-#' using 2026 boundaries, provinces and regions in every year. Multiple values in
-#' one argument select their union; multiple arguments select their intersection.
-#' For example, `province = c("MI", "TO")` selects both provinces, whereas
-#' `region = "Lombardia", province = c("MI", "TO")` selects only Milano. Names
-#' are matched in full, ignoring case. A municipality name shared across
-#' provinces, such as Castro, Livo, Peglio, Samone and San Teodoro, raises an
-#' error listing the candidate codes; these municipalities must be specified by
-#' code.
+#' The `region`, `province` and `municipality` filters subset municipalities
+#' according to 2026 boundaries, provinces and regions in every year. Multiple
+#' values within one argument take their union; combining different arguments
+#' takes their intersection. Thus `province = c("MI", "TO")` retains both
+#' provinces, while `region = "Lombardia", province = c("MI", "TO")` retains
+#' only Milano. Name matching is full and case-insensitive. Municipality names
+#' shared across provinces, namely Castro, Livo, Peglio, Samone and San Teodoro,
+#' raise an error listing candidate codes and must be supplied by numeric code.
 #'
-#' Sardinian municipalities can also be selected by the codes that ISTAT SITUAS
-#' uses from 1 January 2026, such as 112050 for Sassari. The output keeps the
-#' codes of the 2026 population files (90064 for Sassari); [harmonize_codes()]
-#' converts the new codes in other data before merging. The codes of the new
-#' Sardinian provinces (112 to 119) raise an error in `province`, because
-#' most of them have different boundaries from the provinces in the population
-#' files.
+#' Sardinian municipalities may also be filtered with the codes adopted by ISTAT
+#' SITUAS from 1 January 2026 (such as 112050 for Sassari), while the output
+#' retains the codes of the 2026 population files (90064 for Sassari);
+#' [harmonize_codes()] converts the new codes in external tables before merging.
+#' Supplying the new Sardinian province codes (112 to 119) to `province` raises
+#' an error because most of those provinces differ in boundaries from the
+#' provinces in the population files.
 #'
-#' @param dataset Object created by an `istat_*()` function, such as
-#'   `istat_population(by = "sex")`.
-#' @param years Vector of years, such as `2019:2024`. Duplicate values are ignored.
+#' @param dataset Dataset specification created by an `istat_*()` constructor,
+#'   such as `istat_population(by = "sex")`.
+#' @param years Numeric vector of years, such as `2019:2024`. Duplicate entries
+#'   are ignored.
 #' @param geo_level Geographic aggregation level: `"municipality"` (default),
-#'   `"province"`, `"region"`, or `"national"`.
-#' @param region,province,municipality Optional filters. Each accepts ISTAT
-#'   codes (numeric), as in [regions], [provinces] and [municipalities], or names
-#'   (character). Provinces can also be specified by two-letter abbreviation, such
-#'   as `"MI"` or `"NA"` for Napoli. Bilingual names match in full or by either
-#'   language, such as `"Bolzano/Bozen"`, `"Bolzano"` or `"Bozen"`. Unknown values
-#'   raise an error. The filters work at every `geo_level`: for example,
-#'   `geo_level = "region"` with `province = "MI"` returns the data of the province
-#'   of Milano under its region.
-#' @param include_names Logical flag. When `TRUE` (default), the names of areas and
-#'   countries are added next to their codes.
-#' @param download What to do when files are missing from the cache or outdated:
-#'   `TRUE` downloads them, `FALSE` does not, and `NULL` (default) asks in
-#'   interactive sessions and does not download in the others.
-#' @param as_data_frame Logical flag. When `TRUE` (default), the output is a
-#'   `data.frame`; when `FALSE`, it remains a `data.table`.
+#'   `"province"`, `"region"` or `"national"`.
+#' @param region,province,municipality Optional geographic filters accepting
+#'   numeric ISTAT codes (as in [regions], [provinces] and [municipalities]) or
+#'   character names. `province` also accepts two-letter abbreviations such as
+#'   `"MI"` or `"NA"` (Napoli). Bilingual names match either in full or by one
+#'   language alone, such as `"Bolzano/Bozen"`, `"Bolzano"` or `"Bozen"`.
+#'   Unknown values raise an error. Filters apply before aggregation at every
+#'   `geo_level`: for example, `geo_level = "region"` with `province = "MI"`
+#'   aggregates only the province of Milano and labels it under its region.
+#' @param include_names Logical flag. When `TRUE` (default), area and country
+#'   names, and province abbreviations, are inserted alongside their codes.
+#' @param download Controls downloading of missing or outdated cache files:
+#'   `TRUE` downloads them, `FALSE` skips downloading, and `NULL` (default)
+#'   prompts in interactive sessions and skips downloading in non-interactive
+#'   ones.
+#' @param as_data_frame Logical flag. When `TRUE` (default), returns a
+#'   `data.frame`; when `FALSE`, returns a `data.table`.
 #'
-#' @return A `data.frame` (or a `data.table` when `as_data_frame = FALSE`) with one
-#'   row for each combination of year, area and breakdown. Its columns are `year`,
-#'   the area codes and names, the breakdowns of the dataset and its values. A sum
-#'   is `NA` only when every value in the group is `NA`. When some years cannot be
-#'   loaded, a warning lists them; when none can, `get_itapop()` returns `NULL`.
+#' @return A `data.frame` (or `data.table` if `as_data_frame = FALSE`) with one
+#'   row per combination of year, geographic unit and breakdown. Columns are
+#'   ordered as `year`, area codes and names, dataset breakdowns and value
+#'   columns. Grouped sums evaluate to `NA` only when every constituent value is
+#'   `NA`. If some requested years cannot be loaded, a warning lists them; if no
+#'   years can be loaded, `get_itapop()` returns `NULL`.
 #' @seealso [download_itapop()] to download files in advance.
 #' @importFrom data.table .SD .N := setorderv setcolorder fifelse
 #' @export

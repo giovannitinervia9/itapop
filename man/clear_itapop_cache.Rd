@@ -2,7 +2,7 @@
 % Please edit documentation in R/cache.R
 \name{clear_itapop_cache}
 \alias{clear_itapop_cache}
-\title{Delete the downloaded data}
+\title{Remove cached data files}
 \usage{
 clear_itapop_cache()
 }
@@ -10,9 +10,9 @@ clear_itapop_cache()
 The number of deleted files, invisibly.
 }
 \description{
-Deletes the data files in the local cache of \code{{itapop}}, including those left by
-earlier versions. \code{\link[=get_itapop]{get_itapop()}} and \code{\link[=download_itapop]{download_itapop()}} can download the data
-again.
+Deletes all cached \code{{itapop}} data files on disk, including any left behind
+by earlier package versions. Removed files can be fetched again via
+\code{\link[=get_itapop]{get_itapop()}} or \code{\link[=download_itapop]{download_itapop()}}.
 }
 \examples{
 \dontrun{

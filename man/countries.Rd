@@ -9,8 +9,8 @@ A data frame with 199 rows and 4 variables:
 \describe{
 \item{country_code}{ISTAT country code (integer).}
 \item{country_name}{Country name in Italian (character).}
-\item{continent}{Continent in Italian, \code{NA} for the codes without one (character).}
-\item{country_area}{ISTAT group of countries, such as \code{"Unione Europea"} (character).}
+\item{continent}{Continent name in Italian, or \code{NA} for codes without one (character).}
+\item{country_area}{ISTAT country grouping, such as \code{"Unione Europea"} (character).}
 }
 }
 \source{
@@ -20,8 +20,8 @@ A data frame with 199 rows and 4 variables:
 countries
 }
 \description{
-Countries used by \code{\link[=istat_origin]{istat_origin()}}, with ISTAT codes and Italian names. The table
-includes 100 (Italia), 995 (Altri Paesi, other countries) and 999 (Apolide,
-stateless).
+Reference table of countries used by \code{\link[=istat_origin]{istat_origin()}}, listing ISTAT codes
+and Italian names. Includes 100 (Italia), 995 (Altri Paesi, other countries)
+and 999 (Apolide, stateless).
 }
 \keyword{datasets}

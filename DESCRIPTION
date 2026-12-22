@@ -6,17 +6,16 @@ Authors@R:
     person("Giovanni", "Tinervia", , "giovannitinervia9@gmail.com", role = c("aut", "cre")),
     person("Emanuele", "Amodio", , "emanuele.amodio@unipa.it", role = c("aut"))
     )
-Description: Provides data on the population of Italian municipalities
-    published by ISTAT, the Italian National Institute of Statistics:
-    residents by sex, citizenship and single year of age, by country of
-    citizenship or birth and by marital status, the yearly demographic balance
-    and households. All years are harmonized to the municipalities existing on
-    1 January 2026 using the ISTAT record of administrative changes, including
-    mergers, incorporations and province changes, so municipal series can be
-    compared over time. Includes functions to download, cache and aggregate
-    the data by municipality, province, region or Italy, along with a
-    crosswalk that converts historical municipality codes since 1991 to the
-    2026 codes.
+Description: Provides ISTAT (Italian National Institute of Statistics)
+    demographic data for Italian municipalities: resident population by sex,
+    citizenship and single year of age, residents by country of citizenship or
+    birth, marital status, annual demographic balance and households. Every
+    year is harmonized to the municipal boundaries in force on 1 January 2026
+    using ISTAT records of administrative changes (mergers, incorporations and
+    province transfers) so that municipal series stay comparable over time.
+    Includes tools to download, cache and aggregate counts at municipal,
+    provincial, regional or national level, as well as a crosswalk mapping
+    historical municipality codes since 1991 to their 2026 equivalents.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
@@ -34,6 +33,9 @@ Imports:
     tools,
     utils
 Suggests:
+    knitr,
+    rmarkdown,
     testthat (>= 3.0.0),
     withr
+VignetteBuilder: knitr
 Config/testthat/edition: 3

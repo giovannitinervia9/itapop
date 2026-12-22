@@ -4,13 +4,14 @@
 [![R-CMD-check](https://github.com/giovannitinervia9/itapop/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/giovannitinervia9/itapop/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
-`{itapop}` provides ISTAT data on the population of Italian municipalities:
-residents by sex, citizenship, age, marital status and country of origin, the
-yearly demographic balance and households.
+`{itapop}` gives R users direct access to ISTAT demographic data for Italian
+municipalities: resident population by sex, citizenship, age, marital status and
+country of origin, together with the annual demographic balance and household
+counts.
 
-Every year uses the 7,896 municipalities that existed on 1 January 2026. When
-two or more municipalities merged, their counts are summed in all years, so each
-municipal series stays comparable over time.
+All series are harmonized to the 7,896 municipalities in force on 1 January 2026.
+Wherever municipalities merged in the past, their counts are summed across every
+year so that municipal time series remain consistent over time.
 
 ## Installation
 
@@ -19,11 +20,12 @@ municipal series stays comparable over time.
 pak::pak("giovannitinervia9/itapop")
 ```
 
-## Getting data
+## Quick start and datasets
 
-`get_itapop()` returns any dataset. An `istat_*()` function says what to load, with
-the options of that dataset; the other arguments of `get_itapop()` say which years
-and areas.
+All data retrieval goes through `get_itapop()`. Its first argument is an
+`istat_*()` constructor specifying which dataset and demographic breakdowns to
+load; the remaining arguments choose the years, geographic aggregation level
+(`geo_level`) and area filters.
 
 ```r
 library(itapop)
@@ -38,33 +40,47 @@ get_itapop(istat_population(by = c("sex", "age")), years = 2002:2026, geo_level 
 get_itapop(istat_balance(by = "citizenship"), years = 2025, region = "Sicilia")
 ```
 
-| Dataset | Content | Years | Breakdowns in `by` |
+Five datasets are available:
+
+| Constructor | Content | Years | Available `by` breakdowns |
 |---|---|---|---|
-| `istat_population()` | residents on 1 January and average population | 2002-2026 | `sex`, `citizenship`, `age` |
-| `istat_balance()` | births, deaths, moves and other changes during the year | 2002-2025 | `sex`, `citizenship` |
-| `istat_origin()` | residents on 1 January by country of citizenship or birth | 2002-2026 | `country`, `sex` |
-| `istat_marital_status()` | residents on 1 January by marital status | 2019-2026 | `marital_status`, `sex`, `age` |
-| `istat_households()` | households and institutional households on 31 December | 2019-2025 | none |
+| `istat_population()` | Residents on 1 January and average population | 2002-2026 | `sex`, `citizenship`, `age` |
+| `istat_balance()` | Births, deaths, moves and other annual changes | 2002-2025 | `sex`, `citizenship` |
+| `istat_origin()` | Residents on 1 January by country of citizenship or birth | 2002-2026 | `country`, `sex` |
+| `istat_marital_status()` | Residents on 1 January by marital status | 2019-2026 | `marital_status`, `sex`, `age` |
+| `istat_households()` | Households and institutional households on 31 December | 2019-2025 | none |
 
-Breakdowns not listed in `by` are summed out. The help page of each function, such
-as `?istat_balance`, describes its columns and limits. The result is a `data.frame`
-with one row per group and the names of areas next to their codes.
+Any breakdown omitted from `by` is summed out. By default, `istat_population()`
+and `istat_balance()` return totals, whereas `istat_origin()` keeps `"country"`
+and `istat_marital_status()` keeps `"marital_status"`. Each constructor's help
+page (for example `?istat_balance`) documents its columns and caveats.
+`get_itapop()` returns a `data.frame` with one row per group and area names
+placed next to their codes.
 
-The data files are in a
+The [vignette](vignettes/itapop.Rmd) works through five complete examples, from
+ageing by province
+to foreign citizenships by region.
+
+### Downloads and caching
+
+The full collection of data files is hosted in a
 [GitHub release](https://github.com/giovannitinervia9/itapop/releases/tag/v0.2.0-data)
-and take 130 MB in total, from 0.3 to 6 MB each. They are downloaded on first use
-and kept in a local cache (`tools::R_user_dir("itapop", "cache")`). Interactive
-sessions ask before downloading; scripts need `download = TRUE`. Files that a new
-version of the package has updated are downloaded again in the same way.
-`download_itapop()` downloads a dataset in advance, and `clear_itapop_cache()`
-deletes the files.
+and totals 130 MB (0.3 to 6 MB per file). Files are downloaded on first use and
+stored locally in `tools::R_user_dir("itapop", "cache")`. Interactive sessions
+ask for confirmation before downloading, while non-interactive scripts require
+`download = TRUE`. Whenever a newer version of `{itapop}` updates a file, the
+updated file is fetched again under the same rule. `download_itapop()` fetches a
+dataset ahead of time for offline use, and `clear_itapop_cache()` deletes all
+cached files.
 
-## Age groups
+## Common queries
 
-`age_breaks`, in `istat_population()` and `istat_marital_status()`, sums single
-years of age into groups. It takes the lower bound of each group, starting at 0, and
-returns an `age_group` column in place of `age`. The last group is open: age 100
-stands for 100 and over.
+### Grouping ages
+
+Both `istat_population()` and `istat_marital_status()` accept `age_breaks`, which
+aggregates single years of age into intervals defined by their lower bounds
+starting at 0. It replaces `age` with an `age_group` column whose final interval
+is open-ended (age 100 denotes 100 and over).
 
 ```r
 # Province of Napoli ("NA") in 2026, by broad age group
@@ -77,11 +93,11 @@ napoli[, c("province_name", "age_group", "population_jan_1")]
 #> 3        Napoli       65+           619470
 ```
 
-## Countries
+### Selecting countries
 
-`istat_origin()` counts residents by citizenship or, with `type = "birth"`, by
-country of birth. `countries` selects some of them by code or Italian name, as listed
-in the `countries` table.
+`istat_origin()` counts residents by citizenship by default, or by country of
+birth when `type = "birth"`. The `countries` argument filters to specific
+countries by ISTAT code or Italian name from the `countries` table.
 
 ```r
 get_itapop(istat_origin(countries = c("Romania", "Marocco")),
@@ -93,31 +109,35 @@ get_itapop(istat_origin(countries = c("Romania", "Marocco")),
 #> 4 2025          19     Sicilia          436      Marocco            15066
 ```
 
-## Geographic filters
+### Filtering by area
 
-`region`, `province` and `municipality` keep only the selected municipalities.
-Each accepts codes or case-insensitive names; provinces can also be specified by
-two-letter abbreviation. Multiple values in one argument are combined, and
-multiple arguments must all match. The filters use 2026 boundaries and provinces
-in every year and work at every `geo_level`.
+The `region`, `province` and `municipality` arguments restrict the query to the
+chosen municipalities. Each accepts ISTAT codes or case-insensitive names, and
+`province` also accepts two-letter abbreviations. Multiple entries in one
+argument are combined (union), whereas multiple arguments must all be satisfied
+(intersection). Filters apply 2026 boundaries and provinces in every year and
+work at every `geo_level`.
 
-Names shared by multiple municipalities, such as Samone (Torino and Trento),
-raise an error listing their codes; the code must be used instead.
+Municipality names shared by more than one province, such as Samone (Torino and
+Trento), raise an error listing the matching codes so that the numeric code can
+be supplied instead.
 
-`municipality` also accepts the new Sardinian codes used by ISTAT SITUAS from
-1 January 2026, such as 112050 for Sassari, but the output keeps the codes of the
-population files (90064). `province` accepts only the provinces of the population
-files, not the new Sardinian ones (112 to 119).
+`municipality` also recognises the new Sardinian codes used by ISTAT SITUAS from
+1 January 2026, such as 112050 for Sassari, while the returned table keeps the
+codes of the population files (90064). `province` accepts only the province
+codes present in the population files, not the new Sardinian provinces (112 to
+119).
 
-## Municipal classifications
+## Territorial classifications
 
-The `municipalities` table also includes ISTAT classifications of the 2026
-municipalities: altitude zone, town hall altitude, area, coastal and
-small-island status, degree of urbanisation (DEGURBA 2021) and inner areas
-classification (SNAI 2020). `get_itapop()` does not attach them, but they can be
-merged with its output by `municipality_code` and used to aggregate the
-population. The classes keep the official Italian labels used by ISTAT, such as
-"Pianura", "Città" or "Polo"; `?municipalities` explains each class.
+The bundled `municipalities` table carries ISTAT territorial classifications for
+the 2026 municipalities: altitude zone, town hall altitude, surface area,
+coastal and small-island indicators, degree of urbanisation (DEGURBA 2021) and
+inner areas (SNAI 2020). `get_itapop()` does not attach these attributes
+automatically, but merging on `municipality_code` allows population counts to be
+grouped by any classification. Official ISTAT Italian labels (such as `"Pianura"`,
+`"Città"` or `"Polo"`) are preserved throughout; `?municipalities` defines every
+class.
 
 ```r
 pop <- get_itapop(istat_population(), years = 2026)
@@ -145,32 +165,33 @@ round(100 * proportions(tab, margin = 1), 1)
 #>   Ultraperiferico    71.9 28.1
 ```
 
-The classifications describe the 2026 municipalities and are the same for every
-year. The legal classification of mountain municipalities (totally, partially or
-not mountainous) is not included because no official ISTAT source covers the 2026
+These classifications describe the 2026 municipalities and stay constant across
+years. The legal classification of mountain municipalities (totally, partially
+or not mountainous) is excluded because no official ISTAT source covers the 2026
 municipalities.
 
-## Linking other municipal data
+## Aligning external municipal data
 
-Data from other sources, such as deaths, hospital admissions, election results
-or tax returns, use the municipality codes valid in their own year. Many of
-those codes no longer exist: since 2002, mergers have retired 334 municipality
-codes, and moves to another province have changed codes almost 400 times.
+External municipal datasets, such as deaths, hospital admissions, election
+results or tax returns, carry the municipality codes valid in their own year.
+Since 2002, mergers have retired 334 municipality codes and transfers between
+provinces have altered codes nearly 400 times.
 
-Joining such data directly to the 2026 population table causes two problems.
-Rows with old codes find no match and are dropped. When one municipality
-absorbed another, the surviving code matches the combined post-merger
-population while missing the counts from the suppressed municipality, which
-makes computed rates too low.
+Joining such data directly to the 2026 population table introduces two errors:
+rows with retired codes fail to match and disappear, and when one municipality
+absorbed another, the surviving code matches the combined post-merger population
+while omitting counts from the suppressed municipality, which biases computed
+rates downward.
 
-`harmonize_codes()` fixes both problems by adding a `harmonized_code` column
-with the 2026 code that each old code maps to. Once converted, rows can be
-summed by `harmonized_code` before joining to the population table.
+`harmonize_codes()` solves both problems by adding a `harmonized_code` column
+containing the 2026 municipality code corresponding to each historical code.
+Summing external counts by `harmonized_code` before merging brings both tables
+onto the same boundaries.
 
-In the following example, the death counts are made up. In 2018, Riva Valdobbia
-(code 2114) was still a separate municipality before merging into Alagna
-Valsesia (2002) in 2019. Torre de' Busi carried the Lecco code 97080 until January
-2018, when it moved to the province of Bergamo as 16215.
+The example below uses made-up 2018 death counts. In 2018, Riva Valdobbia (code
+2114) was still separate before merging into Alagna Valsesia (2002) in 2019, and
+Torre de' Busi carried the Lecco code 97080 until January 2018, when it moved to
+the province of Bergamo as 16215.
 
 ```r
 deaths <- data.frame(
@@ -181,13 +202,13 @@ deaths <- data.frame(
 pop <- get_itapop(istat_population(), years = 2018)
 ```
 
-A direct join to `pop` keeps only two of the four rows. The deaths of Riva
-Valdobbia and Torre de' Busi are lost, and Alagna Valsesia is paired with its
-post-merger population of 696 while counting only 9 of its 13 deaths.
+Merging directly with `pop` drops Riva Valdobbia and Torre de' Busi, leaving
+only two of the four rows, and pairs Alagna Valsesia's post-merger population of
+696 with just 9 of its 13 deaths.
 
-Calling `harmonize_codes()` maps both 2002 and 2114 to 2002, and maps 97080 to
-16215. Summing deaths by `harmonized_code` before merging restores Torre de'
-Busi and gives Alagna Valsesia all 13 deaths.
+Running `harmonize_codes()` maps both 2002 and 2114 to 2002, and maps 97080 to
+16215. Aggregating by `harmonized_code` before joining restores Torre de' Busi
+and assigns Alagna Valsesia all 13 deaths.
 
 ```r
 deaths <- harmonize_codes(deaths, code = "code", year = "year")
@@ -208,77 +229,83 @@ rates[, c("municipality_name", "deaths", "population_jan_1", "per_1000")]
 #> 3    Torre de' Busi     21             2125      9.9
 ```
 
-Each old code always maps to the same 2026 municipality, even when a
-municipality's code changed more than once. Torre de' Busi was 016215
-(Bergamo), then 097080 (Lecco) from 1992 to January 2018, and then 016215
-again. Sardinian municipalities changed codes when the provinces were
-reorganized in 2006 and again in 2016; some went back to their old code and
-others got a new one. The codes of the new Sardinian provinces (112 to 119),
-used by ISTAT from 1 January 2026, also map to the 2026 municipalities. The year
-only checks whether a code was still in use. A code used after it was retired returns `NA`, which usually points to an error
-in the input data. A code stays valid in the year of the change that retires
-it, because ISTAT counts on 1 January of that year still use the old code.
-Codes used before they existed are not checked. The full mapping table is
-`municipality_crosswalk`, while `municipalities`, `provinces` and `regions` list the 2026 codes and names.
+Every historical code resolves to a single 2026 municipality, even after
+multiple code changes. Torre de' Busi was 016215 (Bergamo), switched to 097080
+(Lecco) from 1992 to January 2018, and then returned to 016215. Sardinian
+municipalities changed codes during the 2006 and 2016 province reorganisations,
+with some reverting to earlier codes and others receiving new ones. The new
+Sardinian province codes (112 to 119), used by ISTAT from 1 January 2026, also
+map to the 2026 municipalities. The `year` argument only checks whether a code
+was still active: a code used after its retirement returns `NA`, which usually
+indicates an error in the input data. A code remains valid in the year of the
+change that retires it, because ISTAT counts on 1 January of that year still use
+the old code; codes used before they existed are not checked. The complete
+lookup table is `municipality_crosswalk`, while `municipalities`, `provinces`
+and `regions` list the 2026 codes and names.
 
-## Sources
+## Data sources
 
-- 2002-2018: [intercensal reconstruction](https://demo.istat.it/app/?i=RIC) of
-  the resident population on 1 January, by municipality, citizenship, sex and
+- 2002-2018 population: [intercensal reconstruction](https://demo.istat.it/app/?i=RIC)
+  of the resident population on 1 January by municipality, citizenship, sex and
   age.
-- 2019-2026: [resident population](https://demo.istat.it/app/?i=POS) (POSAS)
-  and [foreign resident population](https://demo.istat.it/app/?i=STR) (STRASA)
-  on 1 January. Italian citizens are obtained as total minus foreign residents.
-  The 2026 figures are those released by ISTAT on 17 December 2026. Marital status
-  comes from the POSAS files.
-- Demographic balance: [intercensal reconstruction](https://demo.istat.it/app/?i=RBD)
-  for 2002-2018, then balance of the [total](https://demo.istat.it/app/?i=P02) and
-  [foreign](https://demo.istat.it/app/?i=P03) population. Households come from the
-  balance of the total population.
-- Countries: [residents by citizenship or country of birth](https://demo.istat.it/app/?i=RCS).
-- Codes: [list of municipalities and administrative changes since 1991](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/).
-- Classifications: [SITUAS](https://situas.istat.it/web/#/territorio), the
-  ISTAT system of territorial units, on 1 January 2026 (reports "Comuni -
-  Caratteristiche del territorio", "Comuni - Dimensione" and "Comuni - Aree di
-  policy"); see also
+- 2019-2026 population and marital status:
+  [resident population](https://demo.istat.it/app/?i=POS) (POSAS) and
+  [foreign resident population](https://demo.istat.it/app/?i=STR) (STRASA) on
+  1 January. Italian citizens are calculated as total minus foreign residents.
+  The 2026 figures are those released by ISTAT on 17 December 2026. Marital
+  status comes from the POSAS files.
+- Demographic balance and households:
+  [intercensal reconstruction](https://demo.istat.it/app/?i=RBD) for 2002-2018,
+  followed by the balance of the [total](https://demo.istat.it/app/?i=P02) and
+  [foreign](https://demo.istat.it/app/?i=P03) population. Households come from
+  the total population balance.
+- Country of citizenship or birth:
+  [residents by citizenship or country of birth](https://demo.istat.it/app/?i=RCS).
+- Administrative codes and changes:
+  [list of municipalities and administrative changes since 1991](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/).
+- Territorial classifications: [SITUAS](https://situas.istat.it/web/#/territorio),
+  the ISTAT system of territorial units, read on 1 January 2026 (reports
+  "Comuni - Caratteristiche del territorio", "Comuni - Dimensione" and
+  "Comuni - Aree di policy"); see also
   [main geographic statistics on municipalities](https://www.istat.it/classificazione/principali-statistiche-geografiche-sui-comuni/).
 
-## Method and limits
+## Method and limitations
 
-Each code in the sources is traced through the ISTAT record of administrative
-changes to the municipality that contains it in 2026, and the counts are
-summed. The build stops if a code cannot be traced or leads to more than one
-municipality. It also checks that national totals by citizenship and sex match
-the sources in every year.
+Every code appearing in the source files is traced through the ISTAT register of
+administrative changes to the municipality containing it in 2026, and counts are
+summed. The build halts if any code cannot be resolved or maps to more than one
+municipality, and verifies that national totals by citizenship and sex match the
+sources in every year.
 
-The municipal series have some remaining limits:
+Four limitations remain in the municipal series:
 
-- Land transferred between two municipalities that both still exist stays where
-  ISTAT counted it in each year. In almost all cases, that land had few or no
-  residents.
-- The 2002-2018 figures come from an ISTAT reconstruction that links the 2011
-  census to the 2019 permanent census. A few small municipalities show large
-  year-to-year changes in those figures.
-- Migration flows of 2002-2018 and of 2019-2025 are not comparable, because ISTAT
-  treats the correction towards the censuses differently (see `?istat_balance`).
-- Baranzate (2004), Mappano (2017) and Misiliscemi (2021) were created from
-  parts of other municipalities. ISTAT publishes no data for them before their
-  first 1 January, in 2004, 2017 and 2022. In `istat_population()`, their
-  population in earlier years is estimated: for each citizenship, sex and age group, the new municipality
-  keeps the share of its parent municipality that it had in its first year.
-  These estimated counts are subtracted from the parent municipalities, so
-  totals for provinces, regions and Italy stay the same. Before the first year
-  with data, every row for both the new and parent municipalities has
-  `estimated = TRUE`, even for cells the estimate did not change. For Mappano,
-  the estimate comes almost entirely from Caselle Torinese, Borgaro Torinese
-  and Leinì, which lost residents in 2017. Settimo Torinese did not lose
-  residents that year and keeps its ISTAT figures. The other datasets are not
-  estimated: the new municipalities have missing values, their counts stay in the
-  municipalities they came from, and `before_split` marks both.
+- Territory transfers between municipalities that both continue to exist remain
+  where ISTAT counted them in each year. In nearly all cases, the transferred
+  territory had few or no residents.
+- The 2002-2018 figures come from an ISTAT reconstruction linking the 2011
+  census to the 2019 permanent census. A few small municipalities display large
+  year-to-year jumps in those published figures.
+- Migration flows from 2002-2018 and from 2019-2025 are not comparable, because
+  ISTAT treats the census adjustment differently in the two periods (see
+  `?istat_balance`).
+- Baranzate (2004), Mappano (2017) and Misiliscemi (2021) were split off from
+  other municipalities, so ISTAT publishes no data for them before their first
+  1 January (2004, 2017 and 2022). In `istat_population()`, their population in
+  earlier years is estimated: within each citizenship, sex and age group, the
+  new municipality keeps the share of its parent municipality observed in its
+  first year with data, and those estimated counts are subtracted from the
+  parent so that provincial, regional and national totals stay unchanged. Before
+  the first year with data, every row for both the new and parent municipalities
+  carries `estimated = TRUE`, even for cells the estimate did not alter. For
+  Mappano, the estimate comes entirely from Caselle Torinese, Borgaro
+  Torinese and Leinì, which lost residents in 2017; Settimo Torinese did not
+  lose residents that year and keeps its published ISTAT figures. The other
+  datasets are not estimated: the new municipalities have missing values, their
+  counts remain in the parent municipalities, and `before_split` flags both. In
+  `istat_households()`, counted on 31 December, Misiliscemi has data from 2021.
 
-The scripts that build the data from the ISTAT files are in
-[`data-raw/`](data-raw/README.md), together with the full list of code
-conversions.
+The scripts that rebuild the data from ISTAT files and the full table of code
+conversions are in [`data-raw/`](data-raw/README.md).
 
 ## License
 

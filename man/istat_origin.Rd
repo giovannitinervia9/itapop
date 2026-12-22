@@ -15,48 +15,53 @@ istat_origin(
 )
 }
 \arguments{
-\item{by}{Character vector with the breakdowns to keep, among \code{"country"} and
-\code{"sex"}. The default is \code{"country"}; \code{NULL} returns totals.}
+\item{by}{Character vector naming the breakdowns to retain, chosen from
+\code{"country"} and \code{"sex"}. Defaults to \code{"country"}; \code{NULL} aggregates to
+totals.}
 
-\item{type}{\code{"citizenship"} (default) or \code{"birth"}.}
+\item{type}{Classification criterion: \code{"citizenship"} (default) or \code{"birth"}.}
 
-\item{countries}{Optional countries to keep, as ISTAT codes (numeric) or Italian
-names (character, ignoring case) listed in \link{countries}.}
+\item{countries}{Optional filter selecting countries by ISTAT numeric code or
+case-insensitive Italian name as listed in \link{countries}.}
 }
 \value{
-An S7 object describing the request. No data are loaded.
+An S7 object describing the dataset request; no data are loaded.
 }
 \description{
-Selects the residents of Italian municipalities on 1 January by country of
-citizenship or of birth, from 2002 to 2026, for \code{\link[=get_itapop]{get_itapop()}} and
-\code{\link[=download_itapop]{download_itapop()}}.
+Configures a request for 1 January residents of Italian municipalities by
+country of citizenship or country of birth, covering 2002-2026, for use with
+\code{\link[=get_itapop]{get_itapop()}} and \code{\link[=download_itapop]{download_itapop()}}.
 }
 \details{
-All residents are included, also those with Italian citizenship or born in
-Italy. A country that is absent from an area has no row; when \code{"country"} is not
-in \code{by}, every area is returned, with zero where nobody comes from the selected
+The dataset covers all residents, including Italian citizens and residents
+born in Italy. When \code{"country"} is included in \code{by}, countries with zero
+residents in an area have no row; when \code{"country"} is omitted from \code{by},
+every area is returned, with zero where no residents belong to the selected
 countries.
 
-Some municipalities have no data. Their population is \code{NA}, and so is the
-country when \code{"country"} is in \code{by}:
+Certain municipalities lack data; their \code{population_jan_1} is \code{NA}, and their
+country columns are \code{NA} when \code{"country"} is in \code{by}:
 \itemize{
-\item Baranzate, Mappano and Misiliscemi before 2004, 2017 and 2022. Their residents
-are counted in the municipalities they came from, and \code{before_split} marks both.
-\item Lirio, Castegnero and Nanto in 2026, which are missing from the ISTAT files.
-The 2026 totals of their provinces, of their regions and of Italy do not
-include them (5,967 residents).
+\item Baranzate, Mappano and Misiliscemi before 2004, 2017 and 2022, whose
+residents remain counted in their municipalities of origin (\code{before_split}
+marks both).
+\item Lirio, Castegnero and Nanto in 2026, which are absent from the ISTAT source
+files; 2026 totals for their provinces, their regions and Italy exclude
+their 5,967 residents.
 }
 
-In 2019, ISTAT counts 195 residents of Saluzzo in Bonvicino and 387 residents of
-Torre de' Picenardi in Casale Cremasco-Vidolasco. In 2021 and 2022, the residents
-by sex of 17 municipalities differ by one to three persons from
-\code{\link[=istat_population]{istat_population()}}. The figures are kept as published.
+Known ISTAT source discrepancies are retained as published: in 2019, 195
+residents of Saluzzo appear in Bonvicino and 387 residents of Torre de'
+Picenardi appear in Casale Cremasco-Vidolasco; in 2021 and 2022, counts by
+sex in 17 municipalities differ by one to three persons from
+\code{\link[=istat_population]{istat_population()}}.
 }
 \section{Columns}{
 
-Besides \code{year}, the areas and the breakdowns, \code{\link[=get_itapop]{get_itapop()}} returns
-\code{population_jan_1}, the residents on 1 January (integer), and \code{before_split} at
-municipality level. The country is given by \code{country_code} and \code{country_name}.
+Alongside \code{year}, the geographic columns and any requested breakdowns,
+\code{\link[=get_itapop]{get_itapop()}} returns \code{population_jan_1} (residents on 1 January, integer)
+and, at municipality level only, \code{before_split}. Countries are identified by
+\code{country_code} and \code{country_name}.
 }
 
 \examples{

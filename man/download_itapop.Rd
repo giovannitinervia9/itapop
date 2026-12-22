@@ -2,29 +2,30 @@
 % Please edit documentation in R/cache.R
 \name{download_itapop}
 \alias{download_itapop}
-\title{Download data files in advance}
+\title{Pre-download dataset files into the local cache}
 \usage{
 download_itapop(dataset, years = NULL)
 }
 \arguments{
-\item{dataset}{Object created by an \verb{istat_*()} function, such as
-\code{\link[=istat_population]{istat_population()}}. Breakdowns make no difference, because the files always
-hold the full detail.}
+\item{dataset}{Dataset specification created by an \verb{istat_*()} constructor,
+such as \code{\link[=istat_population]{istat_population()}}. Breakdown options have no effect because
+cached files always contain the full detail.}
 
-\item{years}{Vector of years. The default \code{NULL} selects all available years.}
+\item{years}{Numeric vector of years to download. The default \code{NULL}
+downloads every available year for the dataset.}
 }
 \value{
-The paths of the available files, invisibly.
+Character vector of paths to the available cached files, invisibly.
 }
 \description{
-Downloads the files of a dataset into the local cache, so that \code{\link[=get_itapop]{get_itapop()}}
-can later work without an internet connection. Files already in the cache are
-downloaded again only when they are outdated or damaged.
+Fetches the files of a dataset into the local cache so that \code{\link[=get_itapop]{get_itapop()}}
+can run without an internet connection. Cached files are downloaded again
+only if they are outdated or damaged.
 }
 \details{
-The cache is the directory \code{tools::R_user_dir("itapop", "cache")}. Calling this
-function counts as consent to download, so it never asks for confirmation. When a
-download fails, it gives a message instead of an error.
+Files are stored in \code{tools::R_user_dir("itapop", "cache")}. Calling
+\code{download_itapop()} implies consent to download and never prompts for
+confirmation. Download failures emit a message rather than an error.
 }
 \examples{
 \dontrun{
@@ -33,5 +34,5 @@ download_itapop(istat_population(), years = 2019:2026)
 }
 }
 \seealso{
-\code{\link[=clear_itapop_cache]{clear_itapop_cache()}} to delete the downloaded files.
+\code{\link[=clear_itapop_cache]{clear_itapop_cache()}} to remove cached files.
 }

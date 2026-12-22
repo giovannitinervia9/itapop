@@ -11,28 +11,32 @@ ISTAT, demographic balance and resident population
 istat_households()
 }
 \value{
-An S7 object describing the request. No data are loaded.
+An S7 object describing the dataset request; no data are loaded.
 }
 \description{
-Selects the households of Italian municipalities on 31 December, from 2019 to
-2025, for \code{\link[=get_itapop]{get_itapop()}} and \code{\link[=download_itapop]{download_itapop()}}.
+Configures a request for household and institutional-household counts of
+Italian municipalities on 31 December, covering 2019-2025, for use with
+\code{\link[=get_itapop]{get_itapop()}} and \code{\link[=download_itapop]{download_itapop()}}.
 }
 \details{
-Institutional households (convivenze) are groups living together for reasons such
-as care, religion, military service or detention. Misiliscemi has no data before
-31 December 2021: its values are \code{NA} and its households are counted in Trapani.
+Institutional households (convivenze) are groups living together for reasons
+such as care, religion, military service or detention. Misiliscemi has no
+separate data before 31 December 2021: its counts are \code{NA} and its households
+are included in Trapani.
 }
 \section{Columns}{
 
-Besides \code{year} and the areas, \code{\link[=get_itapop]{get_itapop()}} returns:
+Alongside \code{year} and the geographic columns, \code{\link[=get_itapop]{get_itapop()}} returns:
 \describe{
 \item{households}{Number of households (integer).}
 \item{household_population}{Residents living in households (integer).}
-\item{average_household_size}{Residents in households divided by households (numeric).}
+\item{average_household_size}{Residents in households divided by the number
+of households (numeric).}
 \item{institutional_households}{Number of institutional households (integer).}
-\item{institutional_population}{Residents living in institutional households (integer).}
-\item{before_split}{At municipality level only, \code{TRUE} for Misiliscemi and
-Trapani in 2019 and 2020.}
+\item{institutional_population}{Residents living in institutional households
+(integer).}
+\item{before_split}{Present at municipality level only; \code{TRUE} for
+Misiliscemi and Trapani in 2019 and 2020.}
 }
 }
 

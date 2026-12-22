@@ -11,40 +11,44 @@ ISTAT, resident population by age, sex and marital status (POSAS,
 istat_marital_status(by = "marital_status", age_breaks = NULL)
 }
 \arguments{
-\item{by}{Character vector with the breakdowns to keep, among
-\code{"marital_status"}, \code{"sex"} and \code{"age"} (single year). The default is
-\code{"marital_status"}; \code{NULL} returns totals.}
+\item{by}{Character vector naming the breakdowns to retain, chosen from
+\code{"marital_status"}, \code{"sex"} and \code{"age"} (single year of age). Defaults to
+\code{"marital_status"}; \code{NULL} aggregates to totals.}
 
-\item{age_breaks}{Optional lower bounds of age groups, such as \code{c(0, 15, 65)}
-or \code{seq(0, 100, 5)}. They must start at 0, be strictly increasing and lie
-between 0 and 100. The result then has an ordered factor \code{age_group}, with
-labels such as \code{"0-14"}, \code{"15-64"} and \code{"65+"}, instead of \code{age}. Requires
-\code{"age"} in \code{by}.}
+\item{age_breaks}{Optional numeric vector of lower age bounds, such as
+\code{c(0, 15, 65)} or \code{seq(0, 100, 5)}. Values must begin at 0, increase
+strictly and stay within 0 to 100. When supplied, an ordered factor
+\code{age_group} (with labels like \code{"0-14"}, \code{"15-64"} and \code{"65+"}) replaces
+\code{age}. Requires \code{"age"} in \code{by}.}
 }
 \value{
-An S7 object describing the request. No data are loaded.
+An S7 object describing the dataset request; no data are loaded.
 }
 \description{
-Selects the residents of Italian municipalities on 1 January by marital status,
-from 2019 to 2026, for \code{\link[=get_itapop]{get_itapop()}} and \code{\link[=download_itapop]{download_itapop()}}.
+Configures a request for 1 January residents of Italian municipalities by
+marital status, covering 2019-2026, for use with \code{\link[=get_itapop]{get_itapop()}} and
+\code{\link[=download_itapop]{download_itapop()}}.
 }
 \details{
-Civil unions are not a separate class. To protect confidentiality, ISTAT adds
-them to the other classes in municipalities with fewer than 20,000 residents;
-\code{{itapop}} does the same everywhere, so that all areas and years are comparable.
+Civil unions are not reported separately. For confidentiality, ISTAT merges
+civil unions into the other categories in municipalities with fewer than
+20,000 residents; \code{{itapop}} applies the same grouping to all municipalities
+so categories stay consistent across areas and years.
 
-Misiliscemi has no data before 2022: its values are \code{NA} and its residents are
-counted in Trapani.
+Misiliscemi has no separate data prior to 2022: its counts are \code{NA} and its
+residents are included in Trapani.
 }
 \section{Columns}{
 
-Besides \code{year}, the areas and the breakdowns, \code{\link[=get_itapop]{get_itapop()}} returns
-\code{population_jan_1}, the residents on 1 January (integer), and \code{before_split} at
-municipality level, \code{TRUE} for Misiliscemi and Trapani before 2022.
+Alongside \code{year}, the geographic columns and any requested breakdowns,
+\code{\link[=get_itapop]{get_itapop()}} returns \code{population_jan_1} (residents on 1 January, integer)
+and, at municipality level only, \code{before_split} (\code{TRUE} for Misiliscemi and
+Trapani before 2022).
 
-\code{marital_status} is a factor with levels \code{"single"} (never married nor in a civil
-union), \code{"married"} (or in a civil union), \code{"divorced"} (or civil union
-dissolved) and \code{"widowed"} (or partner in a civil union deceased).
+\code{marital_status} is a factor with four levels: \code{"single"} (never married nor
+in a civil union), \code{"married"} (married or in a civil union), \code{"divorced"}
+(divorced or civil union dissolved) and \code{"widowed"} (widowed or civil-union
+partner deceased).
 }
 
 \examples{

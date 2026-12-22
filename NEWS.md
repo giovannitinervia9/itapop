@@ -35,7 +35,7 @@
 
 ## Additional features
 
-* Added the vignette "Five questions about Italian municipalities".
+* Added a vignette with a guide to the main functions and five worked questions.
 * Added `age_breaks` to aggregate single years of age into custom age groups.
 * Added `region`, `province` and `municipality` filters to `get_itapop()`,
   accepting codes, names and two-letter province abbreviations.

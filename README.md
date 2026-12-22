@@ -57,8 +57,8 @@ page (for example `?istat_balance`) documents its columns and caveats.
 `get_itapop()` returns a `data.frame` with one row per group and area names
 placed next to their codes.
 
-The [vignette](vignettes/itapop.Rmd) works through five complete examples, from
-ageing by province
+The [vignette](vignettes/itapop.Rmd) first explains the main functions step by
+step, then answers five questions with complete examples, from ageing by province
 to foreign citizenships by region.
 
 ### Downloads and caching

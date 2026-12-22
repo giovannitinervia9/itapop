@@ -1,8 +1,8 @@
 ---
-title: "Five questions about Italian municipalities"
+title: "A guide to itapop, with five worked questions"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Five questions about Italian municipalities}
+  %\VignetteIndexEntry{A guide to itapop, with five worked questions}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -13,31 +13,447 @@ options(width = 95)
 ```
 
 `{itapop}` provides ISTAT demographic data for Italian municipalities from 2002
-onward, harmonized to the 7,896 municipalities in force on 1 January 2026. Every
-query goes through `get_itapop()`, paired with an `istat_*()` constructor that
-selects the dataset and its demographic breakdowns.
+onward, harmonized to the 7,896 municipalities in force on 1 January 2026 so
+that counts remain comparable across years despite mergers and code changes.
 
-This vignette walks through five concrete questions that cover the main
-workflows of the package: grouping ages at provincial level, combining balance
-and population data into national vital rates, tracking population trends across
-territorial classifications from `municipalities`, inspecting foreign
-citizenships by region, and aligning external historical municipal records with
-`harmonize_codes()`.
+This vignette has two parts. The **Guide** introduces the main functions of
+`{itapop}`: selecting a dataset and its demographic breakdowns, loading and
+filtering data by year and area, managing downloaded files, using the bundled
+code and name tables, and converting historical municipality codes. **Five
+questions** then applies those functions to five worked examples: grouping ages
+at provincial level, combining balance and population data into national vital
+rates, tracking population trends across territorial classifications from
+`municipalities`, inspecting foreign citizenships by region, and aligning
+external historical municipal records with `harmonize_codes()`.
 
 ```{r library}
 library(itapop)
 ```
 
+# Guide
+
+Every data query in `{itapop}` splits into two steps. First, an `istat_*()`
+constructor describes what to load: which of the five ISTAT datasets to use and
+which demographic breakdowns to keep. Second, `get_itapop()` takes that
+specification, chooses the years, geographic aggregation level and optional area
+filters, loads the required files and returns the aggregated table.
+
+## Choosing a dataset
+
+`{itapop}` provides five datasets, each configured by its own `istat_*()`
+constructor:
+
+| Constructor | Content | Years | Available `by` breakdowns | Default `by` |
+|---|---|---|---|---|
+| `istat_population()` | Residents on 1 January and average population | 2002-2026 | `sex`, `citizenship`, `age` | `NULL` (totals) |
+| `istat_balance()` | Births, deaths, moves and other annual changes | 2002-2025 | `sex`, `citizenship` | `NULL` (totals) |
+| `istat_origin()` | Residents on 1 January by country of citizenship or birth | 2002-2026 | `country`, `sex` | `"country"` |
+| `istat_marital_status()` | Residents on 1 January by marital status | 2019-2026 | `marital_status`, `sex`, `age` | `"marital_status"` |
+| `istat_households()` | Households and institutional households on 31 December | 2019-2025 | none | none |
+
+Any breakdown omitted from `by` is summed out. By default, `istat_population()`
+and `istat_balance()` return totals, whereas `istat_origin()` keeps `"country"`
+and `istat_marital_status()` keeps `"marital_status"`. Calling a constructor
+creates a specification object without downloading or reading any data, so a
+query definition can be inspected or reused before loading files:
+
+```{r object}
+istat_population(by = c("sex", "age"), age_breaks = c(0, 15, 65))
+```
+
+Printing the specification shows the dataset class and description, the full
+range of years available for that dataset (`2002-2026`), the requested
+breakdowns (`sex, age`) and any age groups (`0-14, 15-64, 65+`). Each
+constructor has a help page, such as `?istat_population` or `?istat_balance`,
+documenting its columns, ISTAT sources and caveats.
+
+## Getting the data
+
+`get_itapop()` executes a dataset specification and returns a `data.frame` by
+default (setting `as_data_frame = FALSE` returns a `data.table`). Its first two
+arguments are required: `dataset`, an `istat_*()` object, and `years`, a numeric
+vector of years within the dataset's span (duplicate entries are ignored). The
+other main arguments control the geographic level (`geo_level`, defaulting to
+`"municipality"`), area filters (`region`, `province`, `municipality`), whether
+area and country names are inserted alongside codes (`include_names = TRUE` by
+default), and file downloads (`download = NULL` by default).
+
+Passing `istat_population()` with default arguments requests total resident
+population, and setting `geo_level = "national"` aggregates all 7,896
+municipalities to Italy as a whole:
+
+```{r first}
+get_itapop(istat_population(), years = 2024:2026, geo_level = "national")
+```
+
+The returned table has one row per combination of year, geographic unit and
+breakdown, with columns ordered as `year`, geographic codes and names (none at
+national level), breakdowns and value columns. Here `population_jan_1` reports
+1 January residents, declining from 58,971,230 in 2024 to 58,943,464 in 2025 (a
+drop of 27,766) and to 58,907,354 in 2026 (a further drop of 36,110).
+`average_population` is the arithmetic mean of residents on 1 January of the
+given year and 1 January of the following year (58,957,347 in 2024 and
+58,925,409 in 2025). It is `NA` in 2026 because 2026 is the last year in the
+series.
+
+In any `get_itapop()` query, grouped sums evaluate to `NA` only when every
+constituent value is `NA`. If some requested years cannot be loaded,
+`get_itapop()` emits a warning listing them and returns the remaining years; if
+no years can be loaded, it returns `NULL`. See `?get_itapop` for full details.
+
+## Choosing the breakdowns
+
+The `by` argument selects which demographic dimensions to keep; dimensions left
+out are summed. In `istat_population()`, `by` accepts any combination of
+`"sex"`, `"citizenship"` (Italian or foreign) and `"age"` (single year of age
+from `0` to `100`, where `100` denotes 100 and over). Breakdown columns appear
+in the output in the exact order given in `by`:
+
+```{r by}
+get_itapop(istat_population(by = c("citizenship", "sex")), years = 2026, geo_level = "national")
+```
+
+With `by = c("citizenship", "sex")`, the 2026 national total splits into four
+rows: 27,299,552 Italian female residents, 26,116,635 Italian male residents,
+2,713,550 foreign female residents and 2,777,617 foreign male residents.
+
+Both `istat_population()` and `istat_marital_status()` also accept
+`age_breaks`, which aggregates single years of age into intervals defined by
+their lower bounds (such as `c(0, 15, 65)` or `seq(0, 100, 5)`). Using
+`age_breaks` requires `"age"` in `by`; the values must begin at `0`, increase
+strictly and stay within `0` to `100`. In the returned table, an ordered factor
+column `age_group` replaces `age`, and its final interval is open-ended because
+age `100` covers 100 and over:
+
+```{r age-groups}
+get_itapop(istat_population(by = "age", age_breaks = c(0, 15, 65)), years = 2026, geo_level = "national")
+```
+
+The three groups partition the 2026 national population into 6,850,052
+residents aged 0-14, 37,237,356 aged 15-64 and 14,819,946 aged 65 and over. See
+`?istat_population` for details.
+
+## Choosing the areas
+
+`geo_level` sets the level of aggregation: `"municipality"` (the default,
+covering all 7,896 municipalities unless filtered), `"province"`, `"region"` or
+`"national"`. At each level, `get_itapop()` keeps the corresponding geographic
+codes and, while `include_names = TRUE`, places area names and two-letter
+province abbreviations right after their codes.
+
+The `region`, `province` and `municipality` arguments restrict which
+municipalities enter the query. Each accepts numeric ISTAT codes or full,
+case-insensitive names; `province` also accepts two-letter abbreviations such
+as `"MI"` or `"NA"` (Napoli), and bilingual names match either in full or by
+one language alone (such as `"Bolzano/Bozen"`, `"Bolzano"` or `"Bozen"`).
+Multiple values in one argument take their union, whereas combining different
+filter arguments takes their intersection (for example, `region = "Lombardia"`
+together with `province = c("MI", "TO")` retains only Milano). Filters always
+apply 2026 boundaries, provinces and regions in every year and run before
+aggregation at every `geo_level`: requesting `geo_level = "region"` with
+`province = "MI"` aggregates only the province of Milano and labels it under
+its region.
+
+```{r areas}
+umbria <- get_itapop(istat_population(), years = 2026, geo_level = "province", region = "Umbria")
+umbria[, c("region_name", "province_name", "province_abbreviation", "population_jan_1")]
+
+cities <- get_itapop(istat_population(), years = c(2002, 2026), municipality = c("Palermo", "Bolzano"))
+cities[, c("year", "municipality_code", "municipality_name", "population_jan_1", "estimated")]
+```
+
+The first call aggregates Umbria's municipalities to its two provinces in 2026:
+Perugia (`PG`, 634,933 residents) and Terni (`TR`, 214,329). The second call
+omits `geo_level` and therefore returns municipality-level rows, sorted by
+`year` and `municipality_code` (so `21008` Bolzano precedes `82053` Palermo):
+between 2002 and 2026, Bolzano rose from 94,894 to 106,677 (+11,783), whereas
+Palermo declined from 687,042 to 627,970 (-59,072).
+
+Three geographic caveats matter in practice:
+
+- Five municipality names are shared across provinces (Castro, Livo, Peglio,
+  Samone and San Teodoro). Supplying one by name raises an error listing the
+  candidate numeric codes so that the intended code can be passed instead.
+  Unknown codes or names also raise an error.
+- For Sardinia, `municipality` also recognises the new ISTAT SITUAS codes in
+  force from 1 January 2026 (such as `112050` for Sassari), while the returned
+  table retains the codes of the 2026 population files (`90064`). Supplying the
+  new Sardinian province codes (`112` to `119`) to `province` raises an error
+  because most of those provinces differ in boundaries from the provinces in
+  the population files.
+- At `geo_level = "municipality"` only, `istat_population()` adds a logical
+  column `estimated`. Baranzate, Mappano and Misiliscemi were carved out of
+  existing municipalities after 2002, so ISTAT has no data for them before 2004,
+  2017 and 2022 respectively. In `istat_population()`, their earlier counts are
+  estimated and subtracted from their parent municipalities, leaving
+  provincial, regional and national totals unchanged; `estimated` is `TRUE` for
+  both the new and parent municipalities in those earlier years, and `FALSE`
+  elsewhere (as for Bolzano and Palermo above).
+
+See `?get_itapop` and `?istat_population` for details.
+
+## The other datasets
+
+The remaining four `istat_*()` constructors work in the same way inside
+`get_itapop()`, each with its own columns, time span and caveats.
+
+### Demographic balance
+
+`istat_balance(by = NULL)` covers 2002-2025 and returns the annual components
+linking `population_jan_1` to `population_dec_31`: `births`, `deaths`,
+`internal_in`, `internal_out`, `foreign_in`, `foreign_out`,
+`citizenship_change`, `territorial_change` and `statistical_adjustment`. Its
+`by` argument accepts `"sex"` and `"citizenship"` (defaulting to `NULL` for
+totals). Every row satisfies the accounting identity in which 1 January
+population plus births, arrivals, changes and adjustments minus deaths and
+departures equals 31 December population (with `NA` components treated as zero):
+
+```{r balance}
+balance <- get_itapop(istat_balance(by = "citizenship"), years = 2025, geo_level = "national")
+balance[, c("year", "citizenship", "births", "deaths", "foreign_in", "foreign_out", "citizenship_change")]
+```
+
+In 2025, Italian citizens recorded 306,770 births against 642,147 deaths and
+63,347 arrivals from abroad against 104,747 departures, while foreign residents
+recorded 49,002 births against 11,803 deaths and 399,831 arrivals from abroad
+against 55,208 departures. `citizenship_change` counts foreign residents who
+acquired Italian citizenship: +196,955 for Italian citizens and -196,955 for
+foreign residents (summing to zero in total).
+
+Three caveats apply to `istat_balance()` (see `?istat_balance`):
+
+- Migration flows in 2002-2018 are not comparable with those in 2019-2025,
+  because ISTAT folded the census correction into migration flows through 2018
+  and separated it into `statistical_adjustment` from 2019 onward (both
+  `territorial_change` and `statistical_adjustment` are `NA` before 2019).
+  Births and deaths are unaffected.
+- `internal_in` and `internal_out` measure moves across municipal boundaries,
+  so at provincial, regional and national levels they include moves occurring
+  inside the aggregated area; only their net difference reflects exchange with
+  outside areas.
+- Unlike `istat_population()`, pre-split years for Baranzate, Mappano and
+  Misiliscemi are not estimated here (nor in the other three datasets below):
+  their counts are `NA` and remain in their parent municipalities, and at
+  municipality level a `before_split` column flags both. In 2021, Misiliscemi's
+  first 8,415 residents appear as a `territorial_change` from Trapani.
+
+### Country of citizenship or birth
+
+`istat_origin(by = "country", type = "citizenship", countries = NULL)` covers
+2002-2026 and returns 1 January residents (`population_jan_1`) classified either
+by citizenship (`type = "citizenship"`, default) or by country of birth
+(`type = "birth"`). Its `by` argument defaults to `"country"` and also accepts
+`"sex"` (or `NULL` for totals). `countries` filters to selected countries by
+ISTAT numeric code or case-insensitive Italian name from the `countries` table:
+
+```{r origin}
+get_itapop(istat_origin(type = "birth", countries = c("Romania", "Marocco")),
+           years = 2026, geo_level = "national")
+```
+
+With `include_names = TRUE`, both `country_code` and `country_name` are
+returned: for 1 January 2026, the table reports 883,568 residents born in
+Romania (`235`) and 543,142 born in Morocco (`Marocco`, `436`).
+
+The dataset covers all residents, including Italian citizens and residents born
+in Italy. When `"country"` is in `by`, countries with zero residents in an area
+have no row; when `"country"` is omitted from `by`, every area is returned,
+with zero where no residents belong to the selected countries. Two coverage
+caveats apply: Baranzate, Mappano and Misiliscemi have `NA` before 2004, 2017
+and 2022 (`before_split` flags both new and parent municipalities at
+municipality level), and in 2026 Lirio, Castegnero and Nanto are absent from
+the ISTAT source files, so their 5,967 residents are excluded from their
+provincial, regional and national totals. See `?istat_origin` for details and
+minor published source discrepancies.
+
+### Marital status
+
+`istat_marital_status(by = "marital_status", age_breaks = NULL)` covers
+2019-2026 and returns 1 January residents (`population_jan_1`) by marital status.
+Its `by` argument defaults to `"marital_status"` and also accepts `"sex"` and
+`"age"` (or `NULL` for totals); like `istat_population()`, it supports
+`age_breaks` when `"age"` is in `by`:
+
+```{r marital}
+get_itapop(istat_marital_status(), years = 2026, geo_level = "national")
+```
+
+`marital_status` is a factor with four levels: `"single"`, `"married"`,
+`"divorced"` and `"widowed"`. On 1 January 2026, married (26,160,913) and
+single (26,128,328) residents are nearly equal (a difference of 32,585), while
+widowed (4,273,353) and divorced (2,344,760) residents form smaller shares.
+
+Civil unions are not reported separately: for confidentiality, ISTAT merges
+civil unions into the last three categories in municipalities with fewer than
+20,000 residents, and `{itapop}` applies the same grouping to all
+municipalities so categories stay consistent across areas and years (`"married"`
+includes civil unions, `"divorced"` includes dissolved civil unions,
+`"widowed"` includes surviving civil-union partners and `"single"` covers
+residents never married nor in a civil union). Misiliscemi has `NA` before 2022
+(counted in Trapani, with `before_split` flagging both at municipality level).
+See `?istat_marital_status`.
+
+### Households
+
+`istat_households()` covers 2019-2025 and takes no arguments. Unlike the other
+datasets, its counts refer to **31 December** rather than 1 January. It reports
+both private households (`households`, `household_population` and
+`average_household_size`, equal to `household_population / households`) and
+institutional households (`institutional_households` and
+`institutional_population`, known in Italian as *convivenze*, namely groups
+living together for reasons such as care, religion, military service or
+detention):
+
+```{r households}
+get_itapop(istat_households(), years = c(2019, 2025), geo_level = "national")
+```
+
+Between 31 December 2019 and 31 December 2025, the number of households rose by
+942,494 (from 25,847,172 to 26,789,666) while the population living in
+households declined by 776,391 (from 59,259,421 to 58,483,030), lowering
+`average_household_size` from 2.29 to 2.18. Over the same span,
+`institutional_households` rose by 4,133 (from 34,342 to 38,475) and
+`institutional_population` increased by 42,257 (from 382,067 to 424,324).
+
+Because counts refer to 31 December, Misiliscemi has separate data from 2021
+onward; in 2019 and 2020 its counts are `NA` and remain in Trapani (flagged by
+`before_split` at municipality level). See `?istat_households`.
+
+## Downloading and storing the files
+
+Data files are not shipped inside the installed package. They are hosted in a
+GitHub release (130 MB in total across all files, 0.3 to 6 MB per file),
+downloaded on first use and cached locally in
+`tools::R_user_dir("itapop", "cache")`. Cached files are verified by MD5
+checksum, so any file updated by a newer version of `{itapop}` or damaged on
+disk is downloaded again under the same rules.
+
+In `get_itapop()`, the `download` argument controls this behaviour: the default
+`NULL` asks for confirmation in interactive sessions and skips downloading in
+non-interactive ones, `TRUE` downloads missing or outdated files without
+asking, and `FALSE` uses only files already on disk. Two helper functions
+manage the cache directly: `download_itapop(dataset, years = NULL)` fetches
+files ahead of time without prompting (defaulting to all available years of the
+dataset; breakdown options in `dataset` have no effect because cached files
+always hold full detail), and `clear_itapop_cache()` deletes all cached `.qs2`
+files on disk (including any left by earlier versions of `{itapop}`). Download
+failures emit a message rather than an error and never leave partial files in
+the cache.
+
+```{r cache, eval = FALSE}
+# Downloads the missing files without asking, as needed in scripts
+get_itapop(istat_balance(), years = 2025, download = TRUE)
+
+# Downloads a whole dataset in advance, for offline use
+download_itapop(istat_population())
+
+# Deletes all the downloaded files
+clear_itapop_cache()
+```
+
+See `?download_itapop` and `?clear_itapop_cache` for details.
+
+## Tables of codes and names
+
+Five lookup tables are bundled directly in `{itapop}` and are available offline
+without downloading data files: `municipalities`, `provinces`, `regions`,
+`countries` and `municipality_crosswalk`. The first three list the 2026
+administrative codes and names accepted by `get_itapop()`, while `countries`
+lists the ISTAT country codes, Italian names, continents and geographic areas
+used by `istat_origin()`.
+
+`municipalities` also carries ISTAT territorial classifications for all 7,896
+municipalities as of 1 January 2026: altitude zone (`altitude_zone`), town hall
+altitude, surface area, coastal and small-island indicators, degree of
+urbanisation (DEGURBA 2021) and inner areas (SNAI 2020, `inner_area`).
+`get_itapop()` does not attach these columns automatically, but merging on
+`municipality_code` (or on `country_code` with `countries`) allows population
+counts to be grouped by any classification:
+
+```{r tables}
+head(municipalities[, c("municipality_code", "municipality_name", "province_code", "altitude_zone", "inner_area")], 3)
+head(provinces, 3)
+countries[countries$country_name %in% c("Romania", "Marocco"), ]
+```
+
+The printed rows illustrate the structure of three of the tables:
+`municipalities` holds the 2026 codes and names alongside territorial labels
+such as `"Collina interna"` and `"Cintura"`; `provinces` pairs each
+`province_code` with `province_name`, two-letter `province_abbreviation` and
+`region_code`; and `countries` links `country_code` (`235`, `436`) to Italian
+`country_name` (`"Romania"`, `"Marocco"`), `continent` and `country_area`.
+
+Two points are worth noting: official ISTAT Italian labels are preserved
+throughout (so filters and comparisons must use those Italian names or numeric
+codes), and the territorial classifications in `municipalities` describe the
+2026 municipalities and stay constant across years. The legal classification of
+mountain municipalities is excluded because no official ISTAT source covers the
+2026 municipalities. See `?municipalities`, `?provinces`, `?regions`,
+`?countries` and `?municipality_crosswalk` for column definitions.
+
+## Converting old municipality codes
+
+Because every `{itapop}` series uses 1 January 2026 boundaries, external
+municipal tables (such as registries, election returns or surveys) often cannot
+be merged directly by municipality code: since 2002, mergers have retired 334
+municipality codes and province transfers have altered codes nearly 400 times.
+A direct join drops rows carrying retired codes and, after an absorption, pairs
+the surviving municipality's combined post-merger population with only part of
+its pre-merger counts.
+
+`harmonize_codes(data, code, year, to = "harmonized_code")` resolves this by
+appending an integer column (named `"harmonized_code"` by default) containing
+the 2026 municipality code corresponding to each historical record. `code`
+names the column of ISTAT municipality codes (numbers, character strings with
+or without leading zeros, or factors), and `year` is either the name of a
+column holding each row's reference year or a single numeric year applied to
+all rows:
+
+```{r harmonize}
+harmonize_codes(data.frame(code = c(2114, 15146), year = 2018), code = "code", year = "year")
+```
+
+For 2018 records, `2114` (Riva Valdobbia, which later merged into Alagna
+Valsesia) is mapped to `2002`, whereas `15146` (Milano, unchanged) stays
+`15146`. External counts should then be aggregated by `harmonized_code` before
+merging with `get_itapop()` on `municipality_code`.
+
+Several caveats apply to `harmonize_codes()` (see `?harmonize_codes` and
+`?municipality_crosswalk`):
+
+- Conversions trace ISTAT administrative changes since 1991 (mergers,
+  incorporations and province transfers) and resolve every historical code to a
+  single 2026 municipality, even after multiple changes. The new Sardinian
+  SITUAS codes introduced on 1 January 2026 (provinces 112 to 119, such as
+  `112050` for Sassari) are also mapped to the codes of the 2026 population
+  files (`90064`).
+- `year` checks only whether a code was still active: codes remain valid
+  through the year of the change that retires them (matching 1 January ISTAT
+  counts) and return `NA` in later years, as well as for years outside
+  1991-2026. Codes used before a municipality existed are not checked.
+- Unmappable rows (invalid non-whole-number codes, missing or invalid years,
+  unknown codes, or codes not in use in that year) become `NA` with a warning
+  summarising the counts by cause.
+- Partial territory transfers between municipalities that both continue to
+  exist cannot be represented and are ignored.
+
+# Five questions
+
+The five worked examples below combine `{itapop}` datasets, territorial
+classifications and external municipal records to answer concrete demographic
+questions. Each section states the question, runs a self-contained base R
+workflow and summarises the computed results.
+
 ## Which provinces have the oldest populations?
 
 Age structure varies widely across Italian provinces and has shifted over time.
 To compare provinces between 2002 and 2026, `istat_population()` requests counts
-grouped into three broad age bands via `age_breaks = c(0, 15, 65)` (`"0-14"`,
-`"15-64"` and `"65+"`), aggregated to `geo_level = "province"`. The code then
-sums each province's total population, computes the percentage aged 65 and over
-in both years, reshapes the table to wide format and computes the
-percentage-point change. Sorting in descending order of the 2026 share puts the
-oldest provinces at the top and the youngest at the bottom.
+grouped into three broad age bands via `age_breaks = c(0, 15, 65)`, aggregated
+to `geo_level = "province"`. The code then sums each province's total
+population, computes the percentage aged 65 and over in both years, reshapes
+the table to wide format and computes the percentage-point change. Sorting in
+descending order of the 2026 share puts the oldest provinces at the top and the
+youngest at the bottom.
 
 ```{r ageing}
 age <- get_itapop(istat_population(by = "age", age_breaks = c(0, 15, 65)),
@@ -74,8 +490,7 @@ Sardinian provinces at the top of the 2026 table.
 Comparing births and deaths across years requires dividing annual counts by the
 average resident population of each year. Here `istat_balance()` supplies
 national `births` and `deaths` for 2002-2025, while `istat_population()`
-supplies `average_population` over the same span (`average_population` is `NA`
-in 2026, and the balance series ends in 2025). Merging the two tables by
+supplies `average_population` over the same span. Merging the two tables by
 `year` yields annual crude birth and death rates per 1,000 residents, summarised
 at four reference years and plotted across the full 2002-2025 period.
 
@@ -140,13 +555,12 @@ level at 100.6, while `Periferico` dropped to 93.6 and `Ultraperiferico` to
 
 ## Which foreign citizenship is largest in each region?
 
-`istat_origin()` returns 1 January residents broken down by country of
-citizenship by default (`by = "country"`, `type = "citizenship"`), including
-Italian citizens. Querying 2026 at `geo_level = "region"`, excluding `"Italia"`,
-sorting within each region by descending resident count and taking the first row
-per region identifies the largest foreign citizenship in all 20 regions. (In the
-2026 ISTAT origin files, Lirio, Castegnero and Nanto are missing, so their 5,967
-residents are not included in their regional totals.)
+Because `istat_origin()` defaults to country of citizenship and includes
+Italian citizens, querying 2026 at `geo_level = "region"` and excluding
+`"Italia"` leaves all foreign citizenships by region. Sorting within each
+region by descending resident count and taking the first row per region
+identifies the largest foreign citizenship in all 20 regions (excluding the
+three municipalities absent from the 2026 origin files noted above).
 
 ```{r countries}
 origin <- get_itapop(istat_origin(), years = 2026, geo_level = "region")
@@ -165,20 +579,14 @@ Toscana (70,227) and Ucraina in Campania (45,163).
 
 ## How can external municipal data be linked to 2026 boundaries?
 
-External municipal datasets generally carry the ISTAT codes active in their own
-reference year, which may have been retired by subsequent mergers or province
-transfers. Merging such records directly with `{itapop}` drops unmatched rows
-and can pair a merged municipality's combined population with only part of its
-events.
-
-The example below constructs a small table of made-up 2018 death counts for four
-municipalities: Alagna Valsesia (`2002`, 9 deaths), Riva Valdobbia (`2114`, 4
-deaths, merged into Alagna Valsesia in 2019), Torre de' Busi (`97080` under
-Lecco until January 2018, 21 deaths, moved to Bergamo as `16215`) and Milano
-(`15146`, 13,650 deaths). `harmonize_codes()` appends the corresponding 2026
-code in `harmonized_code`; aggregating by `harmonized_code` before merging with
-the 2018 population from `get_itapop()` puts numerator and denominator on the
-same boundaries.
+To illustrate the full workflow with `harmonize_codes()`, the example below
+constructs a small table of made-up 2018 death counts for four municipalities:
+Alagna Valsesia (`2002`, 9 deaths), Riva Valdobbia (`2114`, 4 deaths, merged
+into Alagna Valsesia in 2019), Torre de' Busi (`97080` under Lecco until
+January 2018, 21 deaths, moved to Bergamo as `16215`) and Milano (`15146`,
+13,650 deaths). Appending `harmonized_code` and summing deaths by it before
+merging with the 2018 population from `get_itapop()` puts numerator and
+denominator on the same 2026 boundaries.
 
 ```{r link}
 deaths <- data.frame(

@@ -32,6 +32,8 @@
 #' }
 #' Single years of age span 0 to 100, where 100 denotes 100 and over.
 #'
+#' @section License:
+#' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].
 #' @source ISTAT intercensal reconstruction for 2002-2018
 #'   (<https://demo.istat.it/app/?i=RIC>); resident population (POSAS,
 #'   <https://demo.istat.it/app/?i=POS>) and foreign resident population (STRASA,
@@ -102,6 +104,8 @@ istat_population <- function(by = NULL, age_breaks = NULL) {
 #' Misiliscemi and their municipalities of origin in years lacking separate
 #' data.
 #'
+#' @section License:
+#' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].
 #' @source ISTAT intercensal reconstruction of the demographic balance for
 #'   2002-2018 (<https://demo.istat.it/app/?i=RBD>); demographic balance of the
 #'   total and foreign populations from 2019 onward
@@ -158,6 +162,8 @@ istat_balance <- function(by = NULL) {
 #' and, at municipality level only, `before_split`. Countries are identified by
 #' `country_code` and `country_name`.
 #'
+#' @section License:
+#' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].
 #' @source ISTAT, resident population by citizenship or country of birth
 #'   (<https://demo.istat.it/app/?i=RCS>).
 #' @return An S7 object describing the dataset request; no data are loaded.
@@ -207,6 +213,8 @@ istat_origin <- function(by = "country", type = c("citizenship", "birth"), count
 #' (divorced or civil union dissolved) and `"widowed"` (widowed or civil-union
 #' partner deceased).
 #'
+#' @section License:
+#' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].
 #' @source ISTAT, resident population by age, sex and marital status (POSAS,
 #'   <https://demo.istat.it/app/?i=POS>).
 #' @return An S7 object describing the dataset request; no data are loaded.
@@ -246,6 +254,8 @@ istat_marital_status <- function(by = "marital_status", age_breaks = NULL) {
 #'     Misiliscemi and Trapani in 2019 and 2020.}
 #' }
 #'
+#' @section License:
+#' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].
 #' @source ISTAT, demographic balance and resident population
 #'   (<https://demo.istat.it/app/?i=P02>).
 #' @return An S7 object describing the dataset request; no data are loaded.

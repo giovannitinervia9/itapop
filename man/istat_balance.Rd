@@ -72,6 +72,11 @@ Misiliscemi and their municipalities of origin in years lacking separate
 data.
 }
 
+\section{License}{
+
+Based on ISTAT data, released under CC BY 4.0 and modified; see \link{itapop-package}.
+}
+
 \examples{
 istat_balance()
 istat_balance(by = "citizenship")

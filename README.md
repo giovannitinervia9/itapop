@@ -307,6 +307,23 @@ Four limitations remain in the municipal series:
 The scripts that rebuild the data from ISTAT files and the full table of code
 conversions are in [`data-raw/`](data-raw/README.md).
 
-## License
+## License and attribution
 
-Code: MIT. Data: ISTAT, [CC BY 4.0](https://www.istat.it/note-legali/).
+**Code**: MIT.
+
+**Data**: based on data published by [ISTAT](https://www.istat.it), the Italian
+National Institute of Statistics, under the
+[Creative Commons Attribution 4.0 license](https://creativecommons.org/licenses/by/4.0/)
+(CC BY 4.0), as stated in the [ISTAT legal notes](https://www.istat.it/note-legali/).
+The original data were modified: they were harmonized to the municipalities of
+1 January 2026, aggregated and, where stated, estimated. The modified data are
+released under the same license. [`inst/COPYRIGHTS`](inst/COPYRIGHTS) lists all
+sources and changes.
+
+Works that use the data must credit ISTAT, link to the license and state that the
+data were modified. For example:
+
+> Source: ISTAT data (CC BY 4.0), harmonized with the R package itapop.
+
+`{itapop}` is an independent project. ISTAT has not reviewed or endorsed the package
+or the changes made to the data.

@@ -54,6 +54,11 @@ municipalities and their municipalities of origin.}
 Single years of age span 0 to 100, where 100 denotes 100 and over.
 }
 
+\section{License}{
+
+Based on ISTAT data, released under CC BY 4.0 and modified; see \link{itapop-package}.
+}
+
 \examples{
 istat_population()
 istat_population(by = c("sex", "age"), age_breaks = c(0, 15, 65))

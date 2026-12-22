@@ -17,6 +17,7 @@ Description: Provides ISTAT (Italian National Institute of Statistics)
     provincial, regional or national level, as well as a crosswalk mapping
     historical municipality codes since 1991 to their 2026 equivalents.
 License: MIT + file LICENSE
+Copyright: file inst/COPYRIGHTS
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.2

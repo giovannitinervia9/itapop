@@ -35,6 +35,8 @@
 
 ## Additional features
 
+* Added the full attribution of the ISTAT data (CC BY 4.0), with the list of sources
+  and changes, in `inst/COPYRIGHTS`, `?itapop` and the README.
 * Added a vignette with a guide to the main functions and five worked questions.
 * Added `age_breaks` to aggregate single years of age into custom age groups.
 * Added `region`, `province` and `municipality` filters to `get_itapop()`,

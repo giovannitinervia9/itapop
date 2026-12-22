@@ -24,4 +24,9 @@ Reference table of countries used by \code{\link[=istat_origin]{istat_origin()}}
 and Italian names. Includes 100 (Italia), 995 (Altri Paesi, other countries)
 and 999 (Apolide, stateless).
 }
+\section{License}{
+
+Based on ISTAT data, released under CC BY 4.0 and modified; see \link{itapop-package}.
+}
+
 \keyword{datasets}

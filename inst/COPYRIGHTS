@@ -1,0 +1,48 @@
+Code
+----
+The code of itapop is released under the MIT license (see the files LICENSE and
+DESCRIPTION). The MIT license does not apply to the data described below.
+
+Data
+----
+The data tables included in the package (municipalities, provinces, regions,
+municipality_crosswalk, countries), the data files published in the GitHub
+releases of the package and downloaded by it, and the tables in the data-raw
+folder of the source repository are based on data published by ISTAT, the Italian
+National Institute of Statistics (Istituto Nazionale di Statistica).
+
+Source:   ISTAT, https://www.istat.it
+License:  Creative Commons Attribution 4.0 International (CC BY 4.0)
+          https://creativecommons.org/licenses/by/4.0/
+Terms:    https://www.istat.it/note-legali/
+
+ISTAT sources:
+- Demography in figures, https://demo.istat.it: resident population (POS, STR),
+  intercensal reconstruction (RIC, RBD), demographic balance (P02, P03), residents
+  by citizenship or country of birth (RCS).
+- SITUAS, https://situas.istat.it: codes and territorial classifications.
+- Codes of municipalities, provinces and regions and administrative changes,
+  https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/
+
+The labels of the inner areas classes also follow the 2020 map of inner areas of
+the Italian Department for Cohesion Policies (Dipartimento per le politiche di
+coesione), https://politichecoesione.governo.it, released under Creative Commons
+Attribution 3.0 Italy (CC BY 3.0 IT),
+https://creativecommons.org/licenses/by/3.0/it/
+
+Changes made to the original data:
+- counts were assigned to the municipalities existing on 1 January 2026 and summed;
+- Italian citizens were calculated as total minus foreign residents from 2019;
+- average population and average household size were calculated;
+- the population of Baranzate, Mappano and Misiliscemi, and of the municipalities
+  they were split off from, was estimated for the years before the split;
+- civil unions were added to the other marital statuses in all municipalities;
+- files were converted to another format, with columns and categories renamed.
+
+The modified data are released under the same license, CC BY 4.0. Works that use
+them must credit ISTAT as the source, link to the license and state that the data
+were modified.
+
+itapop is an independent project. ISTAT and the Department for Cohesion Policies
+have not reviewed or endorsed the package or the changes made to the data, and are
+not responsible for them. The data are provided without warranties of any kind.

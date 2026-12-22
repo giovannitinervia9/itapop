@@ -82,6 +82,8 @@
 #'     minutes. Intermedio, Periferico and Ultraperiferico together constitute
 #'     the inner areas.}
 #' }
+#' @section License:
+#' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].
 #' @source \url{https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/},
 #'   \url{https://situas.istat.it/web/#/territorio},
 #'   \url{https://www.istat.it/classificazione/principali-statistiche-geografiche-sui-comuni/},
@@ -103,6 +105,8 @@
 #'   \item{province_abbreviation}{Standard two-letter province abbreviation (character).}
 #'   \item{region_code}{ISTAT region code, matching [regions] (integer).}
 #' }
+#' @section License:
+#' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].
 #' @source \url{https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/}
 "provinces"
 
@@ -117,6 +121,8 @@
 #'   \item{region_name}{Official region name, including bilingual names where official (character).}
 #'   \item{macro_region}{Geographic macro-region: 'North-West', 'North-East', 'Center', 'South' or 'Islands' (character).}
 #' }
+#' @section License:
+#' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].
 #' @source \url{https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/}
 "regions"
 
@@ -147,6 +153,8 @@
 #'   \item{from_year, to_year}{First and last year in which the code can be converted (integer).}
 #'   \item{municipality_code}{Corresponding 2026 municipality code, matching [municipalities] (integer).}
 #' }
+#' @section License:
+#' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].
 #' @source \url{https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/}
 "municipality_crosswalk"
 
@@ -163,5 +171,7 @@
 #'   \item{continent}{Continent name in Italian, or \code{NA} for codes without one (character).}
 #'   \item{country_area}{ISTAT country grouping, such as \code{"Unione Europea"} (character).}
 #' }
+#' @section License:
+#' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].
 #' @source \url{https://demo.istat.it/app/?i=RCS}
 "countries"

@@ -39,4 +39,9 @@ while the 2026 population files retain the previous codes (090064). Matched
 via cadastral code, each new code resolves to the same 2026 municipality as
 its predecessor.
 }
+\section{License}{
+
+Based on ISTAT data, released under CC BY 4.0 and modified; see \link{itapop-package}.
+}
+
 \keyword{datasets}

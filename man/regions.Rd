@@ -22,4 +22,9 @@ regions
 Official ISTAT codes, names and macro-regional groupings of the 20 Italian
 regions.
 }
+\section{License}{
+
+Based on ISTAT data, released under CC BY 4.0 and modified; see \link{itapop-package}.
+}
+
 \keyword{datasets}

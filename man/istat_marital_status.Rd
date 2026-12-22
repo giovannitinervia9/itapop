@@ -51,6 +51,11 @@ in a civil union), \code{"married"} (married or in a civil union), \code{"divorc
 partner deceased).
 }
 
+\section{License}{
+
+Based on ISTAT data, released under CC BY 4.0 and modified; see \link{itapop-package}.
+}
+
 \examples{
 istat_marital_status()
 istat_marital_status(by = c("marital_status", "sex", "age"), age_breaks = c(0, 18, 65))

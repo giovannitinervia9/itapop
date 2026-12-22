@@ -23,4 +23,9 @@ provinces
 Official ISTAT codes, names and two-letter abbreviations of Italian provinces
 and metropolitan cities.
 }
+\section{License}{
+
+Based on ISTAT data, released under CC BY 4.0 and modified; see \link{itapop-package}.
+}
+
 \keyword{datasets}

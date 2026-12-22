@@ -13,6 +13,12 @@ A complete run downloads roughly 318 MB and takes about 15 minutes. Files under
 `raw/`, `intermediate/` and `output/*.qs2` are unversioned, and `data-raw/` as a
 whole is excluded from the built package via `.Rbuildignore`.
 
+The ISTAT sources and the data built from them are licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/);
+[`inst/COPYRIGHTS`](../inst/COPYRIGHTS) lists sources and changes, and must be
+updated whenever a source or a processing step changes. The description of every
+data release must include the same attribution.
+
 ## Pipeline overview
 
 | Stage | Script | Key outputs |

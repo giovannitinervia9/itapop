@@ -40,6 +40,11 @@ Misiliscemi and Trapani in 2019 and 2020.}
 }
 }
 
+\section{License}{
+
+Based on ISTAT data, released under CC BY 4.0 and modified; see \link{itapop-package}.
+}
+
 \examples{
 istat_households()
 }

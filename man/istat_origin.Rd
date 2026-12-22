@@ -64,6 +64,11 @@ and, at municipality level only, \code{before_split}. Countries are identified b
 \code{country_code} and \code{country_name}.
 }
 
+\section{License}{
+
+Based on ISTAT data, released under CC BY 4.0 and modified; see \link{itapop-package}.
+}
+
 \examples{
 istat_origin()
 istat_origin(by = c("country", "sex"), type = "birth", countries = c("Romania", "Marocco"))

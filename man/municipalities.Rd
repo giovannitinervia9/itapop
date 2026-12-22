@@ -102,4 +102,9 @@ Factor levels of \code{altitude_zone}, \code{degurba} and \code{inner_area} reta
 official Italian labels used by ISTAT and the SNAI map so they align with
 official ISTAT tables.
 }
+\section{License}{
+
+Based on ISTAT data, released under CC BY 4.0 and modified; see \link{itapop-package}.
+}
+
 \keyword{datasets}

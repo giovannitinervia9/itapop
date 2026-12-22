@@ -84,7 +84,6 @@ ones: Baranzate in 2004, Mappano in 2017 and Misiliscemi in 2021. Before their
 first year with data, their population and that of the municipalities they
 came from are estimated; at the municipality level, those rows have
 \code{estimated = TRUE}. Provincial, regional and national totals are unaffected.
-The 2026 figures are provisional ISTAT estimates and are not marked.
 
 The \code{region}, \code{province} and \code{municipality} filters select municipalities
 using 2026 boundaries, provinces and regions in every year. Each year is

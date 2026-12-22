@@ -7,8 +7,8 @@
 ISTAT intercensal population reconstruction for 2002-2018
 (\url{https://demo.istat.it/app/?i=RIC}), and resident population (POSAS)
 plus foreign resident population (STRASA) from 2019 onward
-(\url{https://demo.istat.it/}). The 2026 figures are provisional ISTAT estimates
-and are not marked in \code{estimated}.
+(\url{https://demo.istat.it/}). The 2026 figures are those released on
+17 December 2026.
 }
 \usage{
 download_itapop_data(year, force_download = FALSE, overwrite = FALSE)

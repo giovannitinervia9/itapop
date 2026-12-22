@@ -82,9 +82,9 @@ napoli <- get_itapop(2026, province = "NA", geo_level = "province",
                      age_breaks = c(0, 15, 65))
 napoli[, c("province_name", "age_group", "resident_population_jan_1")]
 #>   province_name age_group resident_population_jan_1
-#> 1        Napoli      0-14                    399022
-#> 2        Napoli     15-64                   1935572
-#> 3        Napoli       65+                    620253
+#> 1        Napoli      0-14                    399528
+#> 2        Napoli     15-64                   1939306
+#> 3        Napoli       65+                    619470
 
 # Five-year age groups for two municipalities
 two <- get_itapop(2026, municipality = c("Bologna", "Bolzano"),
@@ -111,9 +111,9 @@ pop <- merge(pop, municipality_code[, c("municipality_code", "degurba")],
              by = "municipality_code")
 aggregate(resident_population_jan_1 ~ degurba, data = pop, FUN = sum)
 #>                     degurba resident_population_jan_1
-#> 1                     Città                  21712662
-#> 2 Piccole città e sobborghi                  26771963
-#> 3               Zone rurali                  10458203
+#> 1                     Città                  21703102
+#> 2 Piccole città e sobborghi                  26753309
+#> 3               Zone rurali                  10450943
 
 # Share of residents aged 65 and over by inner area class
 pop <- get_itapop(2026, by_sex = FALSE, by_citizenship = FALSE,
@@ -124,12 +124,12 @@ tab <- xtabs(resident_population_jan_1 ~ inner_area + age_group, data = pop)
 round(100 * proportions(tab, margin = 1), 1)
 #>                     age_group
 #> inner_area           0-64  65+
-#>   Polo               74.5 25.5
+#>   Polo               74.6 25.4
 #>   Polo intercomunale 74.9 25.1
 #>   Cintura            75.7 24.3
-#>   Intermedio         74.4 25.6
-#>   Periferico         73.1 26.9
-#>   Ultraperiferico    72.0 28.0
+#>   Intermedio         74.3 25.7
+#>   Periferico         73.0 27.0
+#>   Ultraperiferico    71.9 28.1
 ```
 
 The classifications describe the 2026 municipalities and are the same for every
@@ -217,9 +217,7 @@ Codes used before they existed are not checked. The full mapping table is
 - 2019-2026: [resident population](https://demo.istat.it/app/?i=POS) (POSAS)
   and [foreign resident population](https://demo.istat.it/app/?i=STR) (STRASA)
   on 1 January. Italian citizens are obtained as total minus foreign residents.
-  The 2026 figures are provisional ISTAT estimates. They are not marked in the
-  `estimated` column, which applies only to the split-off municipalities
-  described below.
+  The 2026 figures are those released by ISTAT on 17 December 2026.
 - Codes: [list of municipalities and administrative changes since 1991](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/).
 - Classifications: [SITUAS](https://situas.istat.it/web/#/territorio), the
   ISTAT system of territorial units, on 1 January 2026 (reports "Comuni -

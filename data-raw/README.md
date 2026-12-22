@@ -9,7 +9,7 @@ source("data-raw/run_all.R")
 ```
 
 The build requires R >= 4.1 with `data.table`, `qs2` and `jsonlite`. A full run downloads
-about 170 MB, of which 88 MB is the ISTAT reconstruction archive, and takes
+about 200 MB, of which 88 MB is the ISTAT reconstruction archive, and takes
 about 10 minutes. Files in `raw/`, `intermediate/` and `output/*.qs2` are not
 versioned. The entire `data-raw/` folder is excluded from the package build via
 `.Rbuildignore`.
@@ -21,10 +21,11 @@ versioned. The entire `data-raw/` folder is excluded from the package build via
 | Crosswalk | `02_crosswalk.R` | `crosswalk.csv` (versioned), `output/boundary_changes.csv`, `output/new_municipalities.csv` |
 | Harmonize | `03_harmonize.R` | `output/respop_YYYY.qs2` (zstd level 22), `data/*.rda` |
 | Classifications | `05_classifications.R` | adds classification columns to `data/municipality_code.rda`; `output/classification_merges.csv` |
+| Balance | `06_balance.R` | `output/balance.qs2`: demographic balance by year, municipality, citizenship and sex |
 | Validate | `04_validate.R` | stops on any failed check; `output/large_changes.csv` for review |
 
-`05_classifications.R` runs after `03_harmonize.R` and before `04_validate.R`,
-which also checks the classifications.
+`05_classifications.R` and `06_balance.R` run after `03_harmonize.R` and before
+`04_validate.R`, which also checks their results.
 
 ## Sources
 
@@ -35,8 +36,16 @@ which also checks the classifications.
 - 2019-2026: resident population (POSAS) and foreign resident population
   (STRASA) on 1 January, by municipality, sex and single year of age
   ([POS](https://demo.istat.it/app/?i=POS), [STR](https://demo.istat.it/app/?i=STR)).
-  Italian citizens are calculated as total minus foreign residents. ISTAT
-  publishes 2026 as an estimate.
+  Italian citizens are calculated as total minus foreign residents. The 2026
+  files are those of 17 December 2026, which replaced the earlier ISTAT
+  estimate.
+- 2002-2018 demographic balance: intercensal reconstruction by municipality,
+  sex and citizenship ([RBD](https://demo.istat.it/app/?i=RBD)), on the 2019
+  municipalities.
+- 2019-2025 demographic balance: total population
+  ([P02](https://demo.istat.it/app/?i=P02)) and foreign residents
+  ([P03](https://demo.istat.it/app/?i=P03)), by municipality and sex. Italian
+  citizens are calculated as total minus foreign residents.
 - Codes and changes: current list of municipalities and administrative changes
   since 1991 ([ISTAT codes](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/)).
 - Classifications: [SITUAS](https://situas.istat.it/web/#/territorio), read
@@ -67,6 +76,42 @@ appears in source data after its suppression.
 The populations of all source codes that reach the same municipality are then
 summed. `crosswalk.csv` records every mapping with its full path, so each
 conversion can be checked by hand.
+
+## Demographic balance
+
+`06_balance.R` puts the balance of each calendar year from 2002 to 2025 on the
+2026 boundaries, with the same crosswalk as the population. `balance.qs2` is not
+used by the package yet. Its items are:
+
+| Column | Content |
+|---|---|
+| `population_jan_1`, `population_dec_31` | residents at the start and at the end of the year |
+| `births`, `deaths` | live births and deaths of residents |
+| `internal_in`, `internal_out` | moves from and to other Italian municipalities |
+| `foreign_in`, `foreign_out` | moves from and to other countries |
+| `citizenship_change` | foreign residents who became Italian: positive for Italian citizens, negative for foreign residents |
+| `territorial_change` | residents gained or lost through boundary changes (from 2019) |
+| `statistical_adjustment` | ISTAT correction towards the census count (from 2019) |
+| `before_split` | `TRUE` for split-off municipalities and their parents in the years before the split |
+
+In every row, the population on 1 January plus all items equals the population on
+31 December, and both ends match the population files. Four points matter when
+using the data:
+
+- Migration flows of 2002-2018 and of 2019-2025 are not comparable. In the
+  reconstruction, ISTAT adds the correction towards the censuses to the migration
+  flows; from 2019 it is the separate item `statistical_adjustment`. Births and
+  deaths are not affected.
+- When municipalities merged after 2018, moves between them before the merger are
+  still counted in both `internal_in` and `internal_out`. Their difference is
+  correct.
+- Baranzate, Mappano and Misiliscemi have no flows before their first 1 January
+  with data (2004, 2017 and 2022). Their flows are `NA` and stay in the parent
+  municipalities; they are not estimated. The only values kept for these years
+  are those of Misiliscemi in 2021, when ISTAT records its 8,415 residents as a
+  `territorial_change` from Trapani.
+- Territory transfers, such as the 949 residents moved between Agrigento and
+  Favara in 2020, appear in `territorial_change` and are not undone.
 
 ## Municipal classifications
 

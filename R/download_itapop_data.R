@@ -43,8 +43,8 @@
 #' @source ISTAT intercensal population reconstruction for 2002-2018
 #'   (<https://demo.istat.it/app/?i=RIC>), and resident population (POSAS)
 #'   plus foreign resident population (STRASA) from 2019 onward
-#'   (<https://demo.istat.it/>). The 2026 figures are provisional ISTAT estimates
-#'   and are not marked in `estimated`.
+#'   (<https://demo.istat.it/>). The 2026 figures are those released on
+#'   17 December 2026.
 #' @seealso [get_itapop()] for loading multiple years and aggregating results.
 #' @export
 #'

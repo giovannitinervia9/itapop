@@ -12,6 +12,13 @@
 #   https://demo.istat.it/app/?i=POS
 # Foreign resident population by age and sex on 1 January (STRASA), 2019-2026:
 #   https://demo.istat.it/app/?i=STR
+# Demographic balance 2002-2018 from the intercensal reconstruction (RBD), by
+# municipality, sex and citizenship, in the 2019 territorial classification:
+#   https://demo.istat.it/app/?i=RBD
+# Demographic balance of the total (P2) and foreign (P3) population by
+# municipality and sex, 2019-2025:
+#   https://demo.istat.it/app/?i=P02
+#   https://demo.istat.it/app/?i=P03
 # Current list of municipalities, administrative changes since 1991, and list
 # of suppressed municipalities:
 #   https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/
@@ -50,6 +57,11 @@ files["situas_75_2023.json"] <- sprintf(situas, 75L, "01/01/2023")
 for (y in census_years) {
   files[sprintf("posas_%d.zip", y)] <- sprintf("%s/posas/POSAS_%d_it_Comuni.zip", demo, y)
   files[sprintf("strasa_%d.zip", y)] <- sprintf("%s/strasa/STRASA_%d_it_Comuni.zip", demo, y)
+}
+files["balance_2001_2018.zip"] <- file.path(demo, "ricostruzione/RBD-Dataset.csv.zip")
+for (y in balance_census_years) {
+  files[sprintf("balance_total_%d.zip", y)] <- sprintf("%s/p2/P2_%d_it_Comuni.zip", demo, y)
+  files[sprintf("balance_foreign_%d.zip", y)] <- sprintf("%s/p3/P3_%d_it_Comuni.zip", demo, y)
 }
 
 force <- identical(tolower(Sys.getenv("ITAPOP_REDOWNLOAD")), "true")

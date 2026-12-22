@@ -11,7 +11,6 @@
 #' first year with data, their population and that of the municipalities they
 #' came from are estimated; at the municipality level, those rows have
 #' `estimated = TRUE`. Provincial, regional and national totals are unaffected.
-#' The 2026 figures are provisional ISTAT estimates and are not marked.
 #'
 #' The `region`, `province` and `municipality` filters select municipalities
 #' using 2026 boundaries, provinces and regions in every year. Each year is

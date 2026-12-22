@@ -13,6 +13,11 @@ ric_years <- 2002:2018      # Years taken from the intercensal reconstruction.
 census_years <- 2019:2026   # Years taken from POSAS and STRASA, based on the permanent census.
 all_years <- c(ric_years, census_years)
 
+# Demographic balance: flows during each calendar year, so the last year is one
+# less than the last 1 January population.
+balance_census_years <- 2019:2025
+balance_years <- c(ric_years, balance_census_years)
+
 # Target territorial configuration to which all years are harmonized.
 # It matches the municipalities present in the last POSAS file.
 target_year <- max(census_years)

@@ -157,6 +157,52 @@ merges <- fread(file.path(out_dir, "classification_merges.csv"))
 ok(merges[source_field != "ALT", all(same_as_largest)],
    "municipalities merged after the classification date have the classes of their largest component")
 
+# Demographic balance (built by 06_balance.R) -------------------------------------
+b <- qs_read(file.path(out_dir, "balance.qs2"), nthreads = qs2_threads)
+flow_cols <- c("births", "deaths", "internal_in", "internal_out", "foreign_in", "foreign_out")
+bal_items <- c("population_jan_1", flow_cols, "citizenship_change", "territorial_change", "statistical_adjustment",
+               "population_dec_31")
+ok(identical(names(b), c("year", "region_code", "province_code", "municipality_code", "citizenship", "sex", bal_items,
+                         "before_split")), "balance has the expected columns")
+ok(setequal(b$year, balance_years) && all(b[, .N, by = year]$N == n_mun * 4L) &&
+     !anyDuplicated(b, by = c("year", "municipality_code", "citizenship", "sex")) &&
+     setequal(b$municipality_code, municipality_code$municipality_code) &&
+     nrow(unique(b[, .(municipality_code, province_code, region_code)])) == n_mun,
+   "balance has one row for each year, municipality, citizenship and sex")
+ok(all(vapply(b[, ..bal_items], is.integer, TRUE)) &&
+     all(b[, lapply(.SD, min, na.rm = TRUE), .SDcols = c("population_jan_1", flow_cols, "population_dec_31")] >= 0),
+   "balance items are whole numbers, and populations and flows are not negative")
+z <- copy(b)[, (bal_items) := lapply(.SD, nafill, fill = 0L), .SDcols = bal_items]
+ok(z[, all(population_jan_1 + births - deaths + internal_in - internal_out + foreign_in - foreign_out + citizenship_change +
+             territorial_change + statistical_adjustment == population_dec_31)],
+   "population on 1 January plus all items equals population on 31 December in every row")
+ok(b[, all(is.na(territorial_change) == (year < 2019) | before_split) &&
+         all(is.na(statistical_adjustment) == (year < 2019) | before_split)],
+   "territorial changes and statistical adjustments are missing only before 2019")
+new_codes <- unique(as.integer(new_mun$new_code))
+ok(b[, all(is.na(births) == (before_split & municipality_code %in% new_codes))] &&
+     b[, all(is.na(births) == is.na(deaths) & is.na(births) == is.na(internal_in) & is.na(births) == is.na(foreign_out) &
+               is.na(births) == is.na(citizenship_change))],
+   "flows are missing only for split-off municipalities before the split")
+ok(nrow(fsetdiff(unique(b[, .(municipality_code, year, before_split)]),
+                 unique(d[year %in% balance_years, .(municipality_code, year, before_split = estimated)]))) == 0,
+   "before_split marks the same municipalities and years as estimated in the population files")
+ok(b[, .(s = sum(internal_in, na.rm = TRUE) - sum(internal_out, na.rm = TRUE),
+         c = sum(citizenship_change, na.rm = TRUE), t = sum(territorial_change, na.rm = TRUE)), by = year][, all(s == 0 & c == 0 & t == 0)],
+   "internal moves, citizenship changes and territorial changes sum to zero in Italy every year")
+# Populations at both ends of each year must equal the 1 January files.
+pop <- d[, .(pop = sum(resident_population_jan_1)), by = .(year, municipality_code, citizenship, sex)]
+start <- pop[b, on = .(year, municipality_code, citizenship, sex)]
+end <- pop[copy(b)[, year := year + 1L], on = .(year, municipality_code, citizenship, sex)]
+ok(start[before_split == FALSE, all(pop == population_jan_1)], "population_jan_1 equals the population files")
+ok(end[before_split == FALSE, all(pop == population_dec_31)], "population_dec_31 equals the population files of the next year")
+fam_pop <- merge(start[before_split == TRUE], fam[, .(municipality_code, new)], by = "municipality_code")
+ok(fam_pop[, .(d = sum(pop) - sum(population_jan_1, na.rm = TRUE)), by = .(year, new, citizenship, sex)][, all(d == 0)],
+   "before the split, each family as a whole has the same 1 January population as the population files")
+nat <- b[, .(births = sum(births, na.rm = TRUE), deaths = sum(deaths, na.rm = TRUE)), by = year]
+ok(nat[year == 2002, births == 538198L && deaths == 557393L] && nat[year == 2018, births == 439747L && deaths == 633133L] &&
+     nat[year == 2020, births == 404892L && deaths == 740317L], "national births and deaths match the ISTAT figures (2002, 2018, 2020)")
+
 # Flag large year-on-year changes for manual review -----------------------------
 tot <- d[, .(p = sum(resident_population_jan_1)), by = .(municipality_code, year)][order(municipality_code, year)]
 tot[, prev := shift(p), by = municipality_code]

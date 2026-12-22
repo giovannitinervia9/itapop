@@ -1,6 +1,6 @@
 # Release files and cache ---------------------------------------------------------
 # The data files are assets of a GitHub release. `release_files`, stored in
-# R/sysdata.rda by data-raw/10_release_files.R, lists their size and MD5 sum: a
+# R/sysdata.rda by data-raw/12_release_files.R, lists their size and MD5 sum: a
 # cached file with a different sum is outdated or damaged and is downloaded again.
 
 itapop_release_url <- "https://github.com/giovannitinervia9/itapop/releases/download/v0.2.0-data"
@@ -87,7 +87,7 @@ read_cached_file <- function(file) {
 #' `download_itapop()` implies consent to download and never prompts for
 #' confirmation. Download failures emit a message rather than an error.
 #'
-#' @param dataset Dataset specification created by an `istat_*()` constructor,
+#' @param dataset Dataset specification created by an `istat_*()` constructor or [mef_income()],
 #'   such as [istat_population()]. Breakdown options have no effect because
 #'   cached files always contain the full detail.
 #' @param years Numeric vector of years to download. The default `NULL`

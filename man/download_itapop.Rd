@@ -7,7 +7,7 @@
 download_itapop(dataset, years = NULL)
 }
 \arguments{
-\item{dataset}{Dataset specification created by an \verb{istat_*()} constructor,
+\item{dataset}{Dataset specification created by an \verb{istat_*()} constructor or \code{\link[=mef_income]{mef_income()}},
 such as \code{\link[=istat_population]{istat_population()}}. Breakdown options have no effect because
 cached files always contain the full detail.}
 

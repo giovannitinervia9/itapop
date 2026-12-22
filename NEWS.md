@@ -26,6 +26,12 @@
   (2019-2026).
 * Added `istat_households()` for households and institutional households
   (2019-2025).
+* Added `istat_education()` for residents by educational attainment, sex and age
+  group (2018-2025), and `istat_employment()` for residents by activity status, sex
+  and age group (2018-2019 and 2021-2025), from the permanent census.
+* Added `mef_income()` for taxpayers and income by income class or source
+  (2002-2024), from the tax returns published by the Ministry of Economy and Finance.
+  The column `incomplete` marks sums that leave out values hidden for confidentiality.
 * Updated the 2026 population figures to the ISTAT release of 17 December 2026,
   replacing the earlier estimate.
 * Added ISTAT SITUAS classifications to `municipalities`: `altitude_zone`,

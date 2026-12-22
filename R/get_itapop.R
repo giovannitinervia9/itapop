@@ -1,15 +1,18 @@
-#' Retrieve ISTAT demographic data for Italian municipalities
+#' Retrieve data for Italian municipalities
 #'
-#' Loads a requested ISTAT dataset for the given years, downloads missing or
+#' Loads a requested dataset for the given years, downloads missing or
 #' outdated files when permitted, and aggregates counts to municipal,
 #' provincial, regional or national level. The dataset and its breakdowns are
-#' configured through an `istat_*()` constructor:
+#' configured through a constructor, `istat_*()` or `mef_income()`:
 #'
 #' - [istat_population()]: residents by sex, citizenship and age, 2002-2026;
 #' - [istat_balance()]: births, deaths, moves and other balance items, 2002-2025;
 #' - [istat_origin()]: residents by country of citizenship or birth, 2002-2026;
 #' - [istat_marital_status()]: residents by marital status, sex and age, 2019-2026;
-#' - [istat_households()]: households and institutional households, 2019-2025.
+#' - [istat_households()]: households and institutional households, 2019-2025;
+#' - [istat_education()]: residents by educational attainment, sex and age group, 2018-2025;
+#' - [istat_employment()]: residents by activity status, sex and age group, 2018-2025 except 2020;
+#' - [mef_income()]: taxpayers and income by income class or source, 2002-2024.
 #'
 #' All years are aligned to the municipal boundaries in force on 1 January 2026
 #' so that counts remain comparable over time. Each constructor's help page
@@ -32,7 +35,7 @@
 #' an error because most of those provinces differ in boundaries from the
 #' provinces in the population files.
 #'
-#' @param dataset Dataset specification created by an `istat_*()` constructor,
+#' @param dataset Dataset specification created by an `istat_*()` constructor or [mef_income()],
 #'   such as `istat_population(by = "sex")`.
 #' @param years Numeric vector of years, such as `2019:2024`. Duplicate entries
 #'   are ignored.
@@ -83,6 +86,10 @@
 #' # Residents born in Romania or Morocco, by municipality of Sicilia
 #' get_itapop(istat_origin(type = "birth", countries = c("Romania", "Marocco")),
 #'            years = 2026, region = "Sicilia")
+#'
+#' # Residents by educational attainment and taxpayers by income class, by region
+#' get_itapop(istat_education(), years = 2025, geo_level = "region")
+#' get_itapop(mef_income(by = "income_class"), years = 2024, geo_level = "region")
 #' }
 get_itapop <- function(
   dataset,
@@ -98,7 +105,7 @@ get_itapop <- function(
   dataset <- as_dataset(dataset)
   spec <- dataset_spec(dataset)
   if (missing(years)) {
-    stop(sprintf("`years` is required. Available years are %d-%d.", min(spec$years), max(spec$years)), call. = FALSE)
+    stop(sprintf("`years` is required. Available years are %s.", format_years(spec$years)), call. = FALSE)
   }
   years <- check_years(years, spec$years)
   geo_level <- match.arg(geo_level)
@@ -134,7 +141,7 @@ get_itapop <- function(
     dt <- read_cached_file(f)
     dt <- dt[year %in% years]
     if (!is.null(keep_codes)) dt <- dt[municipality_code %in% keep_codes]
-    sum_groups(prepare_data(dataset, dt), c(area_cols, group_cols), spec$values, spec$flag)
+    sum_groups(prepare_data(dataset, dt), c(area_cols, group_cols), spec$values, c(spec$flag, spec$marks))
   }))
 
   # Special cases move residents between municipalities of the same province, so
@@ -144,7 +151,7 @@ get_itapop <- function(
 
   dims <- output_dims(dataset)
   setorderv(agg, c(area_cols, dims))
-  values <- setdiff(names(agg), c(area_cols, dims, spec$flag))
+  values <- setdiff(names(agg), c(area_cols, dims, spec$flag, spec$marks))
   setcolorder(agg, c(area_cols, dims, values))
   if (include_names) add_names(agg)
 
@@ -154,17 +161,17 @@ get_itapop <- function(
 
 # Sums `values` by `by_cols`. A sum is NA only when every value in the group is
 # NA: helper columns count the non-missing values, so that data.table can use its
-# fast grouped sum. `flag` is TRUE when it is TRUE for any row of the group.
-sum_groups <- function(dt, by_cols, values, flag) {
+# fast grouped sum. Each of `flags` is TRUE when it is TRUE for any row of the group.
+sum_groups <- function(dt, by_cols, values, flags) {
   n_cols <- paste0(".n_", values)
   dt[, (n_cols) := lapply(.SD, function(x) as.integer(!is.na(x))), .SDcols = values]
-  dt[, (flag) := as.integer(get(flag))]
-  agg <- dt[, lapply(.SD, sum, na.rm = TRUE), by = by_cols, .SDcols = c(values, n_cols, flag)]
+  dt[, (flags) := lapply(.SD, as.integer), .SDcols = flags]
+  agg <- dt[, lapply(.SD, sum, na.rm = TRUE), by = by_cols, .SDcols = c(values, n_cols, flags)]
   for (i in seq_along(values)) {
     data.table::set(agg, i = which(agg[[n_cols[i]]] == 0L), j = values[i], value = NA)
   }
   agg[, (n_cols) := NULL]
-  agg[, (flag) := get(flag) > 0L]
+  agg[, (flags) := lapply(.SD, function(x) x > 0L), .SDcols = flags]
   agg
 }
 

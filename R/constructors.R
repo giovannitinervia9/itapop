@@ -267,3 +267,197 @@ istat_marital_status <- function(by = "marital_status", age_breaks = NULL) {
 istat_households <- function() {
   households_class(by = character())
 }
+
+#' Residents by educational attainment
+#'
+#' Configures a request for residents of Italian municipalities aged 9 and over by
+#' educational attainment on 31 December, covering 2018-2025, for use with
+#' [get_itapop()] and [download_itapop()].
+#'
+#' Figures come from the ISTAT permanent census. Since 31 December of one year and 1
+#' January of the next one are the same moment, the total for a year equals the
+#' residents aged 9 and over returned by [istat_population()] for the following year.
+#'
+#' Misiliscemi has no separate data before 31 December 2021: its counts are `NA` and
+#' its residents are included in Trapani.
+#'
+#' @param by Character vector naming the breakdowns to retain, chosen from
+#'   `"education"`, `"sex"` and `"age"`. Defaults to `"education"`; `NULL` aggregates
+#'   to totals. ISTAT publishes this dataset by age group only, so `"age"` returns the
+#'   column `age_group`, with the groups 9-24, 25-49, 50-64 and 65+.
+#'
+#' @section Columns:
+#' Alongside `year`, the geographic columns and any requested breakdowns,
+#' [get_itapop()] returns `population_dec_31` (residents on 31 December, integer)
+#' and, at municipality level only, `before_split` (`TRUE` for Misiliscemi and
+#' Trapani before 2021).
+#'
+#' `education` is a factor with the highest qualification obtained:
+#' \describe{
+#'   \item{none}{No qualification, including people who cannot read or write.}
+#'   \item{primary}{Primary school certificate.}
+#'   \item{lower_secondary}{Lower secondary school diploma.}
+#'   \item{upper_secondary}{Upper secondary school diploma or vocational
+#'     qualification, including certificates of higher technical specialisation (IFTS).}
+#'   \item{bachelor}{Bachelor's degree, first level academic diploma, higher technical
+#'     diploma (ITS) or university diploma of the previous system.}
+#'   \item{master_or_phd}{Master's degree, degree of the previous system, second level
+#'     academic diploma or doctorate.}
+#' }
+#'
+#' @section License:
+#' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].
+#' @source ISTAT, permanent census of population and housing, table
+#'   DF_DCSS_ISTR_LAV_PEN_2_TV_1 of IstatData (<https://esploradati.istat.it>).
+#' @return An S7 object describing the dataset request; no data are loaded.
+#' @family datasets
+#' @export
+#'
+#' @examples
+#' istat_education()
+#' istat_education(by = c("education", "sex", "age"))
+istat_education <- function(by = "education") {
+  education_class(by = check_by(by, c("education", "sex", "age"), "istat_education"))
+}
+
+#' Residents by activity status
+#'
+#' Configures a request for residents of Italian municipalities aged 15 and over by
+#' activity status on 31 December, covering 2018, 2019 and 2021-2025, for use with
+#' [get_itapop()] and [download_itapop()].
+#'
+#' Figures come from the ISTAT permanent census, which published no activity status
+#' for 2020. From 2021, the statuses other than `"employed"` are statistical estimates
+#' with decimals, kept as published up to three decimals; the total of all statuses is
+#' always a whole number. Figures for small municipalities need caution.
+#'
+#' The labour force is the sum of employed and unemployed residents. The
+#' unemployment rate is the number of unemployed residents divided by the labour
+#' force, and the employment rate is the number of employed residents divided by all
+#' residents of the same age.
+#'
+#' Misiliscemi has no separate data before 31 December 2021: its counts are `NA` and
+#' its residents are included in Trapani.
+#'
+#' @param by Character vector naming the breakdowns to retain, chosen from
+#'   `"activity_status"`, `"sex"` and `"age"`. Defaults to `"activity_status"`; `NULL`
+#'   aggregates to totals. ISTAT publishes this dataset by age group only, so `"age"`
+#'   returns the column `age_group`, with the groups 15-24, 25-49, 50-64 and 65+.
+#'
+#' @section Columns:
+#' Alongside `year`, the geographic columns and any requested breakdowns,
+#' [get_itapop()] returns `population_dec_31` (residents on 31 December, numeric)
+#' and, at municipality level only, `before_split` (`TRUE` for Misiliscemi and
+#' Trapani before 2021).
+#'
+#' `activity_status` is a factor with six levels: `"employed"`, `"unemployed"`
+#' (looking for a job), `"retired"` (receiving a pension or income from capital),
+#' `"student"`, `"homemaker"` and `"other"`.
+#'
+#' @section License:
+#' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].
+#' @source ISTAT, permanent census of population and housing, table
+#'   DF_DCSS_ISTR_LAV_PEN_2_TV_3 of IstatData (<https://esploradati.istat.it>).
+#' @return An S7 object describing the dataset request; no data are loaded.
+#' @family datasets
+#' @export
+#'
+#' @examples
+#' istat_employment()
+#' istat_employment(by = c("activity_status", "sex"))
+istat_employment <- function(by = "activity_status") {
+  employment_class(by = check_by(by, c("activity_status", "sex", "age"), "istat_employment"))
+}
+
+#' Taxpayers and income from tax returns
+#'
+#' Configures a request for the income tax returns (IRPEF) of the residents of Italian
+#' municipalities, covering tax years 2002-2024, for use with [get_itapop()] and
+#' [download_itapop()]. The source is the Italian Ministry of Economy and Finance
+#' (MEF), not ISTAT.
+#'
+#' Amounts are in current euros, not adjusted for inflation. Average income per
+#' taxpayer is an amount divided by `taxpayers`.
+#'
+#' To protect confidentiality, the source leaves blank the income classes and sources
+#' with few taxpayers in a municipality. These values are `NA`, and sums over several
+#' municipalities leave them out: `incomplete` is `TRUE` for every row affected, at
+#' all geographic levels. Totals (`by = NULL`) are not affected. In 2024, the hidden
+#' classes hold 0.3% of the taxpayers with an income and 2.4% of total income, mostly
+#' in the highest classes.
+#'
+#' Taxpayers without any income are counted in `taxpayers` when `by` is `NULL` but
+#' belong to no income class: they are 2.7% of all taxpayers in 2024.
+#'
+#' Several features of the source limit comparisons:
+#'
+#' - `taxable_income` falls from 607 billion euros in 2002 to 427 in 2003 and rises
+#'   from 525 in 2006 to 741 in 2007, because it follows the tax rules of each year.
+#' - `total_income` is published only from 2023. For earlier years, the sum of the
+#'   income classes is a close but incomplete substitute.
+#' - The number of taxpayers with income from buildings falls from 21.0 million in 2011
+#'   to 3.7 million in 2012 and returns to 18.7 million in 2014.
+#' - Income from self-employment is published in two sections until 2005, which are
+#'   summed here; a person with both is counted twice in `taxpayers`.
+#' - Taxpayers without a valid municipality are excluded: 207,555 in 2008, about
+#'   90,000 in 2009 and in 2010, and fewer than 6,000 in the other years.
+#' - In 2013 Castello-Molina di Fiemme has about 2,500 taxpayers more than in the
+#'   years before and after, and Predaia about 2,500 fewer. The figures are kept as
+#'   published.
+#'
+#' The first tax returns of municipalities carved out of others cover only part of
+#' their residents. Baranzate, Mappano and Misiliscemi therefore have data from 2006,
+#' 2016 and 2021: their earlier values are `NA`, and their taxpayers are counted in the
+#' municipalities of origin.
+#'
+#' @param by Breakdown to retain: `"income_class"` or `"income_source"`. The default
+#'   `NULL` returns totals. The two breakdowns are published separately and cannot be
+#'   combined.
+#'
+#' @section Columns:
+#' Alongside `year` (the tax year, in which the income was earned) and the geographic
+#' columns, [get_itapop()] returns, when `by` is `NULL`:
+#' \describe{
+#'   \item{taxpayers}{Number of people who filed a tax return or whose employer or
+#'     pension institution filed one for them (integer).}
+#'   \item{total_income}{Total income; `NA` before 2023.}
+#'   \item{taxable_income}{Income subject to tax, after deductions.}
+#'   \item{net_tax}{Income tax due after tax credits.}
+#' }
+#' With a breakdown, it returns:
+#' \describe{
+#'   \item{income_class}{Ordered factor with the class of total income in euros:
+#'     `"0 or less"`, `"0-10000"`, `"10000-15000"`, `"15000-26000"`, `"26000-55000"`,
+#'     `"55000-75000"`, `"75000-120000"` and `"120000+"`.}
+#'   \item{income_source}{Factor with the source of income: `"employment"`,
+#'     `"pension"`, `"self_employment"`, `"business_ordinary"` and
+#'     `"business_simplified"` (sole proprietors with ordinary or simplified
+#'     accounting), `"partnership"` and `"buildings"`. A taxpayer may have several
+#'     sources, so `taxpayers` must not be summed over them.}
+#'   \item{taxpayers}{Number of taxpayers in the class or with that source (integer).}
+#'   \item{income}{Their total income, for classes, or their income from that source.}
+#'   \item{incomplete}{`TRUE` when values hidden for confidentiality are missing from
+#'     the row.}
+#' }
+#' At municipality level only, `before_split` is `TRUE` for Baranzate, Mappano,
+#' Misiliscemi and their municipalities of origin in years lacking separate data.
+#'
+#' @section License:
+#' Based on data of the Italian Ministry of Economy and Finance, released under CC BY
+#' 3.0 IT and modified; see [itapop-package].
+#' @source MEF - Dipartimento delle Finanze, income tax returns by municipality
+#'   (<https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes>).
+#' @return An S7 object describing the dataset request; no data are loaded.
+#' @family datasets
+#' @export
+#'
+#' @examples
+#' mef_income()
+#' mef_income(by = "income_class")
+mef_income <- function(by = NULL) {
+  by <- check_by(by, c("income_class", "income_source"), "mef_income")
+  if (length(by) > 1) {
+    stop("`by` in mef_income() accepts only one of \"income_class\" and \"income_source\".", call. = FALSE)
+  }
+  income_class(by = by)
+}

@@ -1,5 +1,5 @@
 # Datasets -----------------------------------------------------------------------
-# Each ISTAT dataset is an S7 class derived from `itapop_dataset`. An object holds
+# Each dataset is an S7 class derived from `itapop_dataset`. An object holds
 # the options chosen by the user; dataset_spec() describes the files behind it.
 # get_itapop() works with any class that has a dataset_spec() method, so a new
 # dataset needs a class, a constructor (R/constructors.R), that method and, only
@@ -10,9 +10,12 @@ itapop_dataset <- S7::new_class("itapop_dataset",
   package = "itapop", abstract = TRUE,
   properties = list(by = S7::class_character),
   validator = function(self) {
-    dims <- dataset_spec(self)$dims
+    spec <- dataset_spec(self)
+    dims <- spec$dims
     if (anyDuplicated(self@by) || !all(self@by %in% dims)) {
       if (length(dims)) paste("@by must contain only", quote_all(dims), "without repetitions") else "@by must be empty"
+    } else if (isTRUE(spec$one_dim) && length(self@by) > 1) {
+      "@by must contain at most one breakdown"
     }
   }
 )
@@ -27,6 +30,9 @@ origin_class <- S7::new_class("istat_origin", package = "itapop", parent = itapo
 marital_class <- S7::new_class("istat_marital_status", package = "itapop", parent = itapop_dataset,
                                properties = list(age_breaks = optional_integer))
 households_class <- S7::new_class("istat_households", package = "itapop", parent = itapop_dataset)
+education_class <- S7::new_class("istat_education", package = "itapop", parent = itapop_dataset)
+employment_class <- S7::new_class("istat_employment", package = "itapop", parent = itapop_dataset)
+income_class <- S7::new_class("mef_income", package = "itapop", parent = itapop_dataset)
 
 # Descriptions ---------------------------------------------------------------------
 
@@ -36,7 +42,11 @@ households_class <- S7::new_class("istat_households", package = "itapop", parent
 #   dims   breakdowns accepted by `by`;
 #   values columns summed over areas and breakdowns;
 #   flag   column marking municipalities with special treatment;
-#   file   function giving the name of the file with the data of each year.
+#   file   function giving the name of the file with the data of each year;
+#   wide   optional breakdown stored with one column per category, a list with its
+#          name (`dim`) and the name of the column of counts (`value`);
+#   marks  optional logical columns that are also kept above the municipal level;
+#   one_dim  TRUE when `by` accepts a single breakdown.
 dataset_spec <- S7::new_generic("dataset_spec", "x")
 
 S7::method(dataset_spec, population_class) <- function(x) {
@@ -64,6 +74,7 @@ marital_statuses <- c("single", "married", "divorced", "widowed")
 S7::method(dataset_spec, marital_class) <- function(x) {
   list(title = "Resident population on 1 January by marital status", years = 2019:2026,
        dims = c("marital_status", "sex", "age"), values = marital_statuses, flag = "before_split",
+       wide = list(dim = "marital_status", value = "population_jan_1"),
        file = function(year) sprintf("marital_status_%d.qs2", year))
 }
 
@@ -71,6 +82,36 @@ S7::method(dataset_spec, households_class) <- function(x) {
   list(title = "Households on 31 December", years = 2019:2025, dims = character(),
        values = c("households", "household_population", "institutional_households", "institutional_population"),
        flag = "before_split", file = function(year) rep("households.qs2", length(year)))
+}
+
+education_levels <- c("none", "primary", "lower_secondary", "upper_secondary", "bachelor", "master_or_phd")
+
+S7::method(dataset_spec, education_class) <- function(x) {
+  list(title = "Residents aged 9 and over by educational attainment on 31 December", years = 2018:2025,
+       dims = c("education", "sex", "age"), values = education_levels, flag = "before_split",
+       wide = list(dim = "education", value = "population_dec_31"),
+       file = function(year) rep("education.qs2", length(year)))
+}
+
+activity_statuses <- c("employed", "unemployed", "retired", "student", "homemaker", "other")
+
+S7::method(dataset_spec, employment_class) <- function(x) {
+  list(title = "Residents aged 15 and over by activity status on 31 December", years = c(2018:2019, 2021:2025),
+       dims = c("activity_status", "sex", "age"), values = activity_statuses, flag = "before_split",
+       wide = list(dim = "activity_status", value = "population_dec_31"),
+       file = function(year) rep("employment.qs2", length(year)))
+}
+
+# Classes and sources of income are separate tables of the same taxpayers, so each
+# has its own file and they cannot be combined.
+S7::method(dataset_spec, income_class) <- function(x) {
+  dims <- c("income_class", "income_source")
+  by <- intersect(x@by, dims)
+  detail <- length(by) > 0
+  list(title = "Income tax returns", years = 2002:2024, dims = dims, one_dim = TRUE,
+       values = if (detail) c("taxpayers", "income") else c("taxpayers", "total_income", "taxable_income", "net_tax"),
+       flag = "before_split", marks = if (detail) "incomplete",
+       file = function(year) rep(paste0(if (detail) by[1] else "income_total", ".qs2"), length(year)))
 }
 
 # Special treatment ------------------------------------------------------------------
@@ -115,31 +156,38 @@ S7::method(finish_data, households_class) <- function(x, agg, area_cols, group_c
   agg
 }
 
-# The files have one column for each marital status.
-S7::method(finish_data, marital_class) <- function(x, agg, area_cols, group_cols) {
-  if (!"marital_status" %in% x@by) {
-    m <- as.matrix(agg[, marital_statuses, with = FALSE])
-    total <- as.integer(rowSums(m, na.rm = TRUE))
+# Turns the columns of a `wide` breakdown into rows, or into their total when the
+# breakdown is not in `by`.
+finish_wide <- function(x, agg, area_cols, group_cols) {
+  spec <- dataset_spec(x)
+  if (!spec$wide$dim %in% x@by) {
+    m <- as.matrix(agg[, spec$values, with = FALSE])
+    # Estimates with decimals add up to a whole number of residents.
+    total <- as.integer(round(rowSums(m, na.rm = TRUE)))
     total[rowSums(!is.na(m)) == 0] <- NA
-    agg[, (marital_statuses) := NULL]
-    agg[, population_jan_1 := total]
+    agg[, (spec$values) := NULL]
+    agg[, (spec$wide$value) := total]
     return(agg)
   }
-  data.table::melt(agg, measure.vars = marital_statuses, variable.name = "marital_status",
-                   value.name = "population_jan_1", variable.factor = TRUE)
+  data.table::melt(agg, measure.vars = spec$values, variable.name = spec$wide$dim,
+                   value.name = spec$wide$value, variable.factor = TRUE)
 }
+S7::method(finish_data, marital_class) <- finish_wide
+S7::method(finish_data, education_class) <- finish_wide
+S7::method(finish_data, employment_class) <- finish_wide
 
-# Columns of the result for the breakdowns in `by`, in the same order.
+# Columns of the result for the breakdowns in `by`, in the same order. Datasets
+# without `age_breaks` are published by age group only.
 output_dims <- function(x) {
   dims <- x@by
   dims[dims == "country"] <- "country_code"
-  if (has_age_groups(x)) dims[dims == "age"] <- "age_group"
+  if (has_age_groups(x) || !"age_breaks" %in% S7::prop_names(x)) dims[dims == "age"] <- "age_group"
   dims
 }
 
-# Columns of the files used for the breakdowns in `by`. Marital statuses are
+# Columns of the files used for the breakdowns in `by`. A `wide` breakdown has
 # separate columns, turned into rows by finish_data().
-file_dims <- function(x) setdiff(output_dims(x), "marital_status")
+file_dims <- function(x) setdiff(output_dims(x), dataset_spec(x)$wide$dim)
 
 has_age_groups <- function(x) {
   "age_breaks" %in% S7::prop_names(x) && !is.null(x@age_breaks) && "age" %in% x@by
@@ -150,7 +198,7 @@ has_age_groups <- function(x) {
 S7::method(print, itapop_dataset) <- function(x, ...) {
   spec <- dataset_spec(x)
   cat("<", sub("^.*::", "", class(x)[1]), "> ", spec$title, "\n", sep = "")
-  cat("Years:      ", min(spec$years), "-", max(spec$years), "\n", sep = "")
+  cat("Years:      ", format_years(spec$years), "\n", sep = "")
   if (length(spec$dims)) {
     cat("Breakdowns: ", if (length(x@by)) paste(x@by, collapse = ", ") else "none (totals)", "\n", sep = "")
   }
@@ -166,11 +214,12 @@ S7::method(print, itapop_dataset) <- function(x, ...) {
 # `istat_balance`, is called with its default options.
 as_dataset <- function(x) {
   if (is.function(x)) {
-    constructors <- list(istat_population, istat_balance, istat_origin, istat_marital_status, istat_households)
+    constructors <- list(istat_population, istat_balance, istat_origin, istat_marital_status, istat_households,
+                         istat_education, istat_employment, mef_income)
     if (any(vapply(constructors, identical, logical(1), x))) x <- x()
   }
   if (!S7::S7_inherits(x, itapop_dataset)) {
-    stop("`dataset` must be created by an istat_*() function, such as istat_population().", call. = FALSE)
+    stop("`dataset` must be created by an istat_*() function or mef_income(), such as istat_population().", call. = FALSE)
   }
   S7::validate(x)
   x

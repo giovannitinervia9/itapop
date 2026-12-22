@@ -98,3 +98,34 @@ fake_households <- function() {
 
 # All the breakdowns of the population.
 full_detail <- function(...) istat_population(by = c("citizenship", "sex", "age"), ...)
+
+# Two years of education and employment: Baranzate has no data in the first one.
+fake_census <- function(categories, ages, years) {
+  g <- expand.grid(age_group = ages, sex = c("female", "male"), municipality_code = c(15146L, 15250L), year = years,
+                   stringsAsFactors = FALSE)
+  out <- data.table::data.table(year = g$year, region_code = 3L, province_code = 215L, municipality_code = g$municipality_code,
+                                sex = factor(g$sex, levels = c("female", "male")),
+                                age_group = factor(g$age_group, levels = ages, ordered = TRUE))
+  miss <- g$year == years[1] & g$municipality_code == 15250L
+  for (i in seq_along(categories)) {
+    out[[categories[i]]] <- ifelse(miss, NA_integer_, seq_len(nrow(g)) * 10L + i)
+  }
+  out$before_split <- g$year == years[1]
+  out
+}
+
+# Napoli has a hidden value in the second class.
+fake_income_class <- function(y = 2024L) {
+  code <- rep(c(15146L, 63049L), each = 2)
+  data.table::data.table(year = y, region_code = fake_areas(code)$region_code, province_code = fake_areas(code)$province_code,
+                         municipality_code = code,
+                         income_class = factor(rep(c("0-10000", "120000+"), 2), levels = c("0-10000", "120000+"), ordered = TRUE),
+                         taxpayers = c(10L, 5L, 20L, NA), income = c(5e4, 3e9, 1e5, NA),
+                         incomplete = c(FALSE, FALSE, FALSE, TRUE), before_split = FALSE)
+}
+
+fake_income_total <- function() {
+  data.table::data.table(year = 2022:2023, region_code = 3L, province_code = 215L, municipality_code = 15146L,
+                         taxpayers = c(15L, 16L), total_income = c(NA, 4e9), taxable_income = c(2e9, 3e9), net_tax = c(5e8, 6e8),
+                         before_split = FALSE)
+}

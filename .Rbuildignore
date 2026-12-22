@@ -5,3 +5,4 @@
 ^\.github$
 ^vignettes/.*\.orig$
 ^vignettes/build\.R$
+^\.claude$

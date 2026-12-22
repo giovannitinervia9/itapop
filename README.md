@@ -6,8 +6,9 @@
 
 `{itapop}` gives R users direct access to ISTAT demographic data for Italian
 municipalities: resident population by sex, citizenship, age, marital status and
-country of origin, together with the annual demographic balance and household
-counts.
+country of origin, educational attainment and activity status, together with the
+annual demographic balance and household counts. It also includes taxpayers and
+income from the tax returns published by the Ministry of Economy and Finance (MEF).
 
 All series are harmonized to the 7,896 municipalities in force on 1 January 2026.
 Wherever municipalities merged in the past, their counts are summed across every
@@ -23,7 +24,7 @@ pak::pak("giovannitinervia9/itapop")
 ## Quick start and datasets
 
 All data retrieval goes through `get_itapop()`. Its first argument is an
-`istat_*()` constructor specifying which dataset and demographic breakdowns to
+constructor, `istat_*()` or `mef_income()`, specifying which dataset and demographic breakdowns to
 load; the remaining arguments choose the years, geographic aggregation level
 (`geo_level`) and area filters.
 
@@ -40,7 +41,7 @@ get_itapop(istat_population(by = c("sex", "age")), years = 2002:2026, geo_level 
 get_itapop(istat_balance(by = "citizenship"), years = 2025, region = "Sicilia")
 ```
 
-Five datasets are available:
+Eight datasets are available:
 
 | Constructor | Content | Years | Available `by` breakdowns |
 |---|---|---|---|
@@ -49,10 +50,13 @@ Five datasets are available:
 | `istat_origin()` | Residents on 1 January by country of citizenship or birth | 2002-2026 | `country`, `sex` |
 | `istat_marital_status()` | Residents on 1 January by marital status | 2019-2026 | `marital_status`, `sex`, `age` |
 | `istat_households()` | Households and institutional households on 31 December | 2019-2025 | none |
+| `istat_education()` | Residents aged 9 and over by educational attainment on 31 December | 2018-2025 | `education`, `sex`, `age` |
+| `istat_employment()` | Residents aged 15 and over by activity status on 31 December | 2018-2019, 2021-2025 | `activity_status`, `sex`, `age` |
+| `mef_income()` | Taxpayers and income from tax returns | 2002-2024 | `income_class` or `income_source` |
 
-Any breakdown omitted from `by` is summed out. By default, `istat_population()`
-and `istat_balance()` return totals, whereas `istat_origin()` keeps `"country"`
-and `istat_marital_status()` keeps `"marital_status"`. Each constructor's help
+Any breakdown omitted from `by` is summed out. By default, `istat_population()`,
+`istat_balance()` and `mef_income()` return totals, whereas the other datasets keep
+their main breakdown, such as `"country"` in `istat_origin()`. Each constructor's help
 page (for example `?istat_balance`) documents its columns and caveats.
 `get_itapop()` returns a `data.frame` with one row per group and area names
 placed next to their codes.
@@ -65,7 +69,7 @@ to foreign citizenships by region.
 
 The full collection of data files is hosted in a
 [GitHub release](https://github.com/giovannitinervia9/itapop/releases/tag/v0.2.0-data)
-and totals 130 MB (0.3 to 6 MB per file). Files are downloaded on first use and
+and totals 153 MB (0.3 to 7 MB per file). Files are downloaded on first use and
 stored locally in `tools::R_user_dir("itapop", "cache")`. Interactive sessions
 ask for confirmation before downloading, while non-interactive scripts require
 `download = TRUE`. Whenever a newer version of `{itapop}` updates a file, the
@@ -261,6 +265,11 @@ and `regions` list the 2026 codes and names.
   the total population balance.
 - Country of citizenship or birth:
   [residents by citizenship or country of birth](https://demo.istat.it/app/?i=RCS).
+- Educational attainment and activity status: permanent census of population and
+  housing, municipal tables of [IstatData](https://esploradati.istat.it).
+- Taxpayers and income:
+  [income tax returns by municipality](https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes)
+  of the MEF Department of Finance.
 - Administrative codes and changes:
   [list of municipalities and administrative changes since 1991](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/).
 - Territorial classifications: [SITUAS](https://situas.istat.it/web/#/territorio),
@@ -302,9 +311,14 @@ Four limitations remain in the municipal series:
   lose residents that year and keeps its published ISTAT figures. The other
   datasets are not estimated: the new municipalities have missing values, their
   counts remain in the parent municipalities, and `before_split` flags both. In
-  `istat_households()`, counted on 31 December, Misiliscemi has data from 2021.
+  `istat_households()`, `istat_education()` and `istat_employment()`, counted on
+  31 December, Misiliscemi has data from 2021. In `mef_income()` Baranzate, Mappano
+  and Misiliscemi have data from tax years 2006, 2016 and 2021.
 
-The scripts that rebuild the data from ISTAT files and the full table of code
+Income data have limitations of their own, such as values hidden for confidentiality
+and changes in tax rules: see `?mef_income`.
+
+The scripts that rebuild the data from the source files and the full table of code
 conversions are in [`data-raw/`](data-raw/README.md).
 
 ## License and attribution
@@ -320,10 +334,18 @@ The original data were modified: they were harmonized to the municipalities of
 released under the same license. [`inst/COPYRIGHTS`](inst/COPYRIGHTS) lists all
 sources and changes.
 
-Works that use the data must credit ISTAT, link to the license and state that the
+Income data are based on the open data of the
+[Ministry of Economy and Finance, Department of Finance](https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes),
+released under
+[Creative Commons Attribution 3.0 Italy](https://creativecommons.org/licenses/by/3.0/it/)
+(CC BY 3.0 IT) and modified in the same way.
+
+Works that use the data must credit the source, link to the license and state that the
 data were modified. For example:
 
 > Source: ISTAT data (CC BY 4.0), harmonized with the R package itapop.
+>
+> Source: MEF - Dipartimento delle Finanze data (CC BY 3.0 IT), harmonized with the R package itapop.
 
-`{itapop}` is an independent project. ISTAT has not reviewed or endorsed the package
+`{itapop}` is an independent project. ISTAT and the MEF have not reviewed or endorsed the package
 or the changes made to the data.

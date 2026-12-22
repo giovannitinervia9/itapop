@@ -2,7 +2,7 @@
 % Please edit documentation in R/get_itapop.R
 \name{get_itapop}
 \alias{get_itapop}
-\title{Retrieve ISTAT demographic data for Italian municipalities}
+\title{Retrieve data for Italian municipalities}
 \usage{
 get_itapop(
   dataset,
@@ -17,7 +17,7 @@ get_itapop(
 )
 }
 \arguments{
-\item{dataset}{Dataset specification created by an \verb{istat_*()} constructor,
+\item{dataset}{Dataset specification created by an \verb{istat_*()} constructor or \code{\link[=mef_income]{mef_income()}},
 such as \code{istat_population(by = "sex")}.}
 
 \item{years}{Numeric vector of years, such as \code{2019:2024}. Duplicate entries
@@ -55,10 +55,10 @@ columns. Grouped sums evaluate to \code{NA} only when every constituent value is
 years can be loaded, \code{get_itapop()} returns \code{NULL}.
 }
 \description{
-Loads a requested ISTAT dataset for the given years, downloads missing or
+Loads a requested dataset for the given years, downloads missing or
 outdated files when permitted, and aggregates counts to municipal,
 provincial, regional or national level. The dataset and its breakdowns are
-configured through an \verb{istat_*()} constructor:
+configured through a constructor, \verb{istat_*()} or \code{mef_income()}:
 }
 \details{
 \itemize{
@@ -66,7 +66,10 @@ configured through an \verb{istat_*()} constructor:
 \item \code{\link[=istat_balance]{istat_balance()}}: births, deaths, moves and other balance items, 2002-2025;
 \item \code{\link[=istat_origin]{istat_origin()}}: residents by country of citizenship or birth, 2002-2026;
 \item \code{\link[=istat_marital_status]{istat_marital_status()}}: residents by marital status, sex and age, 2019-2026;
-\item \code{\link[=istat_households]{istat_households()}}: households and institutional households, 2019-2025.
+\item \code{\link[=istat_households]{istat_households()}}: households and institutional households, 2019-2025;
+\item \code{\link[=istat_education]{istat_education()}}: residents by educational attainment, sex and age group, 2018-2025;
+\item \code{\link[=istat_employment]{istat_employment()}}: residents by activity status, sex and age group, 2018-2025 except 2020;
+\item \code{\link[=mef_income]{mef_income()}}: taxpayers and income by income class or source, 2002-2024.
 }
 
 All years are aligned to the municipal boundaries in force on 1 January 2026
@@ -108,6 +111,10 @@ get_itapop(istat_balance(by = "citizenship"), years = 2019:2025, geo_level = "re
 # Residents born in Romania or Morocco, by municipality of Sicilia
 get_itapop(istat_origin(type = "birth", countries = c("Romania", "Marocco")),
            years = 2026, region = "Sicilia")
+
+# Residents by educational attainment and taxpayers by income class, by region
+get_itapop(istat_education(), years = 2025, geo_level = "region")
+get_itapop(mef_income(by = "income_class"), years = 2024, geo_level = "region")
 }
 }
 \seealso{

@@ -1,4 +1,4 @@
-# 09_validate.R -----------------------------------------------------------------
+# 11_validate.R -----------------------------------------------------------------
 # Checks the yearly release files before upload and stops with an error if any
 # check fails. Also writes data-raw/output/large_changes.csv, listing
 # municipality-years whose total population changed by more than 15%, for manual
@@ -252,6 +252,61 @@ for (type in c("citizenship", "birth")) {
     ok(f[, all(year %in% c(2019, 2021, 2022))], "foreign residents equal the population files outside the known years")
   }
 }
+
+# Education, employment and income -------------------------------------------------
+# 31 December of year y is the same moment as 1 January of year y + 1.
+check_census <- function(name, categories, breaks, labels, years) {
+  x <- qs_read(file.path(out_dir, paste0(name, ".qs2")))
+  ok(identical(names(x), c("year", "region_code", "province_code", "municipality_code", "sex", "age_group", categories, "before_split")) &&
+       nrow(x) == n_mun * 2 * 4 * length(years) && !anyDuplicated(x, by = c("year", "municipality_code", "sex", "age_group")),
+     paste(name, "has the expected columns and one row per year, municipality, sex and age group"))
+  p <- d[year %in% (years + 1L) & age >= breaks[1]]
+  p <- p[, .(pop = sum(population_jan_1)), by = .(year = year - 1L, municipality_code, sex, age_group = labels[findInterval(age, breaks)])]
+  x[, `:=`(age_group = as.character(age_group), total = rowSums(.SD)), .SDcols = categories]
+  x <- p[x, on = .(year, municipality_code, sex, age_group)]
+  ok(!anyNA(x$pop), paste(name, "matches the population files by age group"))
+  bad <- x[before_split == FALSE & (is.na(total) | abs(total - pop) > 0.01)]
+  message(sprintf("%s: %d groups in %d municipalities differ from the population, by at most %s", name, nrow(bad),
+                  uniqueN(bad$municipality_code), if (nrow(bad)) max(abs(bad$total - bad$pop)) else 0))
+  # Three estimates of Longobardi in 2025 add up to a number of residents with decimals.
+  ok(bad[, all(municipality_code == 78067L & year == 2025 & abs(total - pop) < 1)], paste(name, "categories add up to the population of the next 1 January"))
+  ok(x[before_split == TRUE, .(d = sum(pop) - sum(total, na.rm = TRUE)), by = .(year, sex, age_group)][, all(abs(d) < 0.01)],
+     paste("before the split, Trapani holds the", name, "of Misiliscemi"))
+}
+check_census("education", c("none", "primary", "lower_secondary", "upper_secondary", "bachelor", "master_or_phd"),
+             c(9, 25, 50, 65), c("9-24", "25-49", "50-64", "65+"), education_years)
+check_census("employment", c("employed", "unemployed", "retired", "student", "homemaker", "other"),
+             c(15, 25, 50, 65), c("15-24", "25-49", "50-64", "65+"), employment_years)
+
+inc <- lapply(c(total = "total", class = "class", source = "source"), function(k) qs_read(file.path(out_dir, sprintf("income_%s.qs2", k))))
+rows <- n_mun * length(income_years)
+ok(nrow(inc$total) == rows && nrow(inc$class) == rows * 8 && nrow(inc$source) == rows * 7 &&
+     !anyDuplicated(inc$total, by = c("year", "municipality_code")) &&
+     !anyDuplicated(inc$class, by = c("year", "municipality_code", "income_class")) &&
+     !anyDuplicated(inc$source, by = c("year", "municipality_code", "income_source")),
+   "income has one row per year, municipality and class or source")
+new_codes <- c(15250L, 1316L, 81025L)
+ok(inc$total[is.na(taxpayers) | is.na(taxable_income) | is.na(net_tax), all(before_split & municipality_code %in% new_codes)] &&
+     inc$total[year >= 2023, !anyNA(total_income)] && inc$total[year < 2023, all(is.na(total_income))],
+   "income totals are missing only before a split, and total income before 2023")
+# Totals of all the rows of the source files, minus those without a municipality.
+ok(inc$total[, .(n = sum(taxpayers, na.rm = TRUE)), by = year][, n[year == 2002] == 39938515 &&
+     n[year == 2008] == 41802902 - 207555 && n[year == 2024] == 42837963 - 5305], "taxpayers match the source files (2002, 2008, 2024)")
+for (k in c("class", "source")) {
+  ok(inc[[k]][, all(is.na(taxpayers) == is.na(income)) && all(incomplete[is.na(taxpayers) & !before_split])],
+     paste("hidden values by", k, "are marked as incomplete"))
+}
+s <- inc$class[, .(n = sum(taxpayers, na.rm = TRUE), a = sum(income, na.rm = TRUE), incomplete = any(incomplete)), by = .(year, municipality_code)]
+s <- inc$total[s, on = .(year, municipality_code)]
+# Taxpayers without any income are in no class.
+message(sprintf("Taxpayers in an income class, over all taxpayers: from %.3f to %.3f by year",
+                min(s[, sum(n) / sum(taxpayers, na.rm = TRUE), by = year]$V1), max(s[, sum(n) / sum(taxpayers, na.rm = TRUE), by = year]$V1)))
+ok(s[!is.na(taxpayers), all(n <= taxpayers)] && all(s[, sum(n) / sum(taxpayers, na.rm = TRUE), by = year]$V1 > 0.96),
+   "income classes cover no more than all taxpayers, and at least 96% of them")
+ok(s[incomplete == FALSE & year >= 2023, all(abs(a / total_income - 1) < 0.001)], "income classes add up to total income when no value is hidden")
+s <- d[, .(pop = sum(population_jan_1)), by = .(year, municipality_code)][s, on = .(year, municipality_code)]
+message(sprintf("Taxpayers per resident: from %.2f to %.2f", min(s$taxpayers / s$pop, na.rm = TRUE), max(s$taxpayers / s$pop, na.rm = TRUE)))
+ok(s[!is.na(taxpayers) & pop >= 500, all(taxpayers / pop > 0.25 & taxpayers / pop < 1.9)], "taxpayers are plausible compared with residents")
 
 # Flag large year-on-year changes for manual review -----------------------------
 tot <- d[, .(p = sum(population_jan_1)), by = .(municipality_code, year)][order(municipality_code, year)]

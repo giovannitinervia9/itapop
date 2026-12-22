@@ -13,10 +13,16 @@ check_years <- function(years, available) {
   }
   bad <- setdiff(years, available)
   if (length(bad)) {
-    stop(sprintf("No data available for year(s) %s. Available years are %d-%d.",
-                 paste(bad, collapse = ", "), min(available), max(available)), call. = FALSE)
+    stop(sprintf("No data available for year(s) %s. Available years are %s.",
+                 paste(bad, collapse = ", "), format_years(available)), call. = FALSE)
   }
   as.integer(sort(unique(years)))
+}
+
+# Text with the ranges of consecutive years in `years`: "2018-2019, 2021-2025".
+format_years <- function(years) {
+  runs <- split(years, cumsum(c(1L, diff(years) != 1L)))
+  paste(vapply(runs, function(r) paste(unique(range(r)), collapse = "-"), ""), collapse = ", ")
 }
 
 check_download <- function(download) {

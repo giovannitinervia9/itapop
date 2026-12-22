@@ -9,7 +9,8 @@ The data tables included in the package (municipalities, provinces, regions,
 municipality_crosswalk, countries), the data files published in the GitHub
 releases of the package and downloaded by it, and the tables in the data-raw
 folder of the source repository are based on data published by ISTAT, the Italian
-National Institute of Statistics (Istituto Nazionale di Statistica).
+National Institute of Statistics (Istituto Nazionale di Statistica), except the
+income data described in the next section.
 
 Source:   ISTAT, https://www.istat.it
 License:  Creative Commons Attribution 4.0 International (CC BY 4.0)
@@ -20,6 +21,8 @@ ISTAT sources:
 - Demography in figures, https://demo.istat.it: resident population (POS, STR),
   intercensal reconstruction (RIC, RBD), demographic balance (P02, P03), residents
   by citizenship or country of birth (RCS).
+- IstatData, https://esploradati.istat.it: permanent census of population and housing,
+  residents by educational attainment and by activity status.
 - SITUAS, https://situas.istat.it: codes and territorial classifications.
 - Codes of municipalities, provinces and regions and administrative changes,
   https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/
@@ -37,13 +40,40 @@ Changes made to the original data:
 - the population of Baranzate, Mappano and Misiliscemi, and of the municipalities
   they were split off from, was estimated for the years before the split;
 - civil unions were added to the other marital statuses in all municipalities;
+- overlapping categories of educational attainment and activity status were left out;
 - files were converted to another format, with columns and categories renamed.
 
 The modified data are released under the same license, CC BY 4.0. Works that use
 them must credit ISTAT as the source, link to the license and state that the data
 were modified.
 
-itapop is an independent project. ISTAT and the Department for Cohesion Policies
+Income data
+-----------
+The files income_total.qs2, income_class.qs2 and income_source.qs2 are based on the
+income tax returns by municipality published by the Italian Ministry of Economy and
+Finance.
+
+Source:   MEF - Dipartimento delle Finanze,
+          https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+License:  Creative Commons Attribution 3.0 Italy (CC BY 3.0 IT)
+          https://creativecommons.org/licenses/by/3.0/it/
+
+Changes made to the original data:
+- taxpayers and amounts were assigned to the municipalities existing on 1 January
+  2026 and summed;
+- taxpayers without a valid municipality were left out;
+- taxpayers of Baranzate, Mappano and Misiliscemi before 2006, 2016 and 2021 were
+  counted in the municipalities they were split off from;
+- the two sections of income from self-employment until 2005 were summed;
+- only some of the variables were kept, with columns and categories renamed.
+
+The modified income data are released under CC BY 3.0 IT. Works that use them must
+credit MEF - Dipartimento delle Finanze as the source, link to the license and state
+that the data were modified.
+
+Disclaimer
+----------
+itapop is an independent project. ISTAT, the MEF and the Department for Cohesion Policies
 have not reviewed or endorsed the package or the changes made to the data, and are
 not responsible for them. The data are provided without warranties of any kind.
 

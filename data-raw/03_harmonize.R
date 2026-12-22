@@ -6,7 +6,7 @@
 #
 # Counts for 2002-2018 come from the intercensal reconstruction, and counts
 # from 2019 onward come from POSAS/STRASA. The reconstruction also publishes
-# 2019. That series is not used here, but 09_validate.R checks that it matches
+# 2019. That series is not used here, but 11_validate.R checks that it matches
 # POSAS 2019 after harmonization.
 
 source("data-raw/config.R")

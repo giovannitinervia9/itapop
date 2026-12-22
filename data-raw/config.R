@@ -21,6 +21,9 @@ balance_years <- c(ric_years, balance_census_years)
 marital_years <- census_years                # Marital status, in the POSAS files.
 household_years <- balance_census_years      # Households, in the P2 files, on 31 December.
 origin_years <- all_years                    # Country of citizenship or birth.
+education_years <- 2018:2025                 # Permanent census, on 31 December.
+employment_years <- c(2018:2019, 2021:2025)  # Permanent census; 2020 has only the total.
+income_years <- 2002:2024                    # Tax years of the income tax returns.
 
 # Target territorial configuration to which all years are harmonized.
 # It matches the municipalities present in the last POSAS file.

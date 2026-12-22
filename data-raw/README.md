@@ -1,15 +1,17 @@
 # Building the itapop data
 
 This directory holds the pipeline that rebuilds the GitHub release files and the
-lookup tables in `data/` directly from ISTAT sources. From the package root, the
+lookup tables in `data/` directly from ISTAT and MEF sources. From the package root, the
 full build runs with:
 
 ```r
 source("data-raw/run_all.R")
 ```
 
-The pipeline requires R >= 4.1 together with `data.table`, `qs2` and `jsonlite`.
-A complete run downloads roughly 318 MB and takes about 15 minutes. Files under
+The pipeline requires R >= 4.1 together with `data.table`, `qs2`, `jsonlite` and
+`pkgload`. A complete run downloads roughly 1.3 GB. The census tables, about 1 GB, take
+most of an hour because the ISTAT web service is slow and accepts few requests per
+minute; the other steps take about 15 minutes. Files under
 `raw/`, `intermediate/` and `output/*.qs2` are unversioned, and `data-raw/` as a
 whole is excluded from the built package via `.Rbuildignore`.
 
@@ -17,7 +19,9 @@ The ISTAT sources and the data built from them are licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/);
 [`inst/COPYRIGHTS`](../inst/COPYRIGHTS) lists sources and changes, and must be
 updated whenever a source or a processing step changes. The description of every
-data release must include the same attribution.
+data release must include the same attribution. The income data come from the Ministry
+of Economy and Finance (MEF) under
+[CC BY 3.0 IT](https://creativecommons.org/licenses/by/3.0/it/).
 
 ## Pipeline overview
 
@@ -32,11 +36,13 @@ data release must include the same attribution.
 | Marital status | `06_marital_status.R` | `output/marital_status_YYYY.qs2` |
 | Households | `07_households.R` | `output/households.qs2` |
 | Countries | `08_origin.R` | `output/origin_citizenship_YYYY.qs2`, `output/origin_birth_YYYY.qs2`, `data/countries.rda` |
-| Validate | `09_validate.R` | halts on any failed check; writes `output/large_changes.csv` for review |
-| Release manifest | `10_release_files.R` | `R/sysdata.rda`: file names, sizes and MD5 checksums for the release |
+| Education, employment | `09_census.R` | `output/education.qs2`, `output/employment.qs2` |
+| Income | `10_income.R` | `output/income_total.qs2`, `output/income_class.qs2`, `output/income_source.qs2` |
+| Validate | `11_validate.R` | halts on any failed check; writes `output/large_changes.csv` for review |
+| Release manifest | `12_release_files.R` | `R/sysdata.rda`: file names, sizes and MD5 checksums for the release |
 
-Scripts 04 to 08 depend on the municipal tables and population files produced by
-`03_harmonize.R`. `09_validate.R` checks the outputs of all preceding stages.
+Scripts 04 to 10 depend on the municipal tables and population files produced by
+`03_harmonize.R`. `11_validate.R` checks the outputs of all preceding stages.
 
 ## Source files
 
@@ -60,6 +66,13 @@ Scripts 04 to 08 depend on the municipal tables and population files produced by
   from POSAS; households (2019-2025) are extracted from P02.
 - **2002-2026 countries of citizenship and birth**: residents by municipality,
   sex and country ([RCS](https://demo.istat.it/app/?i=RCS)).
+- **Educational attainment and activity status**: municipal tables of the permanent
+  census, read from the SDMX web service of
+  [IstatData](https://esploradati.istat.it) (tables `DF_DCSS_ISTR_LAV_PEN_2_TV_1` and
+  `DF_DCSS_ISTR_LAV_PEN_2_TV_3`), one file per category and pair of years.
+- **Income tax returns**: one file per tax year, 2002-2024, from the
+  [open data of the MEF Department of Finance](https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes).
+  The files for 2000 and 2001 are not used, because the package starts in 2002.
 - **Codes and administrative changes**: current list of municipalities and
   register of administrative changes since 1991
   ([ISTAT codes](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/)).
@@ -152,8 +165,25 @@ estimated: the new municipality is `NA`, the parent retains the counts, and
   counted in Bonvicino, and the 387 residents of Ca' d'Andrea (now part of Torre
   de' Picenardi) in Casale Cremasco-Vidolasco. In 2021 and 2022, 17
   municipalities differ by one to three persons in the sex breakdown. In 2026,
-  Lirio, Castegnero and Nanto are absent (5,967 residents). `09_validate.R`
+  Lirio, Castegnero and Nanto are absent (5,967 residents). `11_validate.R`
   whitelists only these documented discrepancies.
+
+### Education, employment and income
+
+- **Education and employment**: only categories that do not overlap are kept, and the
+  script stops unless they add up to the published totals. Combinations missing from
+  the source have no residents and become zero. `11_validate.R` checks that the totals
+  equal the population files of the following 1 January. Employment has no 2020 data,
+  because the source publishes only the total for that year.
+- **Income codes**: codes are converted with `harmonize_codes()`. In 2007 and 2017 the
+  municipalities of some Sardinian provinces have the codes of the year before, and
+  Lonato has code 17566 until 2007; `10_income.R` handles both cases.
+- **Income of new municipalities**: the first tax returns of a new municipality cover
+  few of its residents, for example 8 taxpayers in Mappano in 2013. Until the first
+  complete year (Baranzate 2006, Mappano 2016, Misiliscemi 2021) they are added to the
+  municipality of origin. For Mappano this is Caselle Torinese.
+- **Hidden values**: classes and sources with few taxpayers are blank in the source and
+  `NA` in the files. `incomplete` marks the rows that contain or leave out a blank.
 
 ### Municipal classifications
 
@@ -187,7 +217,7 @@ classes published by ISTAT in SITUAS are kept as is.
 field, with its constituent municipalities and checks whether every value
 matches the largest constituent by resident population. That holds in every case
 except town hall altitude for Bardello con Malgesso e Bregano and Uggiate con
-Ronago, which reflects the new town hall. `09_validate.R` enforces this check
+Ronago, which reflects the new town hall. `11_validate.R` enforces this check
 for every field other than altitude.
 
 The legal mountain municipality classification (totally, partially or not
@@ -216,7 +246,7 @@ from partially mountainous municipalities and is not used.
   receives weight zero because its population did not fall in 2017 (its drop of
   1,233 residents occurred in 2018 and is not used). Before the first year with
   data, every row of both new and parent municipalities is flagged
-  `estimated = TRUE`, even in cells unchanged by estimation. `09_validate.R`
+  `estimated = TRUE`, even in cells unchanged by estimation. `11_validate.R`
   verifies that none of the nine municipalities changes by more than 10% between
   the last estimated year and the first observed year (actual changes are under
   3% for all nine).
@@ -232,7 +262,7 @@ For a new data release, the files recorded in `R/sysdata.rda` are uploaded from
 `output/` as assets of a new GitHub release (for example `v0.2.0-data`), and
 `itapop_release_url` in `R/cache.R` is updated accordingly. Because `{itapop}`
 verifies every downloaded file against its MD5 checksum in `R/sysdata.rda`, the
-uploaded assets must match the exact files catalogued by `10_release_files.R`:
+uploaded assets must match the exact files catalogued by `12_release_files.R`:
 after any rebuild, that script is run again and every modified file is uploaded.
 The data release must be published before the package version that references
 it.

@@ -14,12 +14,14 @@ resolve_geo_filter <- function(region = NULL, province = NULL, municipality = NU
     keep <- keep & mun$region_code %in% codes
   }
   if (!is.null(province)) {
+    check_new_sardinian_provinces(province)
     prov <- itapop_dataset("province_code")
     codes <- match_geo_values(province, "province", prov$province_code,
                               list(prov$province_name, prov$province_abbreviation))
     keep <- keep & mun$province_code %in% codes
   }
   if (!is.null(municipality)) {
+    municipality <- convert_new_sardinian_codes(municipality)
     codes <- match_geo_values(municipality, "municipality", mun$municipality_code,
                               list(mun$municipality_name, mun$municipality_name_full),
                               province_code = mun$province_code)
@@ -30,6 +32,39 @@ resolve_geo_filter <- function(region = NULL, province = NULL, municipality = NU
     stop("No municipality matches all of `region`, `province` and `municipality` together.", call. = FALSE)
   }
   mun$municipality_code[keep]
+}
+
+# Province codes that ISTAT SITUAS assigns to Sardinia from 1 January 2026. The
+# population files, and therefore `{itapop}`, still use the previous provinces.
+new_sardinian_provinces <- 112:119
+
+# Except for Oristano, the new provinces have different boundaries from the
+# previous ones, so their codes are not converted but refused with an explanation.
+check_new_sardinian_provinces <- function(x) {
+  if (!is.numeric(x)) return(invisible())
+  new <- unique(x[x %in% new_sardinian_provinces])
+  if (length(new)) {
+    prov <- itapop_dataset("province_code")
+    prov <- prov[prov$region_code == 20L, ]
+    stop(sprintf(paste0("Province code(s) %s in `province` belong to the new Sardinian provinces, which are not ",
+                        "available: the 2026 ISTAT population files still use the previous ones (%s). ",
+                        "Use those, or select municipalities with `municipality`."),
+                 paste(new, collapse = ", "),
+                 paste(prov$province_code, prov$province_name, collapse = ", ")), call. = FALSE)
+  }
+  invisible()
+}
+
+# Converts the new Sardinian municipality codes to those of the population
+# files. Every other value is returned unchanged.
+convert_new_sardinian_codes <- function(x) {
+  if (!is.numeric(x)) return(x)
+  is_new <- (x %/% 1000) %in% new_sardinian_provinces
+  if (!any(is_new)) return(x)
+  cw <- itapop_dataset("municipality_crosswalk")
+  target <- cw$municipality_code[match(x[is_new], cw$code)]
+  x[is_new] <- ifelse(is.na(target), x[is_new], target)
+  x
 }
 
 # Matches the values of one filter argument against the codes and names of a

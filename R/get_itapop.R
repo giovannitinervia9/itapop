@@ -25,6 +25,14 @@
 #' error listing the candidate codes; these municipalities must be specified by
 #' code.
 #'
+#' Sardinian municipalities can also be selected by the codes that ISTAT SITUAS
+#' uses from 1 January 2026, such as 112050 for Sassari. The output keeps the
+#' codes of the 2026 population files (90064 for Sassari); [harmonize_codes()]
+#' converts the new codes in other data before merging. The codes of the new
+#' Sardinian provinces (112 to 119) raise an error in `province`, because
+#' most of them have different boundaries from the provinces in the population
+#' files.
+#'
 #' @param years Vector of reference years between 2002 and 2026, such as
 #'   `2019:2024`. Duplicate values are ignored.
 #' @param geo_level Geographic aggregation level: `"municipality"` (default),

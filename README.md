@@ -70,6 +70,11 @@ two-letter abbreviation. Multiple values in one argument are combined, and
 multiple arguments must all match. The filters use 2026 boundaries and provinces
 in every year and work at every `geo_level`.
 
+`municipality` also accepts the new Sardinian codes used by ISTAT SITUAS from
+1 January 2026, such as 112050 for Sassari, but the output keeps the codes of the
+population files (90064). `province` accepts only the provinces of the population
+files, not the new Sardinian ones (112 to 119).
+
 ```r
 # Province of Napoli ("NA") in 2026, by broad age group
 napoli <- get_itapop(2026, province = "NA", geo_level = "province",

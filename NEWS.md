@@ -16,6 +16,8 @@
 * `get_itapop()` keeps only selected municipalities with `region`,
   `province` and `municipality`, which accept codes, names and province
   abbreviations, and are applied to each year before aggregation.
+  `municipality` also accepts the new Sardinian codes used by ISTAT from
+  1 January 2026.
 * `municipality_code` includes ISTAT classifications of the 2026
   municipalities from SITUAS: `altitude_zone`, `altitude`, `area_km2`,
   `coastal`, `island`, `degurba` (degree of urbanisation 2021) and

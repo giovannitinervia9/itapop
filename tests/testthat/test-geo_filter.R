@@ -44,6 +44,23 @@ test_that("unknown and ambiguous values give clear errors", {
   expect_identical(resolve_geo_filter(province = "TO", municipality = 1235), 1235L)
 })
 
+test_that("new Sardinian codes select municipalities but not provinces", {
+  expect_identical(resolve_geo_filter(municipality = 112050), 90064L)              # Sassari
+  expect_identical(resolve_geo_filter(municipality = c(112050, 90064)), 90064L)
+  expect_setequal(resolve_geo_filter(municipality = c(118006, 15146)), c(92009L, 15146L))
+  expect_identical(resolve_geo_filter(region = "Sardegna", municipality = 112050), 90064L)
+  cw <- itapop_dataset("municipality_crosswalk")
+  mun <- itapop_dataset("municipality_code")
+  expect_setequal(resolve_geo_filter(municipality = cw$code[cw$code %/% 1000L %in% 112:119]),
+                  mun$municipality_code[mun$region_code == 20L])
+  expect_error(resolve_geo_filter(municipality = c(112050, 112999)), "Unknown municipality code\\(s\\) in `municipality`: 112999")
+  # Retired codes are still refused.
+  expect_error(resolve_geo_filter(municipality = 2114), "Unknown municipality code")
+  expect_error(resolve_geo_filter(province = c(215, 112, 119)), "code\\(s\\) 112, 119 .*new Sardinian provinces")
+  expect_error(resolve_geo_filter(province = 112), "90 Sassari")
+  expect_error(resolve_geo_filter(municipality = c(112050, NA)), "without missing values")
+})
+
 test_that("filters select the right rows of the data", {
   local_fake_cache(2024, napoli = TRUE)
   raw <- fake_year(2024, napoli = TRUE)

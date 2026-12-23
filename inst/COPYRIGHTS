@@ -22,7 +22,8 @@ ISTAT sources:
   intercensal reconstruction (RIC, RBD), demographic balance (P02, P03), residents
   by citizenship or country of birth (RCS).
 - IstatData, https://esploradati.istat.it: permanent census of population and housing,
-  residents by educational attainment and by activity status.
+  residents by educational attainment and by activity status; composite index of
+  municipal fragility.
 - SITUAS, https://situas.istat.it: codes and territorial classifications.
 - Codes of municipalities, provinces and regions and administrative changes,
   https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/
@@ -41,6 +42,8 @@ Changes made to the original data:
   they were split off from, was estimated for the years before the split;
 - civil unions were added to the other marital statuses in all municipalities;
 - overlapping categories of educational attainment and activity status were left out;
+- residents were counted by class of the municipal fragility index, and in 2022 shared
+  out among the municipalities that formed two later mergers;
 - files were converted to another format, with columns and categories renamed.
 
 The modified data are released under the same license, CC BY 4.0. Works that use

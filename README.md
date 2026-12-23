@@ -41,7 +41,7 @@ get_itapop(istat_population(by = c("sex", "age")), years = 2002:2026, geo_level 
 get_itapop(istat_balance(by = "citizenship"), years = 2025, region = "Sicilia")
 ```
 
-Eight datasets are available:
+Nine datasets are available:
 
 | Constructor | Content | Years | Available `by` breakdowns |
 |---|---|---|---|
@@ -52,6 +52,7 @@ Eight datasets are available:
 | `istat_households()` | Households and institutional households on 31 December | 2019-2025 | none |
 | `istat_education()` | Residents aged 9 and over by educational attainment on 31 December | 2018-2025 | `education`, `sex`, `age` |
 | `istat_employment()` | Residents aged 15 and over by activity status on 31 December | 2018-2019, 2021-2025 | `activity_status`, `sex`, `age` |
+| `istat_fragility()` | Residents by class of the municipal fragility index on 31 December | 2021-2023, or 2018-2019 and 2021-2022 in the earlier series | `fragility_class` |
 | `mef_income()` | Taxpayers and income from tax returns | 2002-2024 | `income_class` or `income_source` |
 
 Any breakdown omitted from `by` is summed out. By default, `istat_population()`,
@@ -270,6 +271,7 @@ and `regions` list the 2026 codes and names.
 - Taxpayers and income:
   [income tax returns by municipality](https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes)
   of the MEF Department of Finance.
+- Municipal fragility: composite index of municipal fragility (IFC), from IstatData.
 - Administrative codes and changes:
   [list of municipalities and administrative changes since 1991](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/).
 - Territorial classifications: [SITUAS](https://situas.istat.it/web/#/territorio),
@@ -311,9 +313,10 @@ Four limitations remain in the municipal series:
   lose residents that year and keeps its published ISTAT figures. The other
   datasets are not estimated: the new municipalities have missing values, their
   counts remain in the parent municipalities, and `before_split` flags both. In
-  `istat_households()`, `istat_education()` and `istat_employment()`, counted on
-  31 December, Misiliscemi has data from 2021. In `mef_income()` Baranzate, Mappano
-  and Misiliscemi have data from tax years 2006, 2016 and 2021.
+  `istat_households()`, `istat_education()`, `istat_employment()` and
+  `istat_fragility()`, counted on 31 December, Misiliscemi has data from 2021.
+  In `mef_income()`, Baranzate, Mappano and Misiliscemi have data from
+  tax years 2006, 2016 and 2021.
 
 Income data have limitations of their own, such as values hidden for confidentiality
 and changes in tax rules: see `?mef_income`.

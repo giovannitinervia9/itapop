@@ -1,4 +1,4 @@
-# 11_validate.R -----------------------------------------------------------------
+# 12_validate.R -----------------------------------------------------------------
 # Checks the yearly release files before upload and stops with an error if any
 # check fails. Also writes data-raw/output/large_changes.csv, listing
 # municipality-years whose total population changed by more than 15%, for manual
@@ -307,6 +307,25 @@ ok(s[incomplete == FALSE & year >= 2023, all(abs(a / total_income - 1) < 0.001)]
 s <- d[, .(pop = sum(population_jan_1)), by = .(year, municipality_code)][s, on = .(year, municipality_code)]
 message(sprintf("Taxpayers per resident: from %.2f to %.2f", min(s$taxpayers / s$pop, na.rm = TRUE), max(s$taxpayers / s$pop, na.rm = TRUE)))
 ok(s[!is.na(taxpayers) & pop >= 500, all(taxpayers / pop > 0.25 & taxpayers / pop < 1.9)], "taxpayers are plausible compared with residents")
+
+# Fragility -----------------------------------------------------------------------
+fr <- lapply(c("2021" = "2021", "2018" = "2018"), function(b) qs_read(file.path(out_dir, sprintf("fragility_%s.qs2", b))))
+for (b in names(fr)) {
+  x <- fr[[b]]
+  ok(setequal(x$year, fragility_years[[b]]) && all(x[, uniqueN(municipality_code), by = year]$V1 == n_mun) &&
+       !anyDuplicated(x, by = c("year", "municipality_code", "fragility_class")) && all(x$fragility_class %in% c(1:10, NA)),
+     paste("fragility, base", b, "covers every municipality and has classes from 1 to 10"))
+  p <- d[, .(pop = sum(population_jan_1)), by = .(year = year - 1L, municipality_code)]
+  s <- p[x[, .(total = sum(population_dec_31), before_split = before_split[1]), by = .(year, municipality_code)], on = .(year, municipality_code)]
+  ok(s[before_split == FALSE, all(total == pop)] && s[, sum(total, na.rm = TRUE) == sum(pop), by = year][, all(V1)],
+     paste("fragility, base", b, "has the residents of the next 1 January"))
+  ok(x[is.na(fragility_class), all(municipality_code == 81025L)], paste("fragility, base", b, "misses only Misiliscemi"))
+}
+# Shares of residents published by ISTAT for 2023 (Stat Focus, 10 December 2026).
+sh <- fr[["2021"]][year == 2023, .(high = 100 * sum(population_dec_31[fragility_class >= 9], na.rm = TRUE) / sum(population_dec_31),
+                                   low = 100 * sum(population_dec_31[fragility_class <= 2], na.rm = TRUE) / sum(population_dec_31))]
+message(sprintf("Residents in classes 9-10 and 1-2 in 2023: %.2f%%, %.2f%%", sh$high, sh$low))
+ok(round(sh$high, 1) == 9.2 && round(sh$low, 1) == 41.7, "residents by fragility class match the ISTAT publication")
 
 # Flag large year-on-year changes for manual review -----------------------------
 tot <- d[, .(p = sum(population_jan_1)), by = .(municipality_code, year)][order(municipality_code, year)]

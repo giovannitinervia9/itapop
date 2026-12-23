@@ -23,6 +23,8 @@ household_years <- balance_census_years      # Households, in the P2 files, on 3
 origin_years <- all_years                    # Country of citizenship or birth.
 education_years <- 2018:2025                 # Permanent census, on 31 December.
 employment_years <- c(2018:2019, 2021:2025)  # Permanent census; 2020 has only the total.
+# Municipal fragility index, with the two reference years of its series.
+fragility_years <- list("2021" = 2021:2023, "2018" = c(2018:2019, 2021:2022))
 income_years <- 2002:2024                    # Tax years of the income tax returns.
 
 # Target territorial configuration to which all years are harmonized.

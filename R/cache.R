@@ -1,6 +1,6 @@
 # Release files and cache ---------------------------------------------------------
 # The data files are assets of a GitHub release. `release_files`, stored in
-# R/sysdata.rda by data-raw/12_release_files.R, lists their size and MD5 sum: a
+# R/sysdata.rda by data-raw/13_release_files.R, lists their size and MD5 sum: a
 # cached file with a different sum is outdated or damaged and is downloaded again.
 
 itapop_release_url <- "https://github.com/giovannitinervia9/itapop/releases/download/v0.2.0-data"

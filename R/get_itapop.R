@@ -12,6 +12,7 @@
 #' - [istat_households()]: households and institutional households, 2019-2025;
 #' - [istat_education()]: residents by educational attainment, sex and age group, 2018-2025;
 #' - [istat_employment()]: residents by activity status, sex and age group, 2018-2025 except 2020;
+#' - [istat_fragility()]: residents by class of the municipal fragility index, 2018-2023;
 #' - [mef_income()]: taxpayers and income by income class or source, 2002-2024.
 #'
 #' All years are aligned to the municipal boundaries in force on 1 January 2026

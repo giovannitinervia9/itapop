@@ -69,6 +69,7 @@ configured through a constructor, \verb{istat_*()} or \code{mef_income()}:
 \item \code{\link[=istat_households]{istat_households()}}: households and institutional households, 2019-2025;
 \item \code{\link[=istat_education]{istat_education()}}: residents by educational attainment, sex and age group, 2018-2025;
 \item \code{\link[=istat_employment]{istat_employment()}}: residents by activity status, sex and age group, 2018-2025 except 2020;
+\item \code{\link[=istat_fragility]{istat_fragility()}}: residents by class of the municipal fragility index, 2018-2023;
 \item \code{\link[=mef_income]{mef_income()}}: taxpayers and income by income class or source, 2002-2024.
 }
 

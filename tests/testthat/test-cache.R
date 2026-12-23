@@ -53,6 +53,7 @@ test_that("clear_itapop_cache deletes only the data files", {
 test_that("the list of release files covers every dataset", {
   objects <- list(istat_population(), istat_balance(), istat_origin(), istat_origin(type = "birth"),
                   istat_marital_status(), istat_households(), istat_education(), istat_employment(),
+                  istat_fragility(), istat_fragility(base = 2018),
                   mef_income(), mef_income(by = "income_class"), mef_income(by = "income_source"))
   files <- unlist(lapply(objects, function(x) unique(dataset_spec(x)$file(dataset_spec(x)$years))))
   expect_setequal(files, release_files$file)

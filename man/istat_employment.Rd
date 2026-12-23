@@ -63,6 +63,7 @@ istat_employment(by = c("activity_status", "sex"))
 Other datasets: 
 \code{\link{istat_balance}()},
 \code{\link{istat_education}()},
+\code{\link{istat_fragility}()},
 \code{\link{istat_households}()},
 \code{\link{istat_marital_status}()},
 \code{\link{istat_origin}()},

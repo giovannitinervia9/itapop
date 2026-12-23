@@ -129,3 +129,14 @@ fake_income_total <- function() {
                          taxpayers = c(15L, 16L), total_income = c(NA, 4e9), taxable_income = c(2e9, 3e9), net_tax = c(5e8, 6e8),
                          before_split = FALSE)
 }
+
+# Milano is made of municipalities of two classes in 2021. Baranzate has no data in 2021
+# and residents without a class in 2022.
+fake_fragility <- function() {
+  code <- c(15146L, 15146L, 15250L, 63049L, 15146L, 15250L, 63049L)
+  data.table::data.table(year = rep(2021:2022, c(4, 3)), region_code = fake_areas(code)$region_code,
+                         province_code = fake_areas(code)$province_code, municipality_code = code,
+                         fragility_class = c(1L, 9L, NA, 9L, 1L, NA, 1L),
+                         population_dec_31 = c(100L, 20L, NA, 50L, 120L, 7L, 60L),
+                         before_split = c(TRUE, TRUE, TRUE, FALSE, FALSE, FALSE, FALSE))
+}

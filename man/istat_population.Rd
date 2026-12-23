@@ -68,6 +68,7 @@ Other datasets:
 \code{\link{istat_balance}()},
 \code{\link{istat_education}()},
 \code{\link{istat_employment}()},
+\code{\link{istat_fragility}()},
 \code{\link{istat_households}()},
 \code{\link{istat_marital_status}()},
 \code{\link{istat_origin}()},

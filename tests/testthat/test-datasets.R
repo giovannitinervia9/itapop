@@ -146,3 +146,18 @@ test_that("income accepts one breakdown", {
   expect_error(x@by <- c("income_class", "income_source"), "at most one breakdown")
   expect_output(print(istat_employment()), "2018-2019, 2021-2025")
 })
+
+test_that("residents are summed by fragility class", {
+  local_fake_cache(other = list(fragility_2021.qs2 = fake_fragility()))
+  mun <- get_itapop(istat_fragility(), 2021)
+  expect_identical(mun$municipality_code, c(15146L, 15146L, 15250L, 63049L))
+  expect_identical(mun$fragility_class, c(1L, 9L, NA, 9L))
+  expect_identical(mun$population_dec_31, c(100L, 20L, NA, 50L))
+  # Residents without a class are kept, rows without residents are not.
+  nat <- get_itapop(istat_fragility(), 2021:2022, "national")
+  expect_identical(nat$fragility_class, c(1L, 9L, NA, 1L))
+  expect_identical(nat$population_dec_31, c(100L, 70L, 7L, 180L))
+  expect_identical(get_itapop(istat_fragility(by = NULL), 2021:2022, "national")$population_dec_31, c(170L, 187L))
+  expect_error(get_itapop(istat_fragility(base = 2018), 2023), "2023. Available years are 2018-2019, 2021-2022")
+  expect_error(istat_fragility(base = 2020), "must be 2021 or 2018")
+})

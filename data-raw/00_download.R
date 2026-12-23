@@ -26,6 +26,8 @@
 # read through the SDMX web service: residents aged 9 and over by educational
 # attainment, sex and age group (DF_DCSS_ISTR_LAV_PEN_2_TV_1), and residents aged
 # 15 and over by activity status, sex and age group (DF_DCSS_ISTR_LAV_PEN_2_TV_3).
+# Municipal fragility index (IFC) of IstatData, series with Italy 2021 = 100
+# (DF_COMP_FRA_IND_MUNICIPAL_01) and Italy 2018 = 100 (DF_COMP_FRA_IND_MUNICIPAL_B2018_01).
 # Income tax returns by municipality of the Ministry of Economy and Finance (MEF),
 # Department of Finance, one file per tax year:
 #   https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
@@ -99,6 +101,11 @@ for (y in c(2018, 2021, 2023, 2025)) for (k in c("99", "1", "12", "24", "5", "4"
   census_files[sprintf("employment_%s_%d.csv", k, y)] <-
     census_url("TV_3", "Y15-24+Y25-49+Y50-64+Y_GE65", "ALL", k, y)
 }
+
+census_files["fragility_2021.csv"] <-
+  "https://esploradati.istat.it/SDMXWS/rest/data/IT1,DF_COMP_FRA_IND_MUNICIPAL_01,1.0/A..COMP_FRAG_INDEX_DECILE_B2021"
+census_files["fragility_2018.csv"] <-
+  "https://esploradati.istat.it/SDMXWS/rest/data/IT1,DF_COMP_FRA_IND_MUNICIPAL_B2018_01,1.0/A..COMP_FRAG_INDEX_DECILE_B2018"
 
 force <- identical(tolower(Sys.getenv("ITAPOP_REDOWNLOAD")), "true")
 old_timeout <- options(timeout = max(1800, getOption("timeout")))

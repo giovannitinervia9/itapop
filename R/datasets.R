@@ -32,6 +32,8 @@ marital_class <- S7::new_class("istat_marital_status", package = "itapop", paren
 households_class <- S7::new_class("istat_households", package = "itapop", parent = itapop_dataset)
 education_class <- S7::new_class("istat_education", package = "itapop", parent = itapop_dataset)
 employment_class <- S7::new_class("istat_employment", package = "itapop", parent = itapop_dataset)
+fragility_class <- S7::new_class("istat_fragility", package = "itapop", parent = itapop_dataset,
+                                 properties = list(base = S7::class_integer))
 income_class <- S7::new_class("mef_income", package = "itapop", parent = itapop_dataset)
 
 # Descriptions ---------------------------------------------------------------------
@@ -102,6 +104,15 @@ S7::method(dataset_spec, employment_class) <- function(x) {
        file = function(year) rep("employment.qs2", length(year)))
 }
 
+# The series of the two reference years are not comparable, so each has its own file.
+S7::method(dataset_spec, fragility_class) <- function(x) {
+  base <- x@base
+  list(title = sprintf("Residents on 31 December by class of the municipal fragility index (Italy %d = 100)", base),
+       years = if (base == 2021L) 2021:2023 else c(2018:2019, 2021:2022),
+       dims = "fragility_class", values = "population_dec_31", flag = "before_split",
+       file = function(year) rep(sprintf("fragility_%d.qs2", base), length(year)))
+}
+
 # Classes and sources of income are separate tables of the same taxpayers, so each
 # has its own file and they cannot be combined.
 S7::method(dataset_spec, income_class) <- function(x) {
@@ -144,9 +155,20 @@ S7::method(finish_data, itapop_dataset) <- function(x, agg, area_cols, group_col
 # In an area, the row without a country is needed only when it is the only one.
 S7::method(finish_data, origin_class) <- function(x, agg, area_cols, group_cols) {
   if (!"country_code" %in% group_cols) return(agg)
-  agg[, .only_missing := all(is.na(country_code)), by = area_cols]
-  agg <- agg[!is.na(country_code) | .only_missing]
-  agg[, .only_missing := NULL]
+  drop_empty(agg, is.na(agg$country_code), area_cols)
+}
+
+# Residents without a class are kept, but not the rows without residents.
+S7::method(finish_data, fragility_class) <- function(x, agg, area_cols, group_cols) {
+  drop_empty(agg, is.na(agg$population_dec_31), area_cols)
+}
+
+# Drops the rows marked as `empty`, unless an area has no others.
+drop_empty <- function(agg, empty, area_cols) {
+  agg[, .empty := empty]
+  agg[, .only_empty := all(.empty), by = area_cols]
+  agg <- agg[!.empty | .only_empty]
+  agg[, c(".empty", ".only_empty") := NULL]
   agg
 }
 
@@ -215,7 +237,7 @@ S7::method(print, itapop_dataset) <- function(x, ...) {
 as_dataset <- function(x) {
   if (is.function(x)) {
     constructors <- list(istat_population, istat_balance, istat_origin, istat_marital_status, istat_households,
-                         istat_education, istat_employment, mef_income)
+                         istat_education, istat_employment, istat_fragility, mef_income)
     if (any(vapply(constructors, identical, logical(1), x))) x <- x()
   }
   if (!S7::S7_inherits(x, itapop_dataset)) {

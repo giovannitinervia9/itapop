@@ -9,8 +9,9 @@ Authors@R:
 Description: Provides ISTAT (Italian National Institute of Statistics)
     demographic data for Italian municipalities: resident population by sex,
     citizenship and single year of age, residents by country of citizenship or
-    birth, marital status, educational attainment, activity status, annual
-    demographic balance and households. Also provides taxpayers and income from
+    birth, marital status, educational attainment, activity status, class of
+    municipal fragility, annual demographic balance and households. Also
+    provides taxpayers and income from
     the tax returns published by the Italian Ministry of Economy and Finance.
     Every year is harmonized to the municipal boundaries in force on 1 January 2026
     using ISTAT records of administrative changes (mergers, incorporations and

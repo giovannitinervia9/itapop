@@ -38,11 +38,12 @@ of Economy and Finance (MEF) under
 | Countries | `08_origin.R` | `output/origin_citizenship_YYYY.qs2`, `output/origin_birth_YYYY.qs2`, `data/countries.rda` |
 | Education, employment | `09_census.R` | `output/education.qs2`, `output/employment.qs2` |
 | Income | `10_income.R` | `output/income_total.qs2`, `output/income_class.qs2`, `output/income_source.qs2` |
-| Validate | `11_validate.R` | halts on any failed check; writes `output/large_changes.csv` for review |
-| Release manifest | `12_release_files.R` | `R/sysdata.rda`: file names, sizes and MD5 checksums for the release |
+| Fragility | `11_fragility.R` | `output/fragility_2021.qs2`, `output/fragility_2018.qs2` |
+| Validate | `12_validate.R` | halts on any failed check; writes `output/large_changes.csv` for review |
+| Release manifest | `13_release_files.R` | `R/sysdata.rda`: file names, sizes and MD5 checksums for the release |
 
-Scripts 04 to 10 depend on the municipal tables and population files produced by
-`03_harmonize.R`. `11_validate.R` checks the outputs of all preceding stages.
+Scripts 04 to 11 depend on the municipal tables and population files produced by
+`03_harmonize.R`. `12_validate.R` checks the outputs of all preceding stages.
 
 ## Source files
 
@@ -70,6 +71,8 @@ Scripts 04 to 10 depend on the municipal tables and population files produced by
   census, read from the SDMX web service of
   [IstatData](https://esploradati.istat.it) (tables `DF_DCSS_ISTR_LAV_PEN_2_TV_1` and
   `DF_DCSS_ISTR_LAV_PEN_2_TV_3`), one file per category and pair of years.
+- **Municipal fragility**: class of the composite index (IFC) from IstatData, in the
+  series with reference years 2021 and 2018. The value of the index is not published.
 - **Income tax returns**: one file per tax year, 2002-2024, from the
   [open data of the MEF Department of Finance](https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes).
   The files for 2000 and 2001 are not used, because the package starts in 2002.
@@ -165,14 +168,14 @@ estimated: the new municipality is `NA`, the parent retains the counts, and
   counted in Bonvicino, and the 387 residents of Ca' d'Andrea (now part of Torre
   de' Picenardi) in Casale Cremasco-Vidolasco. In 2021 and 2022, 17
   municipalities differ by one to three persons in the sex breakdown. In 2026,
-  Lirio, Castegnero and Nanto are absent (5,967 residents). `11_validate.R`
+  Lirio, Castegnero and Nanto are absent (5,967 residents). `12_validate.R`
   whitelists only these documented discrepancies.
 
 ### Education, employment and income
 
 - **Education and employment**: only categories that do not overlap are kept, and the
   script stops unless they add up to the published totals. Combinations missing from
-  the source have no residents and become zero. `11_validate.R` checks that the totals
+  the source have no residents and become zero. `12_validate.R` checks that the totals
   equal the population files of the following 1 January. Employment has no 2020 data,
   because the source publishes only the total for that year.
 - **Income codes**: codes are converted with `harmonize_codes()`. In 2007 and 2017 the
@@ -184,6 +187,15 @@ estimated: the new municipality is `NA`, the parent retains the counts, and
   municipality of origin. For Mappano this is Caselle Torinese.
 - **Hidden values**: classes and sources with few taxpayers are blank in the source and
   `NA` in the files. `incomplete` marks the rows that contain or leave out a blank.
+
+### Municipal fragility
+
+Each municipality has a class from 1 to 10, attached to its residents on 31 December. The
+2018 series uses the municipalities of 31 December 2021 or later mergers, and where the
+population files already count two of its municipalities as merged (codes 005122 and
+012144 in 2022), residents are shared out by the population of one year before.
+`12_validate.R` checks that the shares of residents in classes 1-2 and 9-10 in 2023 equal
+those published by ISTAT (41.7% and 9.2%).
 
 ### Municipal classifications
 
@@ -217,7 +229,7 @@ classes published by ISTAT in SITUAS are kept as is.
 field, with its constituent municipalities and checks whether every value
 matches the largest constituent by resident population. That holds in every case
 except town hall altitude for Bardello con Malgesso e Bregano and Uggiate con
-Ronago, which reflects the new town hall. `11_validate.R` enforces this check
+Ronago, which reflects the new town hall. `12_validate.R` enforces this check
 for every field other than altitude.
 
 The legal mountain municipality classification (totally, partially or not
@@ -246,7 +258,7 @@ from partially mountainous municipalities and is not used.
   receives weight zero because its population did not fall in 2017 (its drop of
   1,233 residents occurred in 2018 and is not used). Before the first year with
   data, every row of both new and parent municipalities is flagged
-  `estimated = TRUE`, even in cells unchanged by estimation. `11_validate.R`
+  `estimated = TRUE`, even in cells unchanged by estimation. `12_validate.R`
   verifies that none of the nine municipalities changes by more than 10% between
   the last estimated year and the first observed year (actual changes are under
   3% for all nine).
@@ -262,7 +274,7 @@ For a new data release, the files recorded in `R/sysdata.rda` are uploaded from
 `output/` as assets of a new GitHub release (for example `v0.2.0-data`), and
 `itapop_release_url` in `R/cache.R` is updated accordingly. Because `{itapop}`
 verifies every downloaded file against its MD5 checksum in `R/sysdata.rda`, the
-uploaded assets must match the exact files catalogued by `12_release_files.R`:
+uploaded assets must match the exact files catalogued by `13_release_files.R`:
 after any rebuild, that script is run again and every modified file is uploaded.
 The data release must be published before the package version that references
 it.

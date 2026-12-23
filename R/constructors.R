@@ -369,6 +369,77 @@ istat_employment <- function(by = "activity_status") {
   employment_class(by = check_by(by, c("activity_status", "sex", "age"), "istat_employment"))
 }
 
+#' Residents by class of the municipal fragility index
+#'
+#' Configures a request for residents of Italian municipalities on 31 December by class
+#' of the ISTAT composite index of municipal fragility (Indice composito di fragilità
+#' comunale, IFC), covering 2018-2023, for use with [get_itapop()] and
+#' [download_itapop()].
+#'
+#' The index combines 12 indicators on the territory, the environment, the population
+#' and the economy of each municipality, such as landslide hazard, land consumption,
+#' access to essential services, educational attainment and employment. ISTAT publishes
+#' the indicators and the class of each municipality, but not the value of the index.
+#' Class 1 has the lowest fragility and class 10 the highest; ISTAT describes classes 9
+#' and 10 as very high and maximum fragility.
+#'
+#' The class is a rank, not a quantity, and an index for a province or a region cannot
+#' be derived from the classes of its municipalities. [get_itapop()] therefore returns
+#' how many residents live in municipalities of each class, a count that can be summed
+#' over any area. At municipality level, each row holds the class of the municipality
+#' and its residents, from which other summaries, such as the median class of the
+#' municipalities of a region, can be calculated.
+#'
+#' The limits of the classes are the deciles of the municipalities in the reference
+#' year `base`, so the size of the classes changes in the other years. The two series
+#' also differ in how one indicator is calculated and must not be compared with each
+#' other, even in the years they share.
+#'
+#' A 2026 municipality formed by municipalities that had different classes has one row
+#' for each class. In the 2018 series, the 2022 residents of Moransengo-Tonengo and of
+#' Bardello con Malgesso e Bregano are shared out among the municipalities that formed
+#' them in proportion to their population one year earlier.
+#'
+#' Misiliscemi has no class in 2021 and, in the 2018 series, in 2022: its residents have a
+#' missing `fragility_class`. Before 2021, its residents are included in Trapani and its
+#' own values are `NA`.
+#'
+#' @param by Character vector naming the breakdowns to retain: `"fragility_class"`
+#'   (default), or `NULL` for total residents.
+#' @param base Reference year of the index: `2021` (default), with data for 2021-2023,
+#'   or `2018`, with data for 2018, 2019, 2021 and 2022.
+#'
+#' @section Columns:
+#' Alongside `year` and the geographic columns, [get_itapop()] returns:
+#' \describe{
+#'   \item{fragility_class}{Class of the municipalities, from 1 (lowest fragility) to 10
+#'     (highest), as an integer. Classes without residents in an area have no row.}
+#'   \item{population_dec_31}{Residents on 31 December (integer).}
+#'   \item{before_split}{Present at municipality level only; `TRUE` for Misiliscemi and
+#'     Trapani before 2021.}
+#' }
+#'
+#' @section License:
+#' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].
+#' @source ISTAT, composite index of municipal fragility, tables
+#'   DF_COMP_FRA_IND_MUNICIPAL_01 and DF_COMP_FRA_IND_MUNICIPAL_B2018_01 of IstatData
+#'   (<https://esploradati.istat.it>); method in the ISTAT note
+#'   (<https://www.istat.it/wp-content/uploads/2024/07/IFC_Nota-metodologica.pdf>).
+#' @return An S7 object describing the dataset request; no data are loaded.
+#' @family datasets
+#' @export
+#'
+#' @examples
+#' istat_fragility()
+#' istat_fragility(base = 2018)
+istat_fragility <- function(by = "fragility_class", base = 2021) {
+  by <- check_by(by, "fragility_class", "istat_fragility")
+  if (!is.numeric(base) || length(base) != 1 || !base %in% c(2021, 2018)) {
+    stop("`base` must be 2021 or 2018.", call. = FALSE)
+  }
+  fragility_class(by = by, base = as.integer(base))
+}
+
 #' Taxpayers and income from tax returns
 #'
 #' Configures a request for the income tax returns (IRPEF) of the residents of Italian

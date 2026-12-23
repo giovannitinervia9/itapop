@@ -38,14 +38,14 @@ options(pillar.sigfig = 4)   # prints tibbles with one more digit
 # Guide
 
 Every data query in `{itapop}` splits into two steps. First, a constructor
-(`istat_*()` or `mef_income()`) describes what to load: which of the eight datasets to
+(`istat_*()` or `mef_income()`) describes what to load: which of the nine datasets to
 use and which breakdowns to keep. Second, `get_itapop()` takes that
 specification, chooses the years, geographic aggregation level and optional area
 filters, loads the required files and returns the aggregated table.
 
 ## Choosing a dataset
 
-`{itapop}` provides eight datasets, each configured by its own constructor:
+`{itapop}` provides nine datasets, each configured by its own constructor:
 
 | Constructor | Content | Years | Available `by` breakdowns | Default `by` |
 |---|---|---|---|---|
@@ -56,6 +56,7 @@ filters, loads the required files and returns the aggregated table.
 | `istat_households()` | Households and institutional households on 31 December | 2019-2025 | none | none |
 | `istat_education()` | Residents aged 9 and over by educational attainment on 31 December | 2018-2025 | `education`, `sex`, `age` | `"education"` |
 | `istat_employment()` | Residents aged 15 and over by activity status on 31 December | 2018-2019, 2021-2025 | `activity_status`, `sex`, `age` | `"activity_status"` |
+| `istat_fragility()` | Residents by class of the municipal fragility index on 31 December | 2021-2023, or 2018-2019 and 2021-2022 in the earlier series | `fragility_class` | `"fragility_class"` |
 | `mef_income()` | Taxpayers and income from tax returns | 2002-2024 | `income_class` or `income_source` | `NULL` (totals) |
 
 Calling a constructor creates a specification object without downloading or
@@ -198,7 +199,7 @@ See `?get_itapop` and `?istat_population` for details.
 
 ## The other datasets
 
-The remaining seven constructors work in the same way inside
+The remaining eight constructors work in the same way inside
 `get_itapop()`, each with its own columns, time span and caveats.
 
 ### Demographic balance
@@ -352,6 +353,46 @@ activity statuses other than `"employed"` are statistical estimates with
 decimals (the total remains a whole number). In both datasets, Misiliscemi is
 `NA` before 31 December 2021, with its residents included in Trapani. See
 `?istat_education` and `?istat_employment`.
+
+### Municipal fragility
+
+`istat_fragility()` uses the ISTAT composite index of municipal fragility,
+which combines 12 indicators on the territory, the environment, the population
+and the economy. ISTAT publishes the class of each municipality, from 1 (lowest
+fragility) to 10 (highest), but not the value of the index. The dataset
+therefore counts the residents on 31 December who live in municipalities of
+each class. The example below computes the percentage of residents in classes 9
+and 10, and shows the five regions with the highest values in 2023:
+
+```{r fragility}
+get_itapop(istat_fragility(), years = c(2021, 2023), geo_level = "region") |>
+  group_by(region_name, year) |>
+  summarise(share = round(100 * sum(population_dec_31[fragility_class %in% 9:10]) / sum(population_dec_31), 1),
+            .groups = "drop") |>
+  pivot_wider(names_from = year, values_from = share, names_prefix = "share_") |>
+  arrange(desc(share_2023)) |>
+  head(5)
+```
+
+In four of the five regions the percentage fell between 2021 and 2023, most of
+all in Campania, from 60.1% to 35.8%; in Puglia it rose from 11.4% to 14.6%.
+At municipality level, `fragility_class` is the class of each municipality, so
+other summaries can be calculated. The next example computes the median class
+of the municipalities of three regions:
+
+```{r fragility-median}
+get_itapop(istat_fragility(), years = 2023, region = c("Lombardia", "Lazio", "Calabria")) |>
+  group_by(region_name) |>
+  summarise(municipalities = n_distinct(municipality_code),
+            median_class = median(fragility_class))
+```
+
+The median class is 9 in Calabria, 7 in Lazio and 3 in Lombardia. The median
+gives every municipality the same weight, whatever its population.
+
+The default series covers 2021-2023. `istat_fragility(base = 2018)` returns the
+earlier one, for 2018, 2019, 2021 and 2022: the two series must not be compared
+with each other. See `?istat_fragility`.
 
 ### Taxpayers and income
 

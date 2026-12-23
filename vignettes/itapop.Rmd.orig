@@ -56,7 +56,7 @@ filters, loads the required files and returns the aggregated table.
 | `istat_households()` | Households and institutional households on 31 December | 2019-2025 | none | none |
 | `istat_education()` | Residents aged 9 and over by educational attainment on 31 December | 2018-2025 | `education`, `sex`, `age` | `"education"` |
 | `istat_employment()` | Residents aged 15 and over by activity status on 31 December | 2018-2019, 2021-2025 | `activity_status`, `sex`, `age` | `"activity_status"` |
-| `istat_fragility()` | Residents by class of the municipal fragility index on 31 December | 2021-2023, or 2018-2019 and 2021-2022 in the earlier series | `fragility_class` | `"fragility_class"` |
+| `istat_fragility()` | Municipal fragility index, and residents by class of the index on 31 December | 2021-2023, or 2018-2019 and 2021-2022 in the earlier series | `fragility_class` | `"fragility_class"` |
 | `mef_income()` | Taxpayers and income from tax returns | 2002-2024 | `income_class` or `income_source` | `NULL` (totals) |
 
 Calling a constructor creates a specification object without downloading or
@@ -359,9 +359,9 @@ decimals (the total remains a whole number). In both datasets, Misiliscemi is
 `istat_fragility()` uses the ISTAT composite index of municipal fragility,
 which combines 12 indicators on the territory, the environment, the population
 and the economy. ISTAT publishes the class of each municipality, from 1 (lowest
-fragility) to 10 (highest), but not the value of the index. The dataset
-therefore counts the residents on 31 December who live in municipalities of
-each class. The example below computes the percentage of residents in classes 9
+fragility) to 10 (highest), but not the value of the index, which `{itapop}`
+recomputes from the 12 indicators. By default, the dataset counts the residents
+on 31 December who live in municipalities of each class. The example below computes the percentage of residents in classes 9
 and 10, and shows the five regions with the highest values in 2023:
 
 ```{r fragility}
@@ -376,19 +376,24 @@ get_itapop(istat_fragility(), years = c(2021, 2023), geo_level = "region") |>
 
 In four of the five regions the percentage fell between 2021 and 2023, most of
 all in Campania, from 60.1% to 35.8%; in Puglia it rose from 11.4% to 14.6%.
-At municipality level, `fragility_class` is the class of each municipality, so
-other summaries can be calculated. The next example computes the median class
-of the municipalities of three regions:
+With `by = NULL`, `fragility_index` is the mean of the municipal values weighted
+by residents, that is the fragility of the municipality where the average
+resident lives. The next example compares it with the median of the
+municipalities, calculated from municipal data, in three regions:
 
 ```{r fragility-median}
-get_itapop(istat_fragility(), years = 2023, region = c("Lombardia", "Lazio", "Calabria")) |>
+get_itapop(istat_fragility(by = NULL), years = 2023, region = c("Lombardia", "Lazio", "Calabria")) |>
   group_by(region_name) |>
-  summarise(municipalities = n_distinct(municipality_code),
-            median_class = median(fragility_class))
+  summarise(mean_index = weighted.mean(fragility_index, population_dec_31),
+            median_index = median(fragility_index))
 ```
 
-The median class is 9 in Calabria, 7 in Lazio and 3 in Lombardia. The median
-gives every municipality the same weight, whatever its population.
+Lazio and Lombardia have almost the same mean (100.2 and 100.3), but the median
+is higher in Lazio (105.1 against 100.9): the median gives every municipality
+the same weight, while the mean depends mostly on the largest ones, such as
+Roma. Both values are highest in Calabria (106.5 and 109.0). The recomputed
+index is an estimate, not an ISTAT figure: the classes derived from it match the
+published ones for about 99% of the municipalities.
 
 The default series covers 2021-2023. `istat_fragility(base = 2018)` returns the
 earlier one, for 2018, 2019, 2021 and 2022: the two series must not be compared

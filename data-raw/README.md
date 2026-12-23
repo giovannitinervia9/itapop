@@ -71,8 +71,9 @@ Scripts 04 to 11 depend on the municipal tables and population files produced by
   census, read from the SDMX web service of
   [IstatData](https://esploradati.istat.it) (tables `DF_DCSS_ISTR_LAV_PEN_2_TV_1` and
   `DF_DCSS_ISTR_LAV_PEN_2_TV_3`), one file per category and pair of years.
-- **Municipal fragility**: class of the composite index (IFC) from IstatData, in the
-  series with reference years 2021 and 2018. The value of the index is not published.
+- **Municipal fragility**: class and 12 indicators of the composite index (IFC) from IstatData, in the
+  series with reference years 2021 and 2018. The value of the index is not published
+  and is recomputed.
 - **Income tax returns**: one file per tax year, 2002-2024, from the
   [open data of the MEF Department of Finance](https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes).
   The files for 2000 and 2001 are not used, because the package starts in 2002.
@@ -194,6 +195,17 @@ Each municipality has a class from 1 to 10, attached to its residents on 31 Dece
 2018 series uses the municipalities of 31 December 2021 or later mergers, and where the
 population files already count two of its municipalities as merged (codes 005122 and
 012144 in 2022), residents are shared out by the population of one year before.
+The value of the index is recomputed with the method of the ISTAT note (adjusted
+Mazziotta-Pareto index with positive penalty). The national values of the indicators in
+the base year, which get 100, are not in the source tables: they are means of the
+municipal values weighted by area or residents, and for the two indicators in 20 classes
+the class that best reproduces the published deciles of the base year.
+The range of each indicator uses only 2021 in the 2021 series and 2018-2019 in the 2018
+one. The note says all the years, but only this choice reproduces the published classes
+for 99% of the municipalities (88-97% otherwise), also in years not used to choose it.
+`11_fragility.R` stops if the recomputed classes match less than 98% of the published
+ones in any year, or differ by more than one class.
+
 `12_validate.R` checks that the shares of residents in classes 1-2 and 9-10 in 2023 equal
 those published by ISTAT (41.7% and 9.2%).
 

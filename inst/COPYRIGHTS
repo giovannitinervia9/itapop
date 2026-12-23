@@ -42,6 +42,8 @@ Changes made to the original data:
   they were split off from, was estimated for the years before the split;
 - civil unions were added to the other marital statuses in all municipalities;
 - overlapping categories of educational attainment and activity status were left out;
+- the value of the municipal fragility index, not published by ISTAT, was recomputed
+  from its 12 indicators, and averaged over areas with residents as weights;
 - residents were counted by class of the municipal fragility index, and in 2022 shared
   out among the municipalities that formed two later mergers;
 - files were converted to another format, with columns and categories renamed.

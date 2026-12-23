@@ -138,5 +138,6 @@ fake_fragility <- function() {
                          province_code = fake_areas(code)$province_code, municipality_code = code,
                          fragility_class = c(1L, 9L, NA, 9L, 1L, NA, 1L),
                          population_dec_31 = c(100L, 20L, NA, 50L, 120L, 7L, 60L),
+                         fragility_index = c(95, 110, NA, 117, 96, NA, 99),
                          before_split = c(TRUE, TRUE, TRUE, FALSE, FALSE, FALSE, FALSE))
 }

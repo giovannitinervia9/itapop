@@ -158,6 +158,12 @@ test_that("residents are summed by fragility class", {
   expect_identical(nat$fragility_class, c(1L, 9L, NA, 1L))
   expect_identical(nat$population_dec_31, c(100L, 70L, 7L, 180L))
   expect_identical(get_itapop(istat_fragility(by = NULL), 2021:2022, "national")$population_dec_31, c(170L, 187L))
+  # The index is the mean over the residents who have one.
+  expect_equal(mun$fragility_index, c(95, 110, NA, 117))
+  expect_equal(nat$fragility_index, c(95, 115, NA, 97))
+  all <- get_itapop(istat_fragility(by = NULL), 2021:2022, "national")
+  expect_named(all, c("year", "population_dec_31", "fragility_index"))
+  expect_equal(all$fragility_index, c((95 * 100 + 110 * 20 + 117 * 50) / 170, 97))
   expect_error(get_itapop(istat_fragility(base = 2018), 2023), "2023. Available years are 2018-2019, 2021-2022")
   expect_error(istat_fragility(base = 2020), "must be 2021 or 2018")
 })

@@ -107,9 +107,9 @@ S7::method(dataset_spec, employment_class) <- function(x) {
 # The series of the two reference years are not comparable, so each has its own file.
 S7::method(dataset_spec, fragility_class) <- function(x) {
   base <- x@base
-  list(title = sprintf("Residents on 31 December by class of the municipal fragility index (Italy %d = 100)", base),
+  list(title = sprintf("Residents on 31 December and municipal fragility index (Italy %d = 100)", base),
        years = if (base == 2021L) 2021:2023 else c(2018:2019, 2021:2022),
-       dims = "fragility_class", values = "population_dec_31", flag = "before_split",
+       dims = "fragility_class", values = c("population_dec_31", "fragility_index", "index_weight"), flag = "before_split",
        file = function(year) rep(sprintf("fragility_%d.qs2", base), length(year)))
 }
 
@@ -158,8 +158,16 @@ S7::method(finish_data, origin_class) <- function(x, agg, area_cols, group_cols)
   drop_empty(agg, is.na(agg$country_code), area_cols)
 }
 
+# The index is averaged with the residents who have one as weights.
+S7::method(prepare_data, fragility_class) <- function(x, dt) {
+  dt[, index_weight := fifelse(is.na(fragility_index), NA_integer_, population_dec_31)]
+  dt[, fragility_index := fragility_index * population_dec_31]
+}
+
 # Residents without a class are kept, but not the rows without residents.
 S7::method(finish_data, fragility_class) <- function(x, agg, area_cols, group_cols) {
+  agg[, fragility_index := fragility_index / index_weight]
+  agg[, index_weight := NULL]
   drop_empty(agg, is.na(agg$population_dec_31), area_cols)
 }
 

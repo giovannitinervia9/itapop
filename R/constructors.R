@@ -378,16 +378,15 @@ istat_employment <- function(by = "activity_status") {
 #'
 #' The index combines 12 indicators on the territory, the environment, the population
 #' and the economy of each municipality, such as landslide hazard, land consumption,
-#' access to essential services, educational attainment and employment. ISTAT publishes
-#' the indicators and the class of each municipality, but not the value of the index.
-#' Class 1 has the lowest fragility and class 10 the highest; ISTAT describes classes 9
+#' access to essential services, educational attainment and employment. Two results are
+#' returned: the class of each municipality, published by ISTAT, and the value of the
+#' index, which ISTAT does not publish and `{itapop}` recomputes. Class 1 has the lowest fragility and class 10 the highest; ISTAT describes classes 9
 #' and 10 as very high and maximum fragility.
 #'
-#' The class is a rank, not a quantity, and an index for a province or a region cannot
-#' be derived from the classes of its municipalities. [get_itapop()] therefore returns
-#' how many residents live in municipalities of each class, a count that can be summed
-#' over any area. At municipality level, each row holds the class of the municipality
-#' and its residents, from which other summaries, such as the median class of the
+#' With `by = "fragility_class"`, [get_itapop()] returns how many residents live in
+#' municipalities of each class. With `by = NULL`, it returns all residents and their
+#' mean index. At municipality level, each row holds the class of the municipality, its
+#' index and its residents, from which other summaries, such as the median index of the
 #' municipalities of a region, can be calculated.
 #'
 #' The limits of the classes are the deciles of the municipalities in the reference
@@ -404,8 +403,30 @@ istat_employment <- function(by = "activity_status") {
 #' missing `fragility_class`. Before 2021, its residents are included in Trapani and its
 #' own values are `NA`.
 #'
+#' @section Recomputed index:
+#' `fragility_index` is an estimate by `{itapop}`, not an ISTAT figure. It applies the
+#' method published by ISTAT, the adjusted Mazziotta-Pareto index with positive penalty,
+#' to the 12 published indicators; 100 is the value of Italy in the reference year, and
+#' higher values mean more fragility. The national values of the indicators are not
+#' included in the source tables, so they are estimated from the municipal ones, or, for
+#' the two indicators on businesses published in 20 classes, chosen to reproduce the
+#' published classes of the reference year. The years that set the range of each
+#' indicator (2021, or 2018 and 2019 in the earlier series) were also chosen because they
+#' reproduce the published classes.
+#'
+#' Classes derived from the recomputed index match the published ones for about 99% of
+#' the municipalities in every year, and never differ by more than one class. The order
+#' of the municipalities is more reliable than the level of the index, which may differ
+#' from that of ISTAT by up to about one point.
+#'
+#' For a province, a region or Italy, `fragility_index` is the mean of the municipal
+#' values weighted by residents: the fragility of the municipality where the average
+#' resident lives. It is not the index that would result from the indicators of the
+#' whole area, because the method is not linear. For this reason the mean for Italy in the
+#' reference year is not 100.
+#'
 #' @param by Character vector naming the breakdowns to retain: `"fragility_class"`
-#'   (default), or `NULL` for total residents.
+#'   (default), or `NULL` for all residents and their mean index.
 #' @param base Reference year of the index: `2021` (default), with data for 2021-2023,
 #'   or `2018`, with data for 2018, 2019, 2021 and 2022.
 #'
@@ -415,6 +436,8 @@ istat_employment <- function(by = "activity_status") {
 #'   \item{fragility_class}{Class of the municipalities, from 1 (lowest fragility) to 10
 #'     (highest), as an integer. Classes without residents in an area have no row.}
 #'   \item{population_dec_31}{Residents on 31 December (integer).}
+#'   \item{fragility_index}{Index recomputed by `{itapop}`, averaged with residents as
+#'     weights. Residents of Misiliscemi without a class are left out of the mean.}
 #'   \item{before_split}{Present at municipality level only; `TRUE` for Misiliscemi and
 #'     Trapani before 2021.}
 #' }
@@ -431,6 +454,7 @@ istat_employment <- function(by = "activity_status") {
 #'
 #' @examples
 #' istat_fragility()
+#' istat_fragility(by = NULL)
 #' istat_fragility(base = 2018)
 istat_fragility <- function(by = "fragility_class", base = 2021) {
   by <- check_by(by, "fragility_class", "istat_fragility")

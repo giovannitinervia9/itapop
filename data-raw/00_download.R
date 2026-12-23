@@ -102,10 +102,15 @@ for (y in c(2018, 2021, 2023, 2025)) for (k in c("99", "1", "12", "24", "5", "4"
     census_url("TV_3", "Y15-24+Y25-49+Y50-64+Y_GE65", "ALL", k, y)
 }
 
+# The first table fails when requested at once, so each indicator has its own file.
+for (k in setdiff(names(fragility_indicators), "POP_GROWTH_RATE")) {
+  census_files[sprintf("fragility_2021_%s.csv", tolower(k))] <-
+    paste0("https://esploradati.istat.it/SDMXWS/rest/data/IT1,DF_COMP_FRA_IND_MUNICIPAL_01,1.0/A..", k)
+}
 census_files["fragility_2021.csv"] <-
   "https://esploradati.istat.it/SDMXWS/rest/data/IT1,DF_COMP_FRA_IND_MUNICIPAL_01,1.0/A..COMP_FRAG_INDEX_DECILE_B2021"
 census_files["fragility_2018.csv"] <-
-  "https://esploradati.istat.it/SDMXWS/rest/data/IT1,DF_COMP_FRA_IND_MUNICIPAL_B2018_01,1.0/A..COMP_FRAG_INDEX_DECILE_B2018"
+  "https://esploradati.istat.it/SDMXWS/rest/data/IT1,DF_COMP_FRA_IND_MUNICIPAL_B2018_01,1.0/all"
 
 force <- identical(tolower(Sys.getenv("ITAPOP_REDOWNLOAD")), "true")
 old_timeout <- options(timeout = max(1800, getOption("timeout")))

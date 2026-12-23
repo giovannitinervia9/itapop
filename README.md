@@ -52,7 +52,7 @@ Nine datasets are available:
 | `istat_households()` | Households and institutional households on 31 December | 2019-2025 | none |
 | `istat_education()` | Residents aged 9 and over by educational attainment on 31 December | 2018-2025 | `education`, `sex`, `age` |
 | `istat_employment()` | Residents aged 15 and over by activity status on 31 December | 2018-2019, 2021-2025 | `activity_status`, `sex`, `age` |
-| `istat_fragility()` | Residents by class of the municipal fragility index on 31 December | 2021-2023, or 2018-2019 and 2021-2022 in the earlier series | `fragility_class` |
+| `istat_fragility()` | Municipal fragility index, and residents by class of the index on 31 December | 2021-2023, or 2018-2019 and 2021-2022 in the earlier series | `fragility_class` |
 | `mef_income()` | Taxpayers and income from tax returns | 2002-2024 | `income_class` or `income_source` |
 
 Any breakdown omitted from `by` is summed out. By default, `istat_population()`,

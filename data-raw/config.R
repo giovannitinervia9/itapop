@@ -23,8 +23,21 @@ household_years <- balance_census_years      # Households, in the P2 files, on 3
 origin_years <- all_years                    # Country of citizenship or birth.
 education_years <- 2018:2025                 # Permanent census, on 31 December.
 employment_years <- c(2018:2019, 2021:2025)  # Permanent census; 2020 has only the total.
+# Indicators of the municipal fragility index. A higher value means less fragility for
+# those marked with -1. The indicator on migration differs between the two series.
+fragility_indicators <- c(
+  LANDSLIDE_HAZARD_ZONES = 1, LAND_CONSUMPTION = 1, INDEX_ACCES_ESSENT_SERVICES = 1, HIGH_EMISS_MOTOR_RATE = 1,
+  UNDIF_COLL_URBAN_WASTE = 1, PROTECTED_NAT_AREAS = -1, POP_DEPEN_INDEX_ADJ = 1, POP_25_64_UNDER_DIP_LOW_SEC_EDU = 1,
+  EMPL_RATE_20_64 = -1, POP_GROWTH_RATE = -1, INC_NET_MIGRATION = -1, DENS_LU_IND_SERV_VENTILE = -1,
+  PERSEMP_LU_LOW_PRO_INDSERV_VENTILE = 1
+)
+
 # Municipal fragility index, with the two reference years of its series.
 fragility_years <- list("2021" = 2021:2023, "2018" = c(2018:2019, 2021:2022))
+# Years that set the range of the indicators. The ISTAT note says all the years, but the
+# published classes are reproduced for 99% of the municipalities only with these years,
+# against 88-97% with all of them.
+fragility_range_years <- list("2021" = 2021, "2018" = 2018:2019)
 income_years <- 2002:2024                    # Tax years of the income tax returns.
 
 # Target territorial configuration to which all years are harmonized.

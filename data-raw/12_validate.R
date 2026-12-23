@@ -319,6 +319,13 @@ for (b in names(fr)) {
   s <- p[x[, .(total = sum(population_dec_31), before_split = before_split[1]), by = .(year, municipality_code)], on = .(year, municipality_code)]
   ok(s[before_split == FALSE, all(total == pop)] && s[, sum(total, na.rm = TRUE) == sum(pop), by = year][, all(V1)],
      paste("fragility, base", b, "has the residents of the next 1 January"))
+  ok(x[, all(is.na(fragility_index) == is.na(fragility_class))] && x[, all(between(fragility_index, 80, 140), na.rm = TRUE)],
+     paste("fragility, base", b, "has an index wherever it has a class"))
+  # Mergers can mix the values of one class, so only its order is checked.
+  ok(x[!is.na(fragility_class), median(fragility_index), keyby = .(year, fragility_class)][, all(diff(V1) > 0), by = year][, all(V1)],
+     paste("fragility, base", b, "has a higher index in higher classes"))
+  italy <- x[year == as.integer(b), weighted.mean(fragility_index, population_dec_31, na.rm = TRUE)]
+  message(sprintf("Mean fragility index of residents in %s: %.2f", b, italy))
   ok(x[is.na(fragility_class), all(municipality_code == 81025L)], paste("fragility, base", b, "misses only Misiliscemi"))
 }
 # Shares of residents published by ISTAT for 2023 (Stat Focus, 10 December 2026).

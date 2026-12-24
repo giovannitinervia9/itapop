@@ -75,14 +75,16 @@ reg[, region_key := substr(key(region_name), 1, 6)]
 stopifnot(!anyDuplicated(reg$region_key))
 
 # Names of the municipalities --------------------------------------------------------
-# Current names and those of the register of changes since 1991.
+# Current names, those of the register of changes since 1991 and two names used until 2025
+# that are not in the register.
 var_tmp <- file.path(tempdir(), "itapop_var")
 var_file <- grep("\\.csv$", utils::unzip(file.path(raw_dir, "variazioni.zip"), exdir = var_tmp), value = TRUE)
 var <- fread(var_file, sep = ";", encoding = "Latin-1", colClasses = "character", fill = TRUE, header = TRUE)
 unlink(var_tmp, recursive = TRUE)
 names_all <- rbind(
   var[, .(code = as.integer(.SD[[5]]), name = .SD[[6]])], var[, .(code = as.integer(.SD[[9]]), name = .SD[[10]])],
-  mun[, .(code = municipality_code, name = municipality_name)], mun[, .(code = municipality_code, name = municipality_name_full)]
+  mun[, .(code = municipality_code, name = municipality_name)], mun[, .(code = municipality_code, name = municipality_name_full)],
+  data.table(code = c(6113L, 83100L), name = c("Murisengo", "Tripi"))
 )
 names_all <- names_all[!is.na(code) & nzchar(name)]
 names_all <- unique(rbind(names_all, names_all[grepl("/", name), .(name = unlist(strsplit(name, "/"))), by = code]))

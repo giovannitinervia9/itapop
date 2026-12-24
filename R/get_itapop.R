@@ -91,7 +91,7 @@
 #' get_itapop(istat_population(), years = 2026)
 #'
 #' # Italy by year, sex and age
-#' get_itapop(istat_population(by = c("sex", "age")), years = 2002:2026, geo_level = "national")
+#' get_itapop(istat_population(by = c("sex", "age")), years = 2022:2026, geo_level = "national")
 #'
 #' # Broad age groups in the province of Napoli ("NA" is its abbreviation)
 #' get_itapop(istat_population(by = "age", age_breaks = c(0, 15, 65)),

@@ -25,8 +25,8 @@ An S7 object describing the dataset request; no data are loaded.
 \description{
 Configures a request for residents of Italian municipalities on 31 December by class
 of the ISTAT composite index of municipal fragility (Indice composito di fragilità
-comunale, IFC), covering 2018-2023, for use with \code{\link[=get_itapop]{get_itapop()}} and
-\code{\link[=download_itapop]{download_itapop()}}.
+comunale, IFC), for use with \code{\link[=get_itapop]{get_itapop()}} and \code{\link[=download_itapop]{download_itapop()}}. The default
+series covers 2021-2023; the one with \code{base = 2018} covers 2018, 2019, 2021 and 2022.
 }
 \details{
 The index combines 12 indicators on the territory, the environment, the population
@@ -52,26 +52,28 @@ for each class. In the 2018 series, the 2022 residents of Moransengo-Tonengo and
 Bardello con Malgesso e Bregano are shared out among the municipalities that formed
 them in proportion to their population one year earlier.
 
-Misiliscemi has no class in 2021 and, in the 2018 series, in 2022: its residents have a
-missing \code{fragility_class}. Before 2021, its residents are included in Trapani and its
-own values are \code{NA}.
+Misiliscemi has no class in 2021 in the default series, and in both 2021 and 2022 in
+the 2018 series: its residents have a missing \code{fragility_class}. Before 2021, its
+residents are included in Trapani and its own values are \code{NA}.
 }
 \section{Recomputed index}{
 
 \code{fragility_index} is an estimate by \code{{itapop}}, not an ISTAT figure. It applies the
 method published by ISTAT, the adjusted Mazziotta-Pareto index with positive penalty,
-to the 12 published indicators; 100 is the value of Italy in the reference year, and
-higher values mean more fragility. The national values of the indicators are not
-included in the source tables, so they are estimated from the municipal ones, or, for
-the two indicators on businesses published in 20 classes, chosen to reproduce the
-published classes of the reference year. The years that set the range of each
+to the 12 published indicators; 100 is about the value of Italy in the reference
+year, and higher values mean more fragility. The national values of the indicators
+are not included in the source tables, so they are estimated from the municipal ones,
+or, for the two indicators on businesses published in 20 classes, chosen to reproduce
+the published classes of the reference year. The years that set the range of each
 indicator (2021, or 2018 and 2019 in the earlier series) were also chosen because they
 reproduce the published classes.
 
 Classes derived from the recomputed index match the published ones for about 99\% of
 the municipalities in every year, and never differ by more than one class. The order
 of the municipalities is more reliable than the level of the index, which may differ
-from that of ISTAT by up to about one point.
+from that of ISTAT by up to about one point. In particular, the ISTAT note places the
+2018 value of Italy in the third class, while 100 falls in the second class of the
+recomputed index, which therefore seems slightly too high.
 
 For a province, a region or Italy, \code{fragility_index} is the mean of the municipal
 values weighted by residents: the fragility of the municipality where the average

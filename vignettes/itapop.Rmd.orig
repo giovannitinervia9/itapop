@@ -406,21 +406,27 @@ with each other. See `?istat_fragility`.
 Ministry of Economy and Finance (MEF), not ISTAT. `year` is the tax year in
 which the income was earned, and all amounts are in current euros (not adjusted
 for inflation). Without a breakdown, it returns `taxpayers`, `total_income`,
-`taxable_income` and `net_tax`. The example below computes average total
-income per taxpayer by region for 2024:
+`taxable_income` and `net_tax`. The example below divides total income by all
+taxpayers, by region, for 2024:
 
 ```{r income}
 get_itapop(mef_income(), years = 2024, geo_level = "region") |>
-  mutate(average_income = round(total_income / taxpayers)) |>
-  select(region_name, taxpayers, average_income) |>
-  arrange(desc(average_income))
+  mutate(income_per_taxpayer = round(total_income / taxpayers)) |>
+  select(region_name, taxpayers, income_per_taxpayer) |>
+  arrange(desc(income_per_taxpayer))
 ```
 
-In 2024, average total income per taxpayer is highest in Lombardia (29,421
+In 2024, total income per taxpayer is highest in Lombardia (29,421
 euros across 7,607,245 taxpayers), followed by Trentino-Alto Adige/Südtirol
 (27,978) and Emilia-Romagna (27,434), and lowest in Calabria (18,474 euros
 across 1,185,332 taxpayers), below Molise (19,889), Puglia (19,936) and Sicilia
-(19,958). Breakdowns by `"income_class"` and `"income_source"` are published
+(19,958). These are not the averages published by the MEF, which are higher
+(30,200 euros in Lombardia and 19,020 in Calabria): the MEF divides total income
+by the taxpayers who have one, while `taxpayers` also counts those whose only
+income is subject to a substitute tax, such as the flat-rate scheme for the
+self-employed.
+
+Breakdowns by `"income_class"` and `"income_source"` are published
 separately and cannot be combined; either returns `taxpayers`, `income` and
 `incomplete`. The next example shows the eight income classes for the province
 of Milano in 2024:
@@ -432,14 +438,18 @@ get_itapop(mef_income(by = "income_class"), years = 2024, province = "MI", geo_l
 
 In the province of Milano in 2024, `26000-55000` is the largest class by both
 taxpayers (884,410) and income (31.85 billion euros), while `120000+` accounts
-for 57,015 taxpayers and 15.61 billion euros; `incomplete` is `TRUE` for
-`0 or less`, `10000-15000` and `120000+`. Several caveats apply to
-`mef_income()`:
+for 57,015 taxpayers and 15.61 billion euros. The last two figures are too low,
+because the source hides this class in 50 of the 133 municipalities of the
+province: `incomplete` is `TRUE` for it, as for `0 or less` and `10000-15000`.
+The eight classes add up to 81.58 billion euros, 2.46 less than the total income
+of the province. Several caveats apply to `mef_income()`:
 
 - `total_income` exists only from 2023 (`NA` earlier), and `taxable_income` is
   not comparable over time because it follows each year's tax rules.
 - `incomplete` marks rows and sums that leave out values hidden for
   confidentiality (totals are unaffected).
+- From 2023 the source hides many more values in the highest income classes,
+  which are not comparable with earlier years above the municipal level.
 - `taxpayers` must not be summed over `income_source` because one taxpayer can
   have several sources.
 - Baranzate, Mappano and Misiliscemi have separate data from 2006, 2016 and

@@ -8,7 +8,8 @@
 #
 # To protect confidentiality, the source leaves blank the classes and sources with few
 # taxpayers. A blank is NA; when municipalities are summed, `incomplete` marks the
-# sums that leave out a blank.
+# sums that leave out a blank. In 2009-2011 the source also leaves blank the zeros of
+# the sources of income, which cannot be told apart from the hidden values.
 
 source("data-raw/config.R")
 pkgload::load_all(".", quiet = TRUE)
@@ -17,7 +18,9 @@ classes <- c("0 or less" = "minore (o uguale )?(di|a) zero", "0-10000" = "da 0 a
              "15000-26000" = "da 15000 a 26000", "26000-55000" = "da 26000 a 55000", "55000-75000" = "da 55000 a 75000",
              "75000-120000" = "da 75000 a 120000", "120000+" = "oltre 120000")
 classes <- stats::setNames(paste("^reddito complessivo", classes), names(classes))
-# Until 2005 income from self-employment is split into sections E-IA and E-IB.
+# Until 2005 income from self-employment is split into sections E-IA and E-IB. In 2002
+# and 2003 there is also a section E-II (about 100,000 taxpayers and 0.8 billion euros),
+# left out because it is not published later.
 sources <- c(employment = "^reddito da lavoro dipendente( e assimilati)? -", pension = "^reddito da pensione",
              self_employment = "^reddito da lavoro autonomo( sez.e-i[ab])?( \\(.*\\))? -",
              business_ordinary = "imprenditore .*ordinaria", business_simplified = "imprenditore .*semplificata",
@@ -27,6 +30,23 @@ sources <- c(employment = "^reddito da lavoro dipendente( e assimilati)? -", pen
 to_number <- function(x) {
   stopifnot(all(grepl("^-?[0-9]*$", x)))
   as.numeric(fifelse(x == "", NA_character_, x))
+}
+
+# The class "0 or less" has two errors in the source: in 2006 and 2007 it was not
+# published and is zero in every municipality, and in 2008 its amounts have no minus
+# sign. The MEF report on 2008 gives -2.33 billion euros for this class.
+fix_lowest_class <- function(x, y) {
+  low <- x$category == "0 or less"
+  if (y %in% 2006:2007) {
+    stopifnot(x[low, all(n == 0 & a == 0)])
+    x[low, `:=`(n = NA, a = NA, blank = TRUE)]
+  }
+  if (y == 2008) {
+    stopifnot(x[low, all(a >= 0, na.rm = TRUE)])
+    x[low, a := -a]
+  }
+  stopifnot(x[low, all(a <= 0, na.rm = TRUE)], x[!low, all(a >= 0, na.rm = TRUE)])
+  x
 }
 
 read_year <- function(y) {
@@ -63,7 +83,11 @@ read_year <- function(y) {
                       total_income = if (y >= 2023) pair("^reddito complessivo -")$a else NA_real_,
                       taxable_income = pair("^reddito imponibile -")$a, net_tax = pair("^imposta netta")$a)
   long <- function(patterns) rbindlist(lapply(names(patterns), function(k) data.table(id, category = k, pair(patterns[[k]]))))
-  list(total = total, class = long(classes), source = long(sources))
+  class <- fix_lowest_class(long(classes), y)
+  source <- long(sources)
+  # A category that is zero everywhere was not published.
+  stopifnot(rbind(class, source)[, any(n > 0, na.rm = TRUE) || all(blank), by = category]$V1)
+  list(total = total, class = class, source = source)
 }
 
 years <- lapply(income_years, read_year)

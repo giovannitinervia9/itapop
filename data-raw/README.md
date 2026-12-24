@@ -268,7 +268,7 @@ from partially mountainous municipalities and is not used.
   cannot be undone because source figures exist only at municipal level.
 - **Split-off municipalities**: Baranzate (2004), Mappano (2017) and Misiliscemi
   (2021) were carved out of existing municipalities (Bollate for Baranzate;
-  Caselle Torinese, Borgaro Torinese, Settimo Torinese and Leinì for Mappano;
+  Caselle Torinese, Borgaro Torinese, Settimo Torinese and Leini for Mappano;
   Trapani for Misiliscemi), with first 1 January appearances in ISTAT data in
   2004, 2017 and 2022. Because ISTAT counts their earlier residents under the
   parent municipalities, `03_harmonize.R` estimates those prior years. For each
@@ -279,11 +279,11 @@ from partially mountainous municipalities and is not used.
   Where multiple parents exist, allocation is proportional to the population
   each parent lost between the last year without data and the year after the first
   one with data. For Mappano one year would not be enough: on 1 January 2017 ISTAT
-  took its 7,101 residents only from Caselle Torinese, Borgaro Torinese and Leinì,
+  took its 7,101 residents only from Caselle Torinese, Borgaro Torinese and Leini,
   and apparently corrected this during 2017 with internal moves that lowered Settimo Torinese
   by 1,233 residents and raised the other three by 319 to 443. The weights are
   0.643 for Caselle Torinese, 0.194 for Borgaro Torinese, 0.163 for Settimo
-  Torinese and zero for Leinì, which gained residents between 2016 and 2018. The
+  Torinese and zero for Leini, which gained residents between 2016 and 2018. The
   published 2017 figures are kept, so the four series have a step in that year
   only. Before the first year with
   data, every row of both new and parent municipalities is flagged

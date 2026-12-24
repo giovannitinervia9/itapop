@@ -35,10 +35,23 @@ harm <- harm[grid, on = .(year, code, citizenship, sex, age)]
 # In each cell (citizenship, sex, age) the new municipality's share of the
 # parent is taken from the first year with data and applied to earlier years.
 # With several parents, the new municipality is split among them in proportion
-# to the population each parent lost in the year of creation. Estimates are
-# whole numbers taken from the parent, so all other totals do not change.
+# to the population each parent lost between the year before the first year with
+# data and the year after it. A single year is not enough for Mappano: ISTAT took
+# its residents of 1 January 2017 only from Borgaro, Caselle and Leini, and
+# apparently corrected this during 2017 with internal moves that lowered Settimo
+# Torinese by 1,233 residents and raised the other three. The published figures of
+# 2017 are kept. Estimates are whole numbers taken from the parent, so all other totals do
+# not change.
 # Estimated rows (new municipality and parents) are flagged in `estimated`.
 new_mun <- fread(file.path(out_dir, "new_municipalities.csv"), colClasses = list(character = c("parent_code", "new_code")))
+# A cell without a row in the sources has no residents, but a municipality without
+# any row in a year is an error, except for the new ones before their creation
+# (which have no rows, or only zeros in the reconstruction).
+absent <- harm[, .(absent = all(is.na(pop))), by = .(year, code)][absent == TRUE]
+if (nrow(absent[!code %in% new_mun$new_code])) {
+  print(absent[!code %in% new_mun$new_code])
+  stop("Municipalities without data in the sources")
+}
 harm[is.na(pop), pop := 0]
 harm[, estimated := FALSE]
 tot <- harm[, .(p = sum(pop)), by = .(year, code)]
@@ -49,8 +62,9 @@ for (nc in unique(new_mun$new_code)) {
   first <- tot[code == nc & p > 0, min(year)]
   before <- all_years[all_years < first]
   if (!length(before)) next
+  stopifnot(tot[code == nc & year >= first, all(p > 0)], first < max(all_years))
 
-  lost <- vapply(parents, function(pc) tot[code == pc & year == first - 1L, p] - tot[code == pc & year == first, p], 1)
+  lost <- vapply(parents, function(pc) tot[code == pc & year == first - 1L, p] - tot[code == pc & year == first + 1L, p], 1)
   w <- pmax(lost, 0)
   w <- if (sum(w) > 0) w / sum(w) else rep(1 / length(parents), length(parents))
 
@@ -83,12 +97,16 @@ harm[, pop_next := NULL]
 # --- Build lookup tables from the official municipality list ---------------------
 # Set na.strings = "" because "NA" is the province abbreviation for Napoli.
 el <- fread(file.path(raw_dir, "elenco_comuni.csv"), encoding = "Latin-1", colClasses = "character", na.strings = "")
+# The names of these two columns contain a line break and an accented letter.
+one_column <- function(pattern) {
+  hit <- grep(pattern, names(el))
+  if (length(hit) != 1) stop("Expected one column matching ", pattern, " in elenco_comuni.csv, found ", length(hit))
+  el[[hit]]
+}
 el <- el[, .(
   istat_code = `Codice Comune formato alfanumerico`,
-  municipality_name = `Denominazione in italiano`,
-  municipality_name_full = `Denominazione (Italiana e straniera)`,
-  province_code = as.integer(el[[2]]),
-  province_name = el[[12]],
+  province_code = as.integer(one_column("^Codice dell'Unit. territoriale sovracomunale")),
+  province_name = one_column("^Denominazione dell'Unit. territoriale sovracomunale"),
   province_abbreviation = `Sigla automobilistica`,
   region_code = as.integer(`Codice Regione`),
   region_name = `Denominazione Regione`,
@@ -99,6 +117,14 @@ stopifnot(setequal(el$istat_code, target), !anyDuplicated(el$istat_code))
 el[, macro_region := c("Nord-ovest" = "North-West", "Nord-est" = "North-East", "Centro" = "Center",
                        "Sud" = "South", "Isole" = "Islands")[macro_region]]
 stopifnot(!anyNA(el$macro_region))
+# Names come from SITUAS on 1 January of the target year: the list above is not
+# updated with the names adopted in 2025, and its encoding has no letter "\u010d".
+situas <- as.data.table(jsonlite::fromJSON(file.path(raw_dir, sprintf("situas_61_%d.json", target_year)))$resultset)
+situas[situas_code_map(), on = "PRO_COM", municipality_code := i.municipality_code]
+situas[, istat_code := sprintf("%06d", municipality_code)]
+el[situas, on = "istat_code", `:=`(municipality_name = trimws(enc2utf8(i.COMUNE_IT)),
+                                   municipality_name_full = trimws(enc2utf8(i.COMUNE)))]
+stopifnot(!anyNA(el))
 
 municipalities <- el[, .(municipality_code = as.integer(istat_code), istat_code, municipality_name,
                             municipality_name_full, province_code, region_code)]

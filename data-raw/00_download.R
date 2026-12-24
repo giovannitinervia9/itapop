@@ -113,8 +113,8 @@ census_files["fragility_2018.csv"] <-
   "https://esploradati.istat.it/SDMXWS/rest/data/IT1,DF_COMP_FRA_IND_MUNICIPAL_B2018_01,1.0/all"
 
 force <- identical(tolower(Sys.getenv("ITAPOP_REDOWNLOAD")), "true")
+# Restored at the end of the script: with source(), a top-level on.exit() would run at once.
 old_timeout <- options(timeout = max(1800, getOption("timeout")))
-on.exit(options(old_timeout), add = TRUE)
 
 for (f in names(files)) {
   dest <- file.path(raw_dir, f)
@@ -158,4 +158,5 @@ info <- data.frame(
   mtime = format(file.mtime(file.path(raw_dir, names(files))), "%Y-%m-%d %H:%M:%S")
 )
 utils::write.csv(info, "data-raw/sources_manifest.csv", row.names = FALSE)
+options(old_timeout)
 message("Saved manifest to data-raw/sources_manifest.csv")

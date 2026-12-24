@@ -40,6 +40,7 @@ Changes made to the original data:
 - average population and average household size were calculated;
 - the population of Baranzate, Mappano and Misiliscemi, and of the municipalities
   they were split off from, was estimated for the years before the split;
+- the 2026 residents of Lirio by country were calculated from the total of its province;
 - civil unions were added to the other marital statuses in all municipalities;
 - overlapping categories of educational attainment and activity status were left out;
 - the value of the municipal fragility index, not published by ISTAT, was recomputed

@@ -84,13 +84,14 @@ Scripts 04 to 11 depend on the municipal tables and population files produced by
   Friuli-Venezia Giulia, Sicilia, Trento and Bolzano. `00_download.R` does not download them: the
   files must be placed in `raw/elections/` with the names and MD5 sums listed in
   `elections/sources.csv`.
-- **Codes and administrative changes**: current list of municipalities and
+- **Codes and administrative changes**: current list of municipalities (its names
+  are not updated after 2024, so names come from SITUAS report 61) and
   register of administrative changes since 1991
   ([ISTAT codes](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/)).
 - **Territorial classifications**: [SITUAS](https://situas.istat.it/web/#/territorio),
   queried on 1 January 2026 through its JSON API
   (`https://situas-servizi.istat.it/publish/reportspooljson?pfun=<report>&pdata=<dd/mm/yyyy>`):
-  - Report 61: 2026 municipality codes and cadastral codes.
+  - Report 61: 2026 municipality codes, names and cadastral codes.
   - Report 73 ("Comuni - Caratteristiche del territorio"): altitude zone, town
     hall altitude, coastal and small-island indicators and degree of
     urbanisation 2021.
@@ -174,10 +175,13 @@ estimated: the new municipality is `NA`, the parent retains the counts, and
 - **Countries**: known anomalies in the ISTAT source files are preserved as
   published. In 2019, the 195 residents of Castellar (now part of Saluzzo) are
   counted in Bonvicino, and the 387 residents of Ca' d'Andrea (now part of Torre
-  de' Picenardi) in Casale Cremasco-Vidolasco. In 2021 and 2022, 17
-  municipalities differ by one to three persons in the sex breakdown. In 2026,
-  Lirio, Castegnero and Nanto are absent (5,967 residents). `12_validate.R`
-  whitelists only these documented discrepancies.
+  de' Picenardi) in Casale Cremasco-Vidolasco. In 2021, 13
+  municipalities differ by one to three persons between the sexes, and in 2022
+  four differ by one person in the total. In 2026, Lirio, Castegnero and Nanto are
+  absent. Lirio (122 residents) is rebuilt from the row of its province, which
+  includes it; Castegnero and Nanto (5,845 residents) are in the same province and
+  cannot be told apart. `12_validate.R` accepts only these documented
+  discrepancies.
 
 ### Education, employment and income
 
@@ -273,14 +277,21 @@ from partially mountainous municipalities and is not used.
   parent, and transfers the resulting whole-number count from parent to child,
   keeping provincial, regional and national totals identical to ISTAT figures.
   Where multiple parents exist, allocation is proportional to the population
-  each parent lost in the first year with data. For Mappano, Settimo Torinese
-  receives weight zero because its population did not fall in 2017 (its drop of
-  1,233 residents occurred in 2018 and is not used). Before the first year with
+  each parent lost between the last year without data and the year after the first
+  one with data. For Mappano one year would not be enough: on 1 January 2017 ISTAT
+  took its 7,101 residents only from Caselle Torinese, Borgaro Torinese and Leinì,
+  and apparently corrected this during 2017 with internal moves that lowered Settimo Torinese
+  by 1,233 residents and raised the other three by 319 to 443. The weights are
+  0.643 for Caselle Torinese, 0.194 for Borgaro Torinese, 0.163 for Settimo
+  Torinese and zero for Leinì, which gained residents between 2016 and 2018. The
+  published 2017 figures are kept, so the four series have a step in that year
+  only. Before the first year with
   data, every row of both new and parent municipalities is flagged
   `estimated = TRUE`, even in cells unchanged by estimation. `12_validate.R`
   verifies that none of the nine municipalities changes by more than 10% between
-  the last estimated year and the first observed year (actual changes are under
-  3% for all nine).
+  the last estimated year and the first observed year (the largest actual changes are
+  -3.1% for Caselle Torinese, -3.0% for Mappano, -2.9% for Borgaro Torinese and +2.4%
+  for Settimo Torinese, due to the 2017 figures, and under 2% for the other five).
 - **Intercensal breaks**: the 2002-2018 reconstruction joins onto the 2019
   permanent census; some small municipalities exhibit large one-year changes in
   ISTAT's published figures, logged in `output/large_changes.csv`.

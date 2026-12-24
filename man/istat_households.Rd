@@ -50,6 +50,7 @@ istat_households()
 }
 \seealso{
 Other datasets: 
+\code{\link{eligendo_elections}()},
 \code{\link{istat_balance}()},
 \code{\link{istat_education}()},
 \code{\link{istat_employment}()},

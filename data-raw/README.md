@@ -1,7 +1,7 @@
 # Building the itapop data
 
 This directory holds the pipeline that rebuilds the GitHub release files and the
-lookup tables in `data/` directly from ISTAT and MEF sources. From the package root, the
+lookup tables in `data/` directly from ISTAT, MEF and election sources. From the package root, the
 full build runs with:
 
 ```r
@@ -39,6 +39,9 @@ of Economy and Finance (MEF) under
 | Education, employment | `09_census.R` | `output/education.qs2`, `output/employment.qs2` |
 | Income | `10_income.R` | `output/income_total.qs2`, `output/income_class.qs2`, `output/income_source.qs2` |
 | Fragility | `11_fragility.R` | `output/fragility_2021.qs2`, `output/fragility_2018.qs2` |
+| Elections | `elections/01_votes.R` | votes and turnout of the general and European elections, in `intermediate/elections/` |
+| Regional elections | `elections/03_regional.R`, which reads the sources with `elections/02_regional_read.R` | votes and turnout of the regional elections, in `intermediate/elections/` |
+| Election files | `elections/04_package.R` | `output/election_votes_*.qs2`, `output/election_turnout_*.qs2`, `data/parties.rda`, `data/election_lists.rda` |
 | Validate | `12_validate.R` | halts on any failed check; writes `output/large_changes.csv` for review |
 | Release manifest | `13_release_files.R` | `R/sysdata.rda`: file names, sizes and MD5 checksums for the release |
 
@@ -77,6 +80,10 @@ Scripts 04 to 11 depend on the municipal tables and population files produced by
 - **Income tax returns**: one file per tax year, 2002-2024, from the
   [open data of the MEF Department of Finance](https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes).
   The files for 2000 and 2001 are not used, because the package starts in 2002.
+- **Elections**: archives of [Eligendo](https://elezionistorico.interno.gov.it) and open data of
+  Friuli-Venezia Giulia, Sicilia, Trento and Bolzano. `00_download.R` does not download them: the
+  files must be placed in `raw/elections/` with the names and MD5 sums listed in
+  `elections/sources.csv`.
 - **Codes and administrative changes**: current list of municipalities and
   register of administrative changes since 1991
   ([ISTAT codes](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/)).
@@ -279,6 +286,21 @@ from partially mountainous municipalities and is not used.
   ISTAT's published figures, logged in `output/large_changes.csv`.
 - **Final-year average population**: because `average_population` averages
   1 January counts of year t and year t+1, it is `NA` in the final year.
+
+## Elections
+
+The sources identify municipalities by name, so each name is matched to the municipality that had it
+in the year of the election and then converted with the crosswalk. The build stops when a name has no
+match or more than one.
+
+`elections/list_party.csv` assigns a party to every list, by election, year and area, and
+`elections/parties.csv` describes the parties. Both are edited by hand. A list led by one party goes
+under it, with its parties in `components`; a list without a leader has a code of its own
+(`joint`); civic, local and candidate lists are `local`. Assignments of the smallest lists are based
+mostly on their name.
+
+`elections/suspect_rows.csv` lists 23 municipalities whose results for the Chamber and the Senate in
+the same year are so different that the source is probably wrong. They are kept as published.
 
 ## Publishing a data release
 

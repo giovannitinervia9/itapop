@@ -87,9 +87,10 @@ read_cached_file <- function(file) {
 #' `download_itapop()` implies consent to download and never prompts for
 #' confirmation. Download failures emit a message rather than an error.
 #'
-#' @param dataset Dataset specification created by an `istat_*()` constructor or [mef_income()],
-#'   such as [istat_population()]. Breakdown options have no effect because
-#'   cached files always contain the full detail.
+#' @param dataset Dataset specification created by an `istat_*()` constructor, [mef_income()] or
+#'   [eligendo_elections()], such as [istat_population()]. Breakdown options matter only for
+#'   [mef_income()] and [eligendo_elections()], where they choose the file; the other
+#'   files always contain the full detail.
 #' @param years Numeric vector of years to download. The default `NULL`
 #'   downloads every available year for the dataset.
 #'

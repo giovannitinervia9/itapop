@@ -1,0 +1,125 @@
+# 03_regional.R ----------------------------------------------------------------------
+# Votes by municipality and list in the regional elections, 1995-2025, on the
+# municipalities of the target configuration. In Trentino-Alto Adige these are the
+# elections of the two provincial councils. Run from the package
+# root. Writes in data-raw/intermediate/elections:
+#   regional_votes.qs2    votes by municipality and list, with the party of list_party.csv
+#                         and the candidate for president of the list;
+#   regional_turnout.qs2  electors, voters, blank ballots and valid votes by municipality;
+#   regional_matches.csv  municipality of the target configuration given to each name.
+# Missing: Sardinia, Valle d'Aosta, Sicily 1996, 2006 and 2022, Molise 2018 and 2023,
+# Marche 2020 and 2025, Friuli-Venezia Giulia before 2013, Trento before 2008 and in 2018
+# and 2023, Bolzano before 2008.
+
+source("data-raw/config.R")
+source("data-raw/elections/functions.R")
+source("data-raw/elections/02_regional_read.R")
+el_out <- file.path(int_dir, "elections")
+
+raw[, region_key := substr(key(fifelse(region %in% c("TRENTO", "BOLZANO"), "TRENTINO", region)), 1, 6)]
+raw[reg, on = "region_key", region_code := i.region_code]
+stopifnot(!anyNA(raw$region_code))
+# Every list and region has one election a year.
+raw[, station := fcoalesce(station, "")]
+stopifnot(!anyDuplicated(raw[list != ""], by = c("year", "region", "area", "province", "name", "code", "station", "list")))
+
+# Names of the municipalities --------------------------------------------------------
+aliases <- c(aliases, "POZZAGLIA SABINO" = "Pozzaglia Sabina", "CASTELLO LAVAZZO" = "Castellavazzo",
+             "BASTIA" = "Bastia Umbra", "CIVITELLA S. PAOLO" = "Civitella San Paolo",
+             "FORLI'-CESENA" = "Forl\u00ec", "VERBANO-CUSIO-OSSOLA" = "Verbania")
+ids <- unique(raw[, .(year, region, region_code, area, province, name, code)])
+ids[, `:=`(id = .I, name_key = key(fcoalesce(unname(aliases[name]), name)))]
+ids[!name_key %in% names_all$name_key, name_key := key(sub("/.*", "", name))]
+# Cortenuova (Bergamo) is written as Cortenova, which is in the province of Lecco.
+ids[name == "CORTENOVA" & province == "BERGAMO", name_key := key("Cortenuova")]
+lookup <- names_in_years(unique(raw$year))
+cand <- lookup[ids[is.na(code)], on = .(year, name_key), allow.cartesian = TRUE,
+               .(id, municipality_code, in_region = x.region_code == i.region_code)]
+cand <- unique(cand[in_region | municipality_code %in% moved_region])
+by_code <- cw[ids[!is.na(code)], on = .(code, from_year <= year, to_year >= year), .(id, municipality_code)]
+# The postal votes of Bolzano belong to no municipality.
+postal <- ids[code == 21120L, id]
+by_code <- by_code[!id %in% postal]
+cand <- rbind(cand[, .(id, municipality_code)], by_code)
+stopifnot(!anyDuplicated(cand$id), !anyNA(cand$municipality_code), setequal(cand$id, setdiff(ids$id, postal)))
+ids[cand, on = "id", municipality_code := i.municipality_code]
+# In the 2000 file the rows of Borgorose and Borgo Velino are exchanged: 730 and 3965
+# electors, against about 3700 and 750 in the other elections.
+borgo <- ids[, year == 2000 & municipality_code %in% ids[year == 2000 & name %in% c("BORGOROSE", "BORGO VELINO", "BORGOVELINO"), municipality_code]]
+stopifnot(sum(borgo) == 2)
+ids[borgo, municipality_code := rev(municipality_code)]
+raw[ids, on = .(year, region, area, province, name, code), `:=`(id = i.id, municipality_code = i.municipality_code)]
+stopifnot(!anyNA(raw$id))
+stopifnot(!anyDuplicated(ids[!is.na(municipality_code)], by = c("year", "region", "name", "municipality_code")))
+fwrite(ids[order(year, region, municipality_code), .(year, region, area, province, name, code, municipality_code)],
+       file.path(el_out, "regional_matches.csv"))
+
+# Lists ------------------------------------------------------------------------------
+parties <- fread("data-raw/elections/list_party.csv", encoding = "UTF-8", na.strings = NULL)[election == "regionali"]
+votes <- raw[list != "", .(votes = sum(votes)), by = .(year, region, region_code, municipality_code, list, candidate)]
+votes[parties, on = .(year, region, list), `:=`(party = i.party, type = i.type)]
+stopifnot(!anyNA(votes$party), !anyNA(votes$votes))
+totals <- votes[, .(votes = sum(votes)), by = .(year, region, list)]
+stopifnot(nrow(totals) == nrow(parties), totals[parties, on = .(year, region, list), all(votes == i.votes)])
+message("Postal votes of Bolzano, in no municipality: ", votes[is.na(municipality_code), paste(year, sum(votes), collapse = "; "), by = year][, paste(V1, collapse = "; ")])
+votes <- votes[!is.na(municipality_code)]
+stopifnot(!anyDuplicated(votes, by = c("year", "region", "municipality_code", "list")))
+
+# Turnout ----------------------------------------------------------------------------
+counts <- c("electors", "electors_male", "voters", "voters_male", "blank_ballots")
+units <- unique(raw[!is.na(municipality_code), c("year", "region", "region_code", "id", "municipality_code", "name", "station", counts), with = FALSE])
+stopifnot(!anyDuplicated(units, by = c("id", "station")))
+# Valid votes are those of the candidates, or of the lists where the candidates have none.
+by_list <- raw[list != "", .(list_votes = sum(votes)), by = .(id, station)]
+by_cand <- unique(raw[!is.na(candidate_votes), .(id, station, candidate, candidate_votes)])
+stopifnot(!anyDuplicated(by_cand, by = c("id", "station", "candidate")))
+by_cand <- by_cand[, .(valid_votes = sum(candidate_votes)), by = .(id, station)]
+units[by_list, on = .(id, station), list_votes := i.list_votes]
+units[by_cand, on = .(id, station), valid_votes := i.valid_votes]
+units[is.na(valid_votes) & region == "BOLZANO", valid_votes := list_votes]
+# The male electors and voters are zero where the source does not have them.
+units[electors_male == 0L & electors > 0L, `:=`(electors_male = NA, voters_male = NA)]
+# In 1995 the votes of the candidates of Albissola Marina and Albisola Superiore are
+# exchanged. In two municipalities of Piedmont in 2000 they are more than the voters.
+swap <- units[, year == 1995 & municipality_code %in% c(9003L, 9004L)]
+stopifnot(sum(swap) == 2)
+units[swap, valid_votes := rev(valid_votes)]
+too_many <- units[valid_votes > voters]
+message("Valid votes set to missing, more than the voters:")
+print(too_many[, .(year, region, name, voters, valid_votes, list_votes)])
+units[valid_votes > voters, valid_votes := NA]
+counts <- c(counts, "valid_votes", "list_votes")
+turnout <- units[, lapply(.SD, sum), by = .(year, region, region_code, municipality_code), .SDcols = counts]
+
+# Municipalities of the region without data: they were split off from others.
+targets <- rbind(mun[, .(region_code, municipality_code, province_code)])
+elections <- unique(units[, .(year, region, region_code)])
+grid <- targets[elections, on = "region_code", allow.cartesian = TRUE]
+grid <- grid[!(region == "TRENTO" & province_code != 22L) & !(region == "BOLZANO" & province_code != 21L)]
+absent <- grid[!turnout, on = .(year, region, municipality_code)]
+absent <- absent[!municipality_code %in% moved_region]   # They voted in the previous region.
+new_mun <- fread(file.path(out_dir, "new_municipalities.csv"))
+absent[new_mun, on = c(municipality_code = "new_code"), parent := i.parent_code]
+# Created before the first year of new_municipalities.csv.
+absent[municipality_code == 27044L, parent := 27042L]
+absent[municipality_code == 58122L, parent := 58059L]
+absent[mun, on = "municipality_code", name := i.municipality_name]
+turnout <- rbind(turnout, absent[, .(year, region, region_code, municipality_code)], fill = TRUE)
+turnout[, before_split := FALSE]
+turnout[absent[!is.na(parent)], on = .(year, region, municipality_code), before_split := TRUE]
+turnout[absent[!is.na(parent)], on = .(year, region, municipality_code = parent), before_split := TRUE]
+votes[turnout, on = .(year, region, municipality_code), before_split := i.before_split]
+message("Municipalities of the region with no data and not split off later:")
+print(absent[is.na(parent), .(year, region, municipality_code, name)], nrows = 200)
+
+# Checks -----------------------------------------------------------------------------
+stopifnot(sum(votes$votes) == raw[!is.na(municipality_code), sum(votes[list != ""])], !anyNA(votes$before_split))
+odd <- turnout[voters > electors | voters_male > voters | electors_male > electors | valid_votes + fcoalesce(blank_ballots, 0L) > voters | list_votes > valid_votes]
+message("Municipalities with inconsistent counts in the source: ", nrow(odd))
+print(merge(odd, mun[, .(municipality_code, municipality_name)], by = "municipality_code")[order(year, region)], nrows = 150)
+
+setkey(votes, year, region, municipality_code, party, list)
+setkey(turnout, year, region, municipality_code)
+qs_save(votes, file.path(el_out, "regional_votes.qs2"), compress_level = qs2_level, nthreads = qs2_threads)
+qs_save(turnout, file.path(el_out, "regional_turnout.qs2"), compress_level = qs2_level, nthreads = qs2_threads)
+message(sprintf("votes: %d rows; turnout: %d rows", nrow(votes), nrow(turnout)))

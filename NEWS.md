@@ -34,6 +34,10 @@
 * Added `mef_income()` for taxpayers and income by income class or source
   (2002-2024), from the tax returns published by the Ministry of Economy and Finance.
   The column `incomplete` marks sums that leave out values hidden for confidentiality.
+* Added `eligendo_elections()` for votes by party, list and candidate and for turnout in
+  the elections of the Chamber and the Senate (2006-2022), of the European Parliament
+  (2004-2024) and of the regions (1995-2025), with the lookup tables `parties` and
+  `election_lists`.
 * Updated the 2026 population figures to the ISTAT release of 17 December 2026,
   replacing the earlier estimate.
 * Added ISTAT SITUAS classifications to `municipalities`: `altitude_zone`,

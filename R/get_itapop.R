@@ -3,7 +3,7 @@
 #' Loads a requested dataset for the given years, downloads missing or
 #' outdated files when permitted, and aggregates counts to municipal,
 #' provincial, regional or national level. The dataset and its breakdowns are
-#' configured through a constructor, `istat_*()` or `mef_income()`:
+#' configured through a constructor, `istat_*()`, `mef_income()` or `eligendo_elections()`:
 #'
 #' - [istat_population()]: residents by sex, citizenship and age, 2002-2026;
 #' - [istat_balance()]: births, deaths, moves and other balance items, 2002-2025;
@@ -13,7 +13,9 @@
 #' - [istat_education()]: residents by educational attainment, sex and age group, 2018-2025;
 #' - [istat_employment()]: residents by activity status, sex and age group, 2018-2025 except 2020;
 #' - [istat_fragility()]: residents by class of the municipal fragility index, 2018-2023;
-#' - [mef_income()]: taxpayers and income by income class or source, 2002-2024.
+#' - [mef_income()]: taxpayers and income by income class or source, 2002-2024;
+#' - [eligendo_elections()]: electors, voters and votes by party or list in the general,
+#'   European and regional elections, 1995-2025.
 #'
 #' All years are aligned to the municipal boundaries in force on 1 January 2026
 #' so that counts remain comparable over time. Each constructor's help page
@@ -36,8 +38,8 @@
 #' an error because most of those provinces differ in boundaries from the
 #' provinces in the population files.
 #'
-#' @param dataset Dataset specification created by an `istat_*()` constructor or [mef_income()],
-#'   such as `istat_population(by = "sex")`.
+#' @param dataset Dataset specification created by an `istat_*()` constructor, [mef_income()] or
+#'   [eligendo_elections()], such as `istat_population(by = "sex")`.
 #' @param years Numeric vector of years, such as `2019:2024`. Duplicate entries
 #'   are ignored.
 #' @param geo_level Geographic aggregation level: `"municipality"` (default),
@@ -50,8 +52,8 @@
 #'   Unknown values raise an error. Filters apply before aggregation at every
 #'   `geo_level`: for example, `geo_level = "region"` with `province = "MI"`
 #'   aggregates only the province of Milano and labels it under its region.
-#' @param include_names Logical flag. When `TRUE` (default), area and country
-#'   names, and province abbreviations, are inserted alongside their codes.
+#' @param include_names Logical flag. When `TRUE` (default), area, country and
+#'   party names, and province abbreviations, are inserted alongside their codes.
 #' @param download Controls downloading of missing or outdated cache files:
 #'   `TRUE` downloads them, `FALSE` skips downloading, and `NULL` (default)
 #'   prompts in interactive sessions and skips downloading in non-interactive
@@ -91,6 +93,9 @@
 #' # Residents by educational attainment and taxpayers by income class, by region
 #' get_itapop(istat_education(), years = 2025, geo_level = "region")
 #' get_itapop(mef_income(by = "income_class"), years = 2024, geo_level = "region")
+#'
+#' # Votes by party in the 2024 European elections, by province
+#' get_itapop(eligendo_elections("europee"), years = 2024, geo_level = "province")
 #' }
 get_itapop <- function(
   dataset,
@@ -156,6 +161,8 @@ get_itapop <- function(
   setcolorder(agg, c(area_cols, dims, values))
   if (include_names) add_names(agg)
 
+  # Only regional elections have years without data for some areas.
+  if (!nrow(agg)) message("The chosen areas have no data in the chosen years.")
   if (as_data_frame) data.table::setDF(agg)
   agg[]
 }
@@ -176,7 +183,7 @@ sum_groups <- function(dt, by_cols, values, flags) {
   agg
 }
 
-# Adds the names of regions, provinces, municipalities and countries right after
+# Adds the names of regions, provinces, municipalities, countries and parties right after
 # the codes in `x`, keeping the order of the rows.
 add_names <- function(x) {
   add <- function(table, code, cols) {
@@ -190,5 +197,6 @@ add_names <- function(x) {
   add("provinces", "province_code", c("province_name", "province_abbreviation"))
   add("municipalities", "municipality_code", "municipality_name")
   add("countries", "country_code", "country_name")
+  add("parties", "party", "party_name")
   invisible(x)
 }

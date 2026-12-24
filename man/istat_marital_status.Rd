@@ -62,6 +62,7 @@ istat_marital_status(by = c("marital_status", "sex", "age"), age_breaks = c(0, 1
 }
 \seealso{
 Other datasets: 
+\code{\link{eligendo_elections}()},
 \code{\link{istat_balance}()},
 \code{\link{istat_education}()},
 \code{\link{istat_employment}()},

@@ -175,3 +175,52 @@
 #' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].
 #' @source \url{https://demo.istat.it/app/?i=RCS}
 "countries"
+
+#' Parties in the elections
+#'
+#' Reference table of the parties used by [eligendo_elections()]. A party is
+#' an entry chosen by `{itapop}` to follow the same political subject over time:
+#' it can be a party, a list presented by several parties without a leader, or a
+#' civic or local list. The Italian Socialist Party and the list "Zaia Presidente"
+#' are both entries.
+#'
+#' @format A data frame with 711 rows and 4 variables:
+#' \describe{
+#'   \item{party}{Code of the party, such as \code{"PD"} (character).}
+#'   \item{party_name}{Name in Italian (character).}
+#'   \item{predecessors}{Codes of the parties that merged into it or changed name,
+#'     separated by semicolons, or \code{NA} (character).}
+#'   \item{split_from}{Code of the party it split from, or \code{NA} (character).}
+#' }
+#' @section License:
+#' Compiled by `{itapop}` and released under CC BY 4.0; see [itapop-package].
+#' @seealso [election_lists] for the lists of each party.
+"parties"
+
+#' Lists in the elections and their parties
+#'
+#' The party assigned by `{itapop}` to every list in the elections of
+#' [eligendo_elections()]. The table can be edited and joined to the votes by list to
+#' group the lists in a different way.
+#'
+#' @format A data frame with 2,415 rows and 7 variables:
+#' \describe{
+#'   \item{election}{\code{"camera"}, \code{"senato"}, \code{"europee"} or \code{"regionali"} (factor).}
+#'   \item{year}{Year of the election (integer).}
+#'   \item{area}{Part of Italy where the list had this name, in Italian: a region, a
+#'     province for Trento and Bolzano, or a larger area in the other elections (character).}
+#'   \item{list}{Name of the list in the source (character).}
+#'   \item{party}{Code of the party, matching [parties] (character).}
+#'   \item{type}{\code{"party"} for the list of one party, \code{"led"} for a list of several
+#'     parties led by the one in \code{party}, \code{"joint"} for a list of several parties
+#'     without a leader, \code{"local"} for civic, local and candidate lists (character).}
+#'   \item{components}{Codes of the parties known to be in the list, usually including the one
+#'     that leads it, separated by semicolons, or \code{NA} (character). Those that never had a list
+#'     of their own are not in [parties].}
+#' }
+#' @section License:
+#' Based on data of the Ministry of the Interior and of the regions, released under open
+#' licenses and modified; see [itapop-package].
+#' @source Ministry of the Interior, Eligendo (<https://elezionistorico.interno.gov.it>), and
+#'   the regional sources listed in [eligendo_elections()].
+"election_lists"

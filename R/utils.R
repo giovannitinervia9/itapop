@@ -59,6 +59,7 @@ utils::globalVariables(c(
   ".", "from_year", "to_year", "x.municipality_code", "year", "municipality_code", "country_code", "age",
   "age_group", "population_jan_1", "households", "household_population", "average_household_size", ".empty", ".only_empty",
   "fragility_index", "index_weight", "population_dec_31",
+  "electors", "voters", "turnout", "turnout_base", "votes", "vote_share",
   "release_files"
 ))
 

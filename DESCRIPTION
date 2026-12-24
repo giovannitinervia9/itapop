@@ -12,7 +12,9 @@ Description: Provides ISTAT (Italian National Institute of Statistics)
     birth, marital status, educational attainment, activity status, class of
     municipal fragility, annual demographic balance and households. Also
     provides taxpayers and income from
-    the tax returns published by the Italian Ministry of Economy and Finance.
+    the tax returns published by the Italian Ministry of Economy and Finance, and
+    votes and turnout in general, European and regional elections from the
+    Italian Ministry of the Interior and regional sources.
     Every year is harmonized to the municipal boundaries in force on 1 January 2026
     using ISTAT records of administrative changes (mergers, incorporations and
     province transfers) so that municipal series stay comparable over time.

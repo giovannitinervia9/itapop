@@ -8,7 +8,8 @@
 municipalities: resident population by sex, citizenship, age, marital status and
 country of origin, educational attainment and activity status, together with the
 annual demographic balance and household counts. It also includes taxpayers and
-income from the tax returns published by the Ministry of Economy and Finance (MEF).
+income from the tax returns published by the Ministry of Economy and Finance (MEF),
+and the results of general, European and regional elections.
 
 All series are harmonized to the 7,896 municipalities in force on 1 January 2026.
 Wherever municipalities merged in the past, their counts are summed across every
@@ -24,7 +25,7 @@ pak::pak("giovannitinervia9/itapop")
 ## Quick start and datasets
 
 All data retrieval goes through `get_itapop()`. Its first argument is an
-constructor, `istat_*()` or `mef_income()`, specifying which dataset and demographic breakdowns to
+constructor, `istat_*()`, `mef_income()` or `eligendo_elections()`, specifying which dataset and demographic breakdowns to
 load; the remaining arguments choose the years, geographic aggregation level
 (`geo_level`) and area filters.
 
@@ -37,11 +38,14 @@ get_itapop(istat_population(), years = 2026, geo_level = "region")
 # Italy by year, sex and single year of age
 get_itapop(istat_population(by = c("sex", "age")), years = 2002:2026, geo_level = "national")
 
+# Votes by party in the 2024 European elections, by province
+get_itapop(eligendo_elections("europee"), years = 2024, geo_level = "province")
+
 # Births, deaths and moves of Italian and foreign residents, by municipality of Sicilia
 get_itapop(istat_balance(by = "citizenship"), years = 2025, region = "Sicilia")
 ```
 
-Nine datasets are available:
+Ten datasets are available:
 
 | Constructor | Content | Years | Available `by` breakdowns |
 |---|---|---|---|
@@ -54,10 +58,12 @@ Nine datasets are available:
 | `istat_employment()` | Residents aged 15 and over by activity status on 31 December | 2018-2019, 2021-2025 | `activity_status`, `sex`, `age` |
 | `istat_fragility()` | Municipal fragility index, and residents by class of the index on 31 December | 2021-2023, or 2018-2019 and 2021-2022 in the earlier series | `fragility_class` |
 | `mef_income()` | Taxpayers and income from tax returns | 2002-2024 | `income_class` or `income_source` |
+| `eligendo_elections()` | Votes by party or list, and turnout, in elections | 1995-2025, only years with elections | `party`, `list`, `candidate` (regional elections) |
 
 Any breakdown omitted from `by` is summed out. By default, `istat_population()`,
 `istat_balance()` and `mef_income()` return totals, whereas the other datasets keep
-their main breakdown, such as `"country"` in `istat_origin()`. Each constructor's help
+their main breakdown, such as `"country"` in `istat_origin()` or `"party"` in
+`eligendo_elections()`. Each constructor's help
 page (for example `?istat_balance`) documents its columns and caveats.
 `get_itapop()` returns a `data.frame` with one row per group and area names
 placed next to their codes.
@@ -70,7 +76,7 @@ to foreign citizenships by region.
 
 The full collection of data files is hosted in a
 [GitHub release](https://github.com/giovannitinervia9/itapop/releases/tag/v0.2.0-data)
-and totals 153 MB (0.3 to 7 MB per file). Files are downloaded on first use and
+and totals 157 MB (0.3 to 7 MB per file). Files are downloaded on first use and
 stored locally in `tools::R_user_dir("itapop", "cache")`. Interactive sessions
 ask for confirmation before downloading, while non-interactive scripts require
 `download = TRUE`. Whenever a newer version of `{itapop}` updates a file, the
@@ -271,6 +277,11 @@ and `regions` list the 2026 codes and names.
 - Taxpayers and income:
   [income tax returns by municipality](https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes)
   of the MEF Department of Finance.
+- Elections: [Eligendo](https://elezionistorico.interno.gov.it), the archive of the
+  Ministry of the Interior, and the open data of
+  [Friuli-Venezia Giulia](https://www.dati.friuliveneziagiulia.it),
+  [Sicilia](https://dati.regione.sicilia.it), [Trento](https://dati.trentino.it) and
+  [Bolzano](https://data.civis.bz.it) for their own elections.
 - Municipal fragility: composite index of municipal fragility (IFC), from IstatData.
 - Administrative codes and changes:
   [list of municipalities and administrative changes since 1991](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/).
@@ -321,6 +332,11 @@ Four limitations remain in the municipal series:
 Income data have limitations of their own, such as values hidden for confidentiality
 and changes in tax rules: see `?mef_income`.
 
+Election files have no ISTAT codes, so municipalities are matched by name. Votes are
+published by list, not by party: `{itapop}` assigns each list to a party, and the table
+`election_lists` shows every choice so that lists can be grouped differently. Some regional
+elections are not available: see `?eligendo_elections`.
+
 The scripts that rebuild the data from the source files and the full table of code
 conversions are in [`data-raw/`](data-raw/README.md).
 
@@ -343,12 +359,19 @@ released under
 [Creative Commons Attribution 3.0 Italy](https://creativecommons.org/licenses/by/3.0/it/)
 (CC BY 3.0 IT) and modified in the same way.
 
+Election data are based on the open data of the Ministry of the Interior, Regione Siciliana
+and the provinces of Trento and Bolzano (CC BY 4.0 or public domain) and of Regione
+Friuli-Venezia Giulia (IODL 2.0), modified in the same way and with parties assigned to the
+lists by `{itapop}`.
+
 Works that use the data must credit the source, link to the license and state that the
 data were modified. For example:
 
 > Source: ISTAT data (CC BY 4.0), harmonized with the R package itapop.
 >
 > Source: MEF - Dipartimento delle Finanze data (CC BY 3.0 IT), harmonized with the R package itapop.
+>
+> Source: Ministero dell'Interno, Eligendo data (CC BY 4.0), harmonized with the R package itapop.
 
-`{itapop}` is an independent project. ISTAT and the MEF have not reviewed or endorsed the package
+`{itapop}` is an independent project. ISTAT, the MEF and the other sources have not reviewed or endorsed the package
 or the changes made to the data.

@@ -17,8 +17,8 @@ get_itapop(
 )
 }
 \arguments{
-\item{dataset}{Dataset specification created by an \verb{istat_*()} constructor or \code{\link[=mef_income]{mef_income()}},
-such as \code{istat_population(by = "sex")}.}
+\item{dataset}{Dataset specification created by an \verb{istat_*()} constructor, \code{\link[=mef_income]{mef_income()}} or
+\code{\link[=eligendo_elections]{eligendo_elections()}}, such as \code{istat_population(by = "sex")}.}
 
 \item{years}{Numeric vector of years, such as \code{2019:2024}. Duplicate entries
 are ignored.}
@@ -35,8 +35,8 @@ Unknown values raise an error. Filters apply before aggregation at every
 \code{geo_level}: for example, \code{geo_level = "region"} with \code{province = "MI"}
 aggregates only the province of Milano and labels it under its region.}
 
-\item{include_names}{Logical flag. When \code{TRUE} (default), area and country
-names, and province abbreviations, are inserted alongside their codes.}
+\item{include_names}{Logical flag. When \code{TRUE} (default), area, country and
+party names, and province abbreviations, are inserted alongside their codes.}
 
 \item{download}{Controls downloading of missing or outdated cache files:
 \code{TRUE} downloads them, \code{FALSE} skips downloading, and \code{NULL} (default)
@@ -58,7 +58,7 @@ years can be loaded, \code{get_itapop()} returns \code{NULL}.
 Loads a requested dataset for the given years, downloads missing or
 outdated files when permitted, and aggregates counts to municipal,
 provincial, regional or national level. The dataset and its breakdowns are
-configured through a constructor, \verb{istat_*()} or \code{mef_income()}:
+configured through a constructor, \verb{istat_*()}, \code{mef_income()} or \code{eligendo_elections()}:
 }
 \details{
 \itemize{
@@ -70,7 +70,9 @@ configured through a constructor, \verb{istat_*()} or \code{mef_income()}:
 \item \code{\link[=istat_education]{istat_education()}}: residents by educational attainment, sex and age group, 2018-2025;
 \item \code{\link[=istat_employment]{istat_employment()}}: residents by activity status, sex and age group, 2018-2025 except 2020;
 \item \code{\link[=istat_fragility]{istat_fragility()}}: residents by class of the municipal fragility index, 2018-2023;
-\item \code{\link[=mef_income]{mef_income()}}: taxpayers and income by income class or source, 2002-2024.
+\item \code{\link[=mef_income]{mef_income()}}: taxpayers and income by income class or source, 2002-2024;
+\item \code{\link[=eligendo_elections]{eligendo_elections()}}: electors, voters and votes by party or list in the general,
+European and regional elections, 1995-2025.
 }
 
 All years are aligned to the municipal boundaries in force on 1 January 2026
@@ -116,6 +118,9 @@ get_itapop(istat_origin(type = "birth", countries = c("Romania", "Marocco")),
 # Residents by educational attainment and taxpayers by income class, by region
 get_itapop(istat_education(), years = 2025, geo_level = "region")
 get_itapop(mef_income(by = "income_class"), years = 2024, geo_level = "region")
+
+# Votes by party in the 2024 European elections, by province
+get_itapop(eligendo_elections("europee"), years = 2024, geo_level = "province")
 }
 }
 \seealso{

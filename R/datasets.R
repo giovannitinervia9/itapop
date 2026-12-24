@@ -35,6 +35,8 @@ employment_class <- S7::new_class("istat_employment", package = "itapop", parent
 fragility_class <- S7::new_class("istat_fragility", package = "itapop", parent = itapop_dataset,
                                  properties = list(base = S7::class_integer))
 income_class <- S7::new_class("mef_income", package = "itapop", parent = itapop_dataset)
+election_class <- S7::new_class("eligendo_elections", package = "itapop", parent = itapop_dataset,
+                                properties = list(election = S7::class_character))
 
 # Descriptions ---------------------------------------------------------------------
 
@@ -125,6 +127,28 @@ S7::method(dataset_spec, income_class) <- function(x) {
        file = function(year) rep(paste0(if (detail) by[1] else "income_total", ".qs2"), length(year)))
 }
 
+election_years <- list(
+  camera = c(2006L, 2008L, 2013L, 2018L, 2022L),
+  senato = c(2006L, 2008L, 2013L, 2018L, 2022L),
+  europee = c(2004L, 2009L, 2014L, 2019L, 2024L),
+  regionali = c(1995L, 2000L, 2001L, 2005L, 2006L, 2008L, 2010:2015, 2017:2021, 2023:2025)
+)
+
+# Votes and turnout are in separate files: electors and voters belong to no list.
+# `turnout_base` is only used to calculate the turnout.
+S7::method(dataset_spec, election_class) <- function(x) {
+  election <- x@election
+  detail <- length(x@by) > 0
+  what <- c(camera = "elections of the Chamber of Deputies", senato = "elections of the Senate",
+            europee = "European elections", regionali = "regional elections")[[election]]
+  list(title = paste(if (detail) "Votes in the" else "Electors and voters in the", what), years = election_years[[election]],
+       dims = c("party", "list", if (election == "regionali") "candidate"),
+       values = if (detail) "votes" else c("electors", "electors_male", "voters", "voters_male", "turnout", "turnout_base",
+                                           "blank_ballots", "valid_votes", "list_votes"),
+       flag = "before_split", marks = if (!detail) "incomplete",
+       file = function(year) rep(sprintf("election_%s_%s.qs2", if (detail) "votes" else "turnout", election), length(year)))
+}
+
 # Special treatment ------------------------------------------------------------------
 
 # Changes the detailed data of one file before they are summed.
@@ -169,6 +193,24 @@ S7::method(finish_data, fragility_class) <- function(x, agg, area_cols, group_co
   agg[, fragility_index := fragility_index / index_weight]
   agg[, index_weight := NULL]
   drop_empty(agg, is.na(agg$population_dec_31), area_cols)
+}
+
+# The turnout of an area leaves out municipalities without electors or voters.
+S7::method(prepare_data, election_class) <- function(x, dt) {
+  if (length(x@by)) return(dt)
+  dt[, turnout := fifelse(is.na(electors), NA_integer_, voters)]
+  dt[, turnout_base := fifelse(is.na(voters), NA_integer_, electors)]
+}
+
+S7::method(finish_data, election_class) <- function(x, agg, area_cols, group_cols) {
+  if (!length(x@by)) {
+    agg[, turnout := 100 * turnout / turnout_base]
+    agg[, turnout_base := NULL]
+    return(agg)
+  }
+  agg <- drop_empty(agg, is.na(agg$votes), area_cols)
+  agg[, vote_share := 100 * votes / sum(votes), by = area_cols]
+  agg
 }
 
 # Drops the rows marked as `empty`, unless an area has no others.
@@ -245,11 +287,12 @@ S7::method(print, itapop_dataset) <- function(x, ...) {
 as_dataset <- function(x) {
   if (is.function(x)) {
     constructors <- list(istat_population, istat_balance, istat_origin, istat_marital_status, istat_households,
-                         istat_education, istat_employment, istat_fragility, mef_income)
+                         istat_education, istat_employment, istat_fragility, mef_income, eligendo_elections)
     if (any(vapply(constructors, identical, logical(1), x))) x <- x()
   }
   if (!S7::S7_inherits(x, itapop_dataset)) {
-    stop("`dataset` must be created by an istat_*() function or mef_income(), such as istat_population().", call. = FALSE)
+    stop("`dataset` must be created by an istat_*() function, mef_income() or eligendo_elections(), such as istat_population().",
+         call. = FALSE)
   }
   S7::validate(x)
   x

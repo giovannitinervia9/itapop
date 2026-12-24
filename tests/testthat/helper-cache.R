@@ -141,3 +141,24 @@ fake_fragility <- function() {
                          fragility_index = c(95, 110, NA, 117, 96, NA, 99),
                          before_split = c(TRUE, TRUE, TRUE, FALSE, FALSE, FALSE, FALSE))
 }
+
+# Two lists of the same party in Milano, no votes in Baranzate, and a list without a
+# candidate in Napoli.
+fake_votes <- function(y = 2023L) {
+  code <- c(15146L, 15146L, 15146L, 15250L, 63049L)
+  data.table::data.table(year = y, region_code = fake_areas(code)$region_code, province_code = fake_areas(code)$province_code,
+                         municipality_code = code, party = c("PD", "PD", "FDI", NA, "PD"),
+                         list = c("PD", "PD - ALTRI", "FRATELLI D'ITALIA", NA, "PD"),
+                         candidate = c("ROSSI", "ROSSI", "BIANCHI", NA, NA), votes = c(30L, 10L, 60L, NA, 100L),
+                         before_split = code != 63049L)
+}
+
+# Napoli has no voters.
+fake_turnout <- function(y = 2023L) {
+  code <- c(15146L, 15250L, 63049L)
+  data.table::data.table(year = y, region_code = fake_areas(code)$region_code, province_code = fake_areas(code)$province_code,
+                         municipality_code = code, electors = c(200L, NA, 300L), electors_male = c(90L, NA, 140L),
+                         voters = c(120L, NA, NA), voters_male = c(50L, NA, NA), blank_ballots = c(5L, NA, 4L),
+                         valid_votes = c(110L, NA, 105L), list_votes = c(100L, NA, 100L),
+                         incomplete = c(FALSE, FALSE, TRUE), before_split = code != 63049L)
+}

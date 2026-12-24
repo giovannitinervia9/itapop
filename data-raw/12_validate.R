@@ -334,6 +334,27 @@ sh <- fr[["2021"]][year == 2023, .(high = 100 * sum(population_dec_31[fragility_
 message(sprintf("Residents in classes 9-10 and 1-2 in 2023: %.2f%%, %.2f%%", sh$high, sh$low))
 ok(round(sh$high, 1) == 9.2 && round(sh$low, 1) == 41.7, "residents by fragility class match the ISTAT publication")
 
+# Elections -----------------------------------------------------------------------
+election_data <- function(what, e) qs_read(file.path(out_dir, sprintf("election_%s_%s.qs2", what, e)))
+env <- new.env()
+load("data/parties.rda", envir = env)
+for (e in c("camera", "senato", "europee", "regionali")) {
+  v <- election_data("votes", e)
+  t <- election_data("turnout", e)
+  ok(!anyDuplicated(v, by = c("year", "municipality_code", "list")) && !anyDuplicated(t, by = c("year", "municipality_code")) &&
+       (e == "regionali" || all(t[, .N, by = year]$N == n_mun)), paste(e, "elections have every municipality once"))
+  ok(all(v$party %in% c(env$parties$party, NA)) && v[, all(is.na(party) == is.na(votes))], paste(e, "elections have a party for every list"))
+  s <- v[, .(votes = sum(votes)), by = .(year, municipality_code)][t, on = .(year, municipality_code)]
+  ok(s[, identical(votes, list_votes)], paste("votes and turnout agree in the", e, "elections"))
+  ok(t[is.na(list_votes), all(before_split | incomplete)], paste("missing results of the", e, "elections are marked"))
+  p <- d[, .(pop = sum(population_jan_1)), by = .(year, municipality_code)][t, on = .(year, municipality_code), nomatch = NULL]
+  # Electors of regional elections include citizens living abroad, many in Molise and Basilicata.
+  ok(p[!is.na(electors), sum(electors) / sum(pop), by = year][, all(between(V1, 0.7, if (e == "regionali") 1.1 else 0.9))], paste("electors are plausible in the", e, "elections"))
+}
+# National turnout published by the Ministry of the Interior, without votes abroad.
+s <- election_data("turnout", "camera")[, .(rate = round(100 * sum(voters, na.rm = TRUE) / sum(electors, na.rm = TRUE), 2)), keyby = year]
+message("Turnout for the Chamber: ", paste(s$year, s$rate, collapse = ", "))
+
 # Flag large year-on-year changes for manual review -----------------------------
 tot <- d[, .(p = sum(population_jan_1)), by = .(municipality_code, year)][order(municipality_code, year)]
 tot[, prev := shift(p), by = municipality_code]

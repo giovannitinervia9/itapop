@@ -167,3 +167,43 @@ test_that("residents are summed by fragility class", {
   expect_error(get_itapop(istat_fragility(base = 2018), 2023), "2023. Available years are 2018-2019, 2021-2022")
   expect_error(istat_fragility(base = 2020), "must be 2021 or 2018")
 })
+
+test_that("votes are summed by party, list and candidate", {
+  local_fake_cache(other = list(election_votes_regionali.qs2 = fake_votes()))
+  mun <- get_itapop(eligendo_elections("regionali"), 2023)
+  expect_identical(mun$municipality_code, c(15146L, 15146L, 15250L, 63049L))
+  expect_identical(mun$party, c("FDI", "PD", NA, "PD"))
+  expect_identical(mun$party_name[1:3], c("Fratelli d'Italia", "Partito Democratico", NA))
+  expect_identical(mun$votes, c(60L, 40L, NA, 100L))
+  expect_equal(mun$vote_share, c(60, 40, NA, 100))
+  # Municipalities without votes have no row in larger areas.
+  nat <- get_itapop(eligendo_elections("regionali", by = c("candidate", "list")), 2023, "national")
+  expect_named(nat, c("year", "candidate", "list", "votes", "vote_share"))
+  expect_equal(sum(nat$vote_share), 100)
+  cand <- get_itapop(eligendo_elections("regionali", by = "candidate"), 2023, "national")
+  expect_identical(cand$votes[match(c("ROSSI", "BIANCHI", NA), cand$candidate)], c(40L, 60L, 100L))
+})
+
+test_that("turnout leaves out municipalities without voters", {
+  local_fake_cache(other = list(election_turnout_regionali.qs2 = fake_turnout()))
+  mun <- get_itapop(eligendo_elections("regionali", by = NULL), 2023)
+  expect_equal(mun$turnout, c(60, NA, NA))
+  expect_identical(mun$incomplete, c(FALSE, FALSE, TRUE))
+  nat <- get_itapop(eligendo_elections("regionali", by = NULL), 2023, "national")
+  expect_named(nat, c("year", "electors", "electors_male", "voters", "voters_male", "turnout", "blank_ballots",
+                      "valid_votes", "list_votes", "incomplete"))
+  expect_identical(nat$electors, 500L)
+  expect_equal(nat$turnout, 60)
+  expect_true(nat$incomplete)
+  expect_message(none <- get_itapop(eligendo_elections("regionali", by = NULL), 2023, region = "Lazio"), "have no data")
+  expect_identical(nrow(none), 0L)
+})
+
+test_that("elections check their options", {
+  expect_error(eligendo_elections("comunali"), "must be one of")
+  expect_error(eligendo_elections("camera", by = "candidate"), "eligendo_elections\\(\\) accepts")
+  expect_error(get_itapop(eligendo_elections("europee"), 2022), "2004, 2009, 2014, 2019, 2024")
+  expect_output(print(eligendo_elections("senato", by = NULL)), "none \\(totals\\)")
+  expect_true(all(election_lists$party %in% parties$party))
+  expect_false(anyDuplicated(parties$party) > 0)
+})

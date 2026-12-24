@@ -55,6 +55,7 @@ test_that("the list of release files covers every dataset", {
                   istat_marital_status(), istat_households(), istat_education(), istat_employment(),
                   istat_fragility(), istat_fragility(base = 2018),
                   mef_income(), mef_income(by = "income_class"), mef_income(by = "income_source"))
+  for (e in names(election_years)) objects <- c(objects, eligendo_elections(e), eligendo_elections(e, by = NULL))
   files <- unlist(lapply(objects, function(x) unique(dataset_spec(x)$file(dataset_spec(x)$years))))
   expect_setequal(files, release_files$file)
   expect_false(anyDuplicated(release_files$file) > 0)

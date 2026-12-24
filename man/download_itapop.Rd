@@ -7,9 +7,10 @@
 download_itapop(dataset, years = NULL)
 }
 \arguments{
-\item{dataset}{Dataset specification created by an \verb{istat_*()} constructor or \code{\link[=mef_income]{mef_income()}},
-such as \code{\link[=istat_population]{istat_population()}}. Breakdown options have no effect because
-cached files always contain the full detail.}
+\item{dataset}{Dataset specification created by an \verb{istat_*()} constructor, \code{\link[=mef_income]{mef_income()}} or
+\code{\link[=eligendo_elections]{eligendo_elections()}}, such as \code{\link[=istat_population]{istat_population()}}. Breakdown options matter only for
+\code{\link[=mef_income]{mef_income()}} and \code{\link[=eligendo_elections]{eligendo_elections()}}, where they choose the file; the other
+files always contain the full detail.}
 
 \item{years}{Numeric vector of years to download. The default \code{NULL}
 downloads every available year for the dataset.}

@@ -14,7 +14,7 @@ ggplot2::theme_set(ggplot2::theme_minimal(base_size = 12))
 ```
 
 `{itapop}` provides ISTAT demographic data for Italian municipalities from 2002
-onward, harmonized to the 7,896 municipalities in force on 1 January 2026 so
+onward, with income from tax returns and election results, harmonized to the 7,896 municipalities in force on 1 January 2026 so
 that counts remain comparable across years despite mergers and code changes.
 
 This vignette has two parts. The **Guide** introduces the main functions of
@@ -38,14 +38,14 @@ options(pillar.sigfig = 4)   # prints tibbles with one more digit
 # Guide
 
 Every data query in `{itapop}` splits into two steps. First, a constructor
-(`istat_*()` or `mef_income()`) describes what to load: which of the nine datasets to
+(`istat_*()`, `mef_income()` or `eligendo_elections()`) describes what to load: which of the ten datasets to
 use and which breakdowns to keep. Second, `get_itapop()` takes that
 specification, chooses the years, geographic aggregation level and optional area
 filters, loads the required files and returns the aggregated table.
 
 ## Choosing a dataset
 
-`{itapop}` provides nine datasets, each configured by its own constructor:
+`{itapop}` provides ten datasets, each configured by its own constructor:
 
 | Constructor | Content | Years | Available `by` breakdowns | Default `by` |
 |---|---|---|---|---|
@@ -58,6 +58,7 @@ filters, loads the required files and returns the aggregated table.
 | `istat_employment()` | Residents aged 15 and over by activity status on 31 December | 2018-2019, 2021-2025 | `activity_status`, `sex`, `age` | `"activity_status"` |
 | `istat_fragility()` | Municipal fragility index, and residents by class of the index on 31 December | 2021-2023, or 2018-2019 and 2021-2022 in the earlier series | `fragility_class` | `"fragility_class"` |
 | `mef_income()` | Taxpayers and income from tax returns | 2002-2024 | `income_class` or `income_source` | `NULL` (totals) |
+| `eligendo_elections()` | Votes by party or list, and turnout, in elections | 1995-2025, only years with elections | `party`, `list`, `candidate` (regional elections) | `"party"` |
 
 Calling a constructor creates a specification object without downloading or
 reading any data, so a query definition can be inspected or reused before
@@ -447,10 +448,55 @@ for 57,015 taxpayers and 15.61 billion euros; `incomplete` is `TRUE` for
 
 See `?mef_income` for further caveats.
 
+### Elections
+
+`eligendo_elections()` returns the results of the elections of the Chamber of Deputies
+(`"camera"`, the default), the Senate (`"senato"`), the European Parliament
+(`"europee"`) and the regions (`"regionali"`). Only years with an election are
+available. With `by = NULL` it returns electors, voters, turnout and ballots:
+
+```{r turnout}
+get_itapop(eligendo_elections("camera", by = NULL), years = c(2006, 2008, 2013, 2018, 2022), geo_level = "national") |>
+  select(year, electors, voters, turnout, blank_ballots)
+```
+
+By default, it returns votes by party. The most voted party of each region in the 2024
+European elections is:
+
+```{r party}
+get_itapop(eligendo_elections("europee"), years = 2024, geo_level = "region") |>
+  group_by(region_name) |>
+  slice_max(votes) |>
+  ungroup() |>
+  select(region_name, party, votes, vote_share) |>
+  arrange(desc(vote_share))
+```
+
+The source publishes votes by list, and `{itapop}` assigns each list to a party. The
+table `election_lists` shows these choices, including the parties in each joint list:
+
+```{r lists}
+election_lists |>
+  filter(election == "europee", year == 2024, type != "party") |>
+  select(list, party, type, components)
+```
+
+Three points matter when comparing elections:
+
+- A list of several parties counts entirely under the party that leads it, or under a
+  code of its own when it has no leader: the votes of its single parties are unknown.
+  `by = c("party", "list")` keeps the lists, to group them in a different way.
+- In regional elections, lists named after a candidate can take many votes from the
+  parties that support them. `by = "candidate"` sums the lists that supported the same
+  candidate.
+- Regions vote in different years, and some elections are not available.
+
+See `?eligendo_elections` for the missing elections and the problems of the source.
+
 ## Downloading and storing the files
 
 Data files are not shipped inside the installed package. They are hosted in a
-GitHub release (153 MB in total across all files, 0.3 to 7 MB per file),
+GitHub release (157 MB in total across all files, 0.3 to 7 MB per file),
 downloaded on first use and cached locally in `tools::R_user_dir("itapop",
 "cache")`. Cached files are verified by MD5 checksum, so any file updated by a
 newer version of `{itapop}` or damaged on disk is downloaded again under the
@@ -462,8 +508,8 @@ non-interactive ones, `TRUE` downloads missing or outdated files without asking,
 and `FALSE` uses only files already on disk. Two helper functions manage the
 cache directly: `download_itapop(dataset, years = NULL)` fetches files ahead of
 time without prompting (defaulting to all available years of the dataset;
-breakdown options in `dataset` have no effect because cached files always hold
-full detail), and `clear_itapop_cache()` deletes all cached `.qs2` files on disk
+breakdown options in `dataset` matter only for `mef_income()` and
+`eligendo_elections()`, where they choose the file), and `clear_itapop_cache()` deletes all cached `.qs2` files on disk
 (including any left by earlier versions of `{itapop}`). Download failures emit a
 message rather than an error and never leave partial files in the cache.
 

@@ -65,6 +65,7 @@ istat_population(by = c("sex", "age"), age_breaks = c(0, 15, 65))
 }
 \seealso{
 Other datasets: 
+\code{\link{eligendo_elections}()},
 \code{\link{istat_balance}()},
 \code{\link{istat_education}()},
 \code{\link{istat_employment}()},

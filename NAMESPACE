@@ -2,6 +2,7 @@
 
 export(clear_itapop_cache)
 export(download_itapop)
+export(eligendo_elections)
 export(get_itapop)
 export(harmonize_codes)
 export(istat_balance)

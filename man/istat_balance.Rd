@@ -83,6 +83,7 @@ istat_balance(by = "citizenship")
 }
 \seealso{
 Other datasets: 
+\code{\link{eligendo_elections}()},
 \code{\link{istat_education}()},
 \code{\link{istat_employment}()},
 \code{\link{istat_fragility}()},

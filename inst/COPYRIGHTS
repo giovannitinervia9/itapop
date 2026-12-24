@@ -10,7 +10,7 @@ municipality_crosswalk, countries), the data files published in the GitHub
 releases of the package and downloaded by it, and the tables in the data-raw
 folder of the source repository are based on data published by ISTAT, the Italian
 National Institute of Statistics (Istituto Nazionale di Statistica), except the
-income data described in the next section.
+income and election data described in the next sections.
 
 Source:   ISTAT, https://www.istat.it
 License:  Creative Commons Attribution 4.0 International (CC BY 4.0)
@@ -76,10 +76,50 @@ The modified income data are released under CC BY 3.0 IT. Works that use them mu
 credit MEF - Dipartimento delle Finanze as the source, link to the license and state
 that the data were modified.
 
+Election data
+-------------
+The files election_votes_*.qs2 and election_turnout_*.qs2, the tables parties and
+election_lists, and the files in data-raw/elections are based on the results of elections
+published by the following sources.
+
+Source:   Ministero dell'Interno, Eligendo, https://elezionistorico.interno.gov.it
+          (general, European and regional elections)
+License:  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Terms:    https://www.interno.gov.it/it/note-legali
+
+Source:   Regione Siciliana, https://dati.regione.sicilia.it
+          (regional elections of 2008, 2012 and 2017)
+License:  CC BY 4.0
+
+Source:   Provincia autonoma di Trento, https://dati.trentino.it
+          (provincial elections of 2008 and 2013)
+License:  CC BY 4.0
+
+Source:   Provincia autonoma di Bolzano, https://data.civis.bz.it
+          (provincial elections of 2008, 2013, 2018 and 2023)
+License:  CC BY 4.0 for 2008 and 2013, public domain for 2018 and 2023
+
+Source:   Regione Autonoma Friuli-Venezia Giulia, https://www.dati.friuliveneziagiulia.it
+          (regional elections of 2013, 2018 and 2023)
+License:  Italian Open Data License 2.0 (IODL 2.0), https://www.dati.gov.it/iodl/2.0/
+
+Changes made to the original data:
+- municipalities were matched by name to those existing on 1 January 2026, and votes,
+  electors and ballots were summed;
+- itapop assigned a party to every list;
+- values exchanged between municipalities in the source were corrected in a few cases,
+  and a few impossible values were set to missing;
+- postal votes of Bolzano, which belong to no municipality, were left out;
+- turnout and shares of votes were calculated;
+- only some of the variables were kept, with columns and categories renamed.
+
+The modified election data are released under CC BY 4.0. Works that use them must credit
+the source, link to its license and state that the data were modified.
+
 Disclaimer
 ----------
-itapop is an independent project. ISTAT, the MEF and the Department for Cohesion Policies
-have not reviewed or endorsed the package or the changes made to the data, and are
+itapop is an independent project. ISTAT, the MEF, the Department for Cohesion Policies and
+the sources of the election data have not reviewed or endorsed the package or the changes made to the data, and are
 not responsible for them. The data are provided without warranties of any kind.
 
 Logo

@@ -64,6 +64,7 @@ istat_education(by = c("education", "sex", "age"))
 }
 \seealso{
 Other datasets: 
+\code{\link{eligendo_elections}()},
 \code{\link{istat_balance}()},
 \code{\link{istat_employment}()},
 \code{\link{istat_fragility}()},

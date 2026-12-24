@@ -31,7 +31,9 @@ multiple code changes (such as Torre de' Busi, or Sardinian municipalities in
 2006 and 2016). \code{to_year} holds the final year in which the code is valid
 (either its retirement year or 2026 for active codes); \code{from_year} is fixed
 at 1991 (the start of the ISTAT register), so years prior to a code's
-introduction are not checked.
+introduction are not checked. Municipalities created from part of another one, such
+as Fiumicino in 1992, are not linked to their municipality of origin: see
+\code{\link[=harmonize_codes]{harmonize_codes()}} for the list.
 
 The table also includes the 377 codes of the new Sardinian provinces (112 to
 119) adopted by ISTAT SITUAS on 1 January 2026 (such as 112050 for Sassari),

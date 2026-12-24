@@ -303,7 +303,8 @@ Four limitations remain in the municipal series:
 
 - Territory transfers between municipalities that both continue to exist remain
   where ISTAT counted them in each year. In nearly all cases, the transferred
-  territory had few or no residents.
+  territory had few or no residents; the exceptions, such as the 949 residents
+  moved from Agrigento to Favara in 2020, are listed in `?istat_population`.
 - The 2002-2018 figures come from an ISTAT reconstruction linking the 2011
   census to the 2019 permanent census. A few small municipalities display large
   year-to-year jumps in those published figures.
@@ -319,11 +320,16 @@ Four limitations remain in the municipal series:
   parent so that provincial, regional and national totals stay unchanged. Before
   the first year with data, every row for both the new and parent municipalities
   carries `estimated = TRUE`, even for cells the estimate did not alter. For
-  Mappano, the estimate comes entirely from Caselle Torinese, Borgaro
-  Torinese and Leinì, which lost residents in 2017; Settimo Torinese did not
-  lose residents that year and keeps its published ISTAT figures. The other
+  Mappano, the estimate comes from Caselle Torinese, Borgaro Torinese and
+  Settimo Torinese, in proportion to the residents they lost between 2016 and
+  2018; Leini did not lose residents and keeps its published figures. The
+  published figures of these four municipalities for 2017 are inconsistent with
+  those of 2018, apparently because the residents taken from Settimo Torinese were
+  moved one year late. The other
   datasets are not estimated: the new municipalities have missing values, their
-  counts remain in the parent municipalities, and `before_split` flags both. In
+  counts remain in the parent municipalities, and `before_split` flags both.
+  Rates of the parent municipalities that combine `istat_population()` with
+  another dataset are therefore wrong in those years (see `?istat_population`). In
   `istat_households()`, `istat_education()`, `istat_employment()` and
   `istat_fragility()`, counted on 31 December, Misiliscemi has data from 2021.
   In `mef_income()`, Baranzate, Mappano and Misiliscemi have data from

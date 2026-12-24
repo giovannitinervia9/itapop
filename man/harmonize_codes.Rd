@@ -45,6 +45,15 @@ years before 1991 or after 2026 also return \code{NA}. Partial
 territory transfers between municipalities that both continue to exist cannot
 be represented and are ignored.
 
+Municipalities created from part of another one are not reported either: before
+the split, the code of the municipality of origin maps to that municipality alone,
+although its figures include the residents of the new one. Since 1991 this concerns
+Monserrato (from Cagliari, 1991), Fiumicino (Roma, 1992), Statte (Taranto, 1993),
+Padru (Buddusò, 1996), Cavallino-Treporti (Venezia, 1999), Fonte Nuova (Guidonia
+Montecelio and Mentana, 2001), Baranzate (Bollate, 2004), Mappano (Borgaro Torinese,
+Caselle Torinese, Leini and Settimo Torinese, 2017) and Misiliscemi (Trapani, 2021).
+For example, figures of Roma for 1991 include Fiumicino.
+
 Codes of the new Sardinian provinces (112 to 119), introduced by ISTAT SITUAS
 on 1 January 2026 (such as 112050 for Sassari), are also recognised and
 mapped to the corresponding codes of the 2026 population files (090064 for

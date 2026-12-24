@@ -27,8 +27,17 @@ activity status on 31 December, covering 2018, 2019 and 2021-2025, for use with
 \details{
 Figures come from the ISTAT permanent census, which published no activity status
 for 2020. From 2021, the statuses other than \code{"employed"} are statistical estimates
-with decimals, kept as published up to three decimals; the total of all statuses is
-always a whole number. Figures for small municipalities need caution.
+with decimals, kept as published up to three decimals. The total of all statuses is a
+whole number, except in Longobardi in 2025, where the source adds up to 2,845.154
+and \code{by = NULL} returns the rounded value. Figures for small municipalities need
+caution.
+
+The series has a break between 2019 and 2021. Unemployed residents of Italy go
+from 3,574,354 to 2,396,496 (-33\%), while the other statuses change by about 10\% or less,
+in the same years in which the source moves from whole numbers to estimates with
+decimals. The ISTAT notes on the census consulted for \code{{itapop}} do not explain the
+change, so differences between 2018-2019 and later years should not be read as
+changes in the labour market.
 
 The labour force is the sum of employed and unemployed residents. The
 unemployment rate is the number of unemployed residents divided by the labour
@@ -41,9 +50,9 @@ its residents are included in Trapani.
 \section{Columns}{
 
 Alongside \code{year}, the geographic columns and any requested breakdowns,
-\code{\link[=get_itapop]{get_itapop()}} returns \code{population_dec_31} (residents on 31 December, numeric)
-and, at municipality level only, \code{before_split} (\code{TRUE} for Misiliscemi and
-Trapani before 2021).
+\code{\link[=get_itapop]{get_itapop()}} returns \code{population_dec_31} (residents on 31 December; numeric when
+\code{by} includes \code{"activity_status"}, integer otherwise) and, at municipality level only,
+\code{before_split} (\code{TRUE} for Misiliscemi and Trapani before 2021).
 
 \code{activity_status} is a factor with six levels: \code{"employed"}, \code{"unemployed"}
 (looking for a job), \code{"retired"} (receiving a pension or income from capital),

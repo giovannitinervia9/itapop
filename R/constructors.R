@@ -9,6 +9,31 @@
 #' counts are estimated and subtracted from the parent municipalities, leaving
 #' provincial, regional and national totals unchanged.
 #'
+#' The other datasets are not estimated: before the split they count these residents
+#' in the parent municipalities. Rates that divide their figures by the population
+#' returned here are therefore wrong for the parents: Bollate in 2002-2003, Borgaro
+#' Torinese, Caselle Torinese, Leini and Settimo Torinese in 2002-2016, and Trapani in
+#' 2002-2021. For Trapani in 2020, births per 1,000 residents would be 8.4 instead of
+#' 7.3. For these municipalities and years, the denominator can be the mean of
+#' `population_jan_1` and `population_dec_31` from [istat_balance()]. Above municipality
+#' level no column marks the estimates, so a filter on `municipality` with another
+#' `geo_level` can return estimated counts without a flag.
+#'
+#' The figures of the municipalities around Mappano on 1 January 2017 are kept as
+#' published, but they are inconsistent with the following years. The residents of
+#' Mappano were taken only from Borgaro Torinese, Caselle Torinese and Leini; during
+#' 2017 Settimo Torinese then lost 1,233 residents through unusually high internal
+#' moves, while the other three gained 319 to 443 each. This looks like a correction
+#' made one year late, so in 2017 Settimo Torinese is probably too high and the other
+#' three too low. The estimates for 2002-2016 are based on the residents lost by each
+#' municipality between 2016 and 2018.
+#'
+#' All years refer to the municipalities of 2026, but territory transferred between
+#' two municipalities that both still exist stays where ISTAT counted it in each
+#' year. The transfers with visible effects are Partinico to Balestrate (2008, about 300
+#' residents), Arese to Bollate (2017, about 700), Villandro to Chiusa (2017-2018,
+#' about 300) and Agrigento to Favara (2020, 949).
+#'
 #' @param by Character vector naming the breakdowns to retain, chosen from
 #'   `"sex"`, `"citizenship"` (Italian or foreign) and `"age"` (single year of
 #'   age). The default `NULL` aggregates to totals. Breakdown columns appear in
@@ -78,6 +103,18 @@ istat_population <- function(by = NULL, age_breaks = NULL) {
 #'   parent municipalities. The only exception is Misiliscemi in 2021, when ISTAT
 #'   records its first 8,415 residents as a `territorial_change` from Trapani.
 #'
+#' Municipal rates in the years marked by `before_split` must not use the population
+#' of [istat_population()], which leaves out the estimated residents of the new
+#' municipality. The mean of `population_jan_1` and `population_dec_31` of this
+#' dataset refers to the same territory as the flows.
+#'
+#' `territorial_change` is available only from 2019, when its only values other than
+#' zero are those of Misiliscemi and the 949 residents moved from Agrigento to Favara in
+#' 2020. Earlier transfers of territory are counted in `internal_in` and
+#' `internal_out`, such as those from Arese to Bollate in 2017 and from Villandro to
+#' Chiusa in 2017-2018. The internal moves of 2017 are also unusual in Mappano and its
+#' municipalities of origin, as described in [istat_population()].
+#'
 #' @param by Character vector naming the breakdowns to retain, chosen from
 #'   `"sex"` and `"citizenship"` (Italian or foreign). The default `NULL`
 #'   aggregates to totals.
@@ -139,15 +176,21 @@ istat_balance <- function(by = NULL) {
 #' - Baranzate, Mappano and Misiliscemi before 2004, 2017 and 2022, whose
 #'   residents remain counted in their municipalities of origin (`before_split`
 #'   marks both).
-#' - Lirio, Castegnero and Nanto in 2026, which are absent from the ISTAT source
-#'   files; 2026 totals for their provinces, their regions and Italy exclude
-#'   their 5,967 residents.
+#' - Castegnero and Nanto in 2026, which are absent from the ISTAT source files. The
+#'   2026 totals for the province of Vicenza, Veneto and Italy leave out their 5,845
+#'   residents, and no column marks these totals as incomplete.
 #'
-#' Known ISTAT source discrepancies are retained as published: in 2019, 195
-#' residents of Saluzzo appear in Bonvicino and 387 residents of Torre de'
-#' Picenardi appear in Casale Cremasco-Vidolasco; in 2021 and 2022, counts by
-#' sex in 17 municipalities differ by one to three persons from
-#' [istat_population()].
+#' Lirio is absent from the 2026 source files too, but it is the only missing
+#' municipality of the province of Pavia: its 122 residents are calculated as the
+#' published total of the province minus the other municipalities.
+#'
+#' Known ISTAT source discrepancies are retained as published, and no column marks
+#' them. In 2019, 195 residents of Saluzzo appear in Bonvicino, which has 294 residents
+#' here and 99 in [istat_population()], and 387 residents of Torre de' Picenardi appear
+#' in Casale Cremasco-Vidolasco (2,240 instead of 1,853). In 2021, the counts of women and
+#' men in 13 municipalities differ by one to three persons from [istat_population()],
+#' with the same total. In 2022, the totals of four municipalities differ by one
+#' person.
 #'
 #' @param by Character vector naming the breakdowns to retain, chosen from
 #'   `"country"` and `"sex"`. Defaults to `"country"`; `NULL` aggregates to
@@ -328,8 +371,17 @@ istat_education <- function(by = "education") {
 #'
 #' Figures come from the ISTAT permanent census, which published no activity status
 #' for 2020. From 2021, the statuses other than `"employed"` are statistical estimates
-#' with decimals, kept as published up to three decimals; the total of all statuses is
-#' always a whole number. Figures for small municipalities need caution.
+#' with decimals, kept as published up to three decimals. The total of all statuses is a
+#' whole number, except in Longobardi in 2025, where the source adds up to 2,845.154
+#' and `by = NULL` returns the rounded value. Figures for small municipalities need
+#' caution.
+#'
+#' The series has a break between 2019 and 2021. Unemployed residents of Italy go
+#' from 3,574,354 to 2,396,496 (-33%), while the other statuses change by about 10% or less,
+#' in the same years in which the source moves from whole numbers to estimates with
+#' decimals. The ISTAT notes on the census consulted for `{itapop}` do not explain the
+#' change, so differences between 2018-2019 and later years should not be read as
+#' changes in the labour market.
 #'
 #' The labour force is the sum of employed and unemployed residents. The
 #' unemployment rate is the number of unemployed residents divided by the labour
@@ -346,9 +398,9 @@ istat_education <- function(by = "education") {
 #'
 #' @section Columns:
 #' Alongside `year`, the geographic columns and any requested breakdowns,
-#' [get_itapop()] returns `population_dec_31` (residents on 31 December, numeric)
-#' and, at municipality level only, `before_split` (`TRUE` for Misiliscemi and
-#' Trapani before 2021).
+#' [get_itapop()] returns `population_dec_31` (residents on 31 December; numeric when
+#' `by` includes `"activity_status"`, integer otherwise) and, at municipality level only,
+#' `before_split` (`TRUE` for Misiliscemi and Trapani before 2021).
 #'
 #' `activity_status` is a factor with six levels: `"employed"`, `"unemployed"`
 #' (looking for a job), `"retired"` (receiving a pension or income from capital),

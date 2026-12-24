@@ -77,6 +77,9 @@ municipalities in force on 1 January 2026. Every dataset in \code{{itapop}} is
 harmonized to this municipal configuration.
 }
 \details{
+Names are those of ISTAT SITUAS on 1 January 2026, including the ones adopted in
+2025 (Murisengo Monferrato and Tripi - Abakainon, previously Murisengo and Tripi).
+
 Territorial attributes are sourced from ISTAT SITUAS as of 1 January 2026:
 report 73 ("Comuni - Caratteristiche del territorio") supplies
 \code{altitude_zone}, \code{altitude}, \code{coastal}, \code{island} and \code{degurba}; report 74

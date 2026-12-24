@@ -4,6 +4,9 @@
 #' municipalities in force on 1 January 2026. Every dataset in `{itapop}` is
 #' harmonized to this municipal configuration.
 #'
+#' Names are those of ISTAT SITUAS on 1 January 2026, including the ones adopted in
+#' 2025 (Murisengo Monferrato and Tripi - Abakainon, previously Murisengo and Tripi).
+#'
 #' Territorial attributes are sourced from ISTAT SITUAS as of 1 January 2026:
 #' report 73 ("Comuni - Caratteristiche del territorio") supplies
 #' `altitude_zone`, `altitude`, `coastal`, `island` and `degurba`; report 74
@@ -138,7 +141,9 @@
 #' 2006 and 2016). `to_year` holds the final year in which the code is valid
 #' (either its retirement year or 2026 for active codes); `from_year` is fixed
 #' at 1991 (the start of the ISTAT register), so years prior to a code's
-#' introduction are not checked.
+#' introduction are not checked. Municipalities created from part of another one, such
+#' as Fiumicino in 1992, are not linked to their municipality of origin: see
+#' [harmonize_codes()] for the list.
 #'
 #' The table also includes the 377 codes of the new Sardinian provinces (112 to
 #' 119) adopted by ISTAT SITUAS on 1 January 2026 (such as 112050 for Sassari),

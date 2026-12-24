@@ -47,6 +47,18 @@ their earlier counts are not estimated: values are \code{NA} and remain in the
 parent municipalities. The only exception is Misiliscemi in 2021, when ISTAT
 records its first 8,415 residents as a \code{territorial_change} from Trapani.
 }
+
+Municipal rates in the years marked by \code{before_split} must not use the population
+of \code{\link[=istat_population]{istat_population()}}, which leaves out the estimated residents of the new
+municipality. The mean of \code{population_jan_1} and \code{population_dec_31} of this
+dataset refers to the same territory as the flows.
+
+\code{territorial_change} is available only from 2019, when its only values other than
+zero are those of Misiliscemi and the 949 residents moved from Agrigento to Favara in
+2020. Earlier transfers of territory are counted in \code{internal_in} and
+\code{internal_out}, such as those from Arese to Bollate in 2017 and from Villandro to
+Chiusa in 2017-2018. The internal moves of 2017 are also unusual in Mappano and its
+municipalities of origin, as described in \code{\link[=istat_population]{istat_population()}}.
 }
 \section{Columns}{
 

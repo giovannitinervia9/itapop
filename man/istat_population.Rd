@@ -38,6 +38,31 @@ Baranzate, Mappano and Misiliscemi were carved out of existing municipalities.
 Prior to their first year in the ISTAT series (2004, 2017 and 2022), their
 counts are estimated and subtracted from the parent municipalities, leaving
 provincial, regional and national totals unchanged.
+
+The other datasets are not estimated: before the split they count these residents
+in the parent municipalities. Rates that divide their figures by the population
+returned here are therefore wrong for the parents: Bollate in 2002-2003, Borgaro
+Torinese, Caselle Torinese, Leini and Settimo Torinese in 2002-2016, and Trapani in
+2002-2021. For Trapani in 2020, births per 1,000 residents would be 8.4 instead of
+7.3. For these municipalities and years, the denominator can be the mean of
+\code{population_jan_1} and \code{population_dec_31} from \code{\link[=istat_balance]{istat_balance()}}. Above municipality
+level no column marks the estimates, so a filter on \code{municipality} with another
+\code{geo_level} can return estimated counts without a flag.
+
+The figures of the municipalities around Mappano on 1 January 2017 are kept as
+published, but they are inconsistent with the following years. The residents of
+Mappano were taken only from Borgaro Torinese, Caselle Torinese and Leini; during
+2017 Settimo Torinese then lost 1,233 residents through unusually high internal
+moves, while the other three gained 319 to 443 each. This looks like a correction
+made one year late, so in 2017 Settimo Torinese is probably too high and the other
+three too low. The estimates for 2002-2016 are based on the residents lost by each
+municipality between 2016 and 2018.
+
+All years refer to the municipalities of 2026, but territory transferred between
+two municipalities that both still exist stays where ISTAT counted it in each
+year. The transfers with visible effects are Partinico to Balestrate (2008, about 300
+residents), Arese to Bollate (2017, about 700), Villandro to Chiusa (2017-2018,
+about 300) and Agrigento to Favara (2020, 949).
 }
 \section{Columns}{
 

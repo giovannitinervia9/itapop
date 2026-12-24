@@ -45,16 +45,22 @@ country columns are \code{NA} when \code{"country"} is in \code{by}:
 \item Baranzate, Mappano and Misiliscemi before 2004, 2017 and 2022, whose
 residents remain counted in their municipalities of origin (\code{before_split}
 marks both).
-\item Lirio, Castegnero and Nanto in 2026, which are absent from the ISTAT source
-files; 2026 totals for their provinces, their regions and Italy exclude
-their 5,967 residents.
+\item Castegnero and Nanto in 2026, which are absent from the ISTAT source files. The
+2026 totals for the province of Vicenza, Veneto and Italy leave out their 5,845
+residents, and no column marks these totals as incomplete.
 }
 
-Known ISTAT source discrepancies are retained as published: in 2019, 195
-residents of Saluzzo appear in Bonvicino and 387 residents of Torre de'
-Picenardi appear in Casale Cremasco-Vidolasco; in 2021 and 2022, counts by
-sex in 17 municipalities differ by one to three persons from
-\code{\link[=istat_population]{istat_population()}}.
+Lirio is absent from the 2026 source files too, but it is the only missing
+municipality of the province of Pavia: its 122 residents are calculated as the
+published total of the province minus the other municipalities.
+
+Known ISTAT source discrepancies are retained as published, and no column marks
+them. In 2019, 195 residents of Saluzzo appear in Bonvicino, which has 294 residents
+here and 99 in \code{\link[=istat_population]{istat_population()}}, and 387 residents of Torre de' Picenardi appear
+in Casale Cremasco-Vidolasco (2,240 instead of 1,853). In 2021, the counts of women and
+men in 13 municipalities differ by one to three persons from \code{\link[=istat_population]{istat_population()}},
+with the same total. In 2022, the totals of four municipalities differ by one
+person.
 }
 \section{Columns}{
 

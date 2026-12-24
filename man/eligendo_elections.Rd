@@ -40,7 +40,17 @@ covered voted.
 
 Votes cast abroad are not included. In the general elections of 2018 and 2022, a ballot can be
 valid for a candidate and for no list: these votes are only in \code{valid_votes}, while the
-national results share them out among the lists of the candidate.
+official results share them out among the lists of the candidate. The votes of the main
+lists are therefore 2\% to 7\% lower than the official ones, and \code{vote_share}, computed on the
+votes of the lists only, differs by up to 0.3 percentage points: Movimento 5 Stelle has
+10,237,523 votes for the Chamber in 2018, against 10,732,066. This also affects comparisons
+with earlier elections, when these votes did not exist.
+
+Totals are sums of the files by municipality and can differ slightly from the final
+official results. For the general elections, electors, voters and valid votes are within
+0.1\% of them. For the European election of 2004, the files have 141,500 more electors (0.3\%)
+and 61,821 more votes (0.2\%); for that of 2024, 21,699 fewer electors and 19,290 fewer voters
+(less than 0.1\%).
 }
 \section{Lists and parties}{
 
@@ -65,21 +75,27 @@ Veneto in 2020. The votes of those parties are then not comparable with other el
 The breakdown \code{"candidate"} helps to group the lists that supported the same candidate.
 }
 
+\section{Electors living abroad}{
+
+In European and regional elections, \code{electors} includes the citizens living abroad who are
+registered in the municipality, while in general elections they vote in a separate
+constituency and are left out. Turnout is therefore lower than in general elections,
+especially in municipalities with many emigrants, where electors can be almost twice the
+adult residents.
+}
+
 \section{Regional elections}{
 
 Regions vote in different years, so a year has only the municipalities of the regions
 that voted, and national sums cover only those regions. In Trentino-Alto Adige, the
 elections are those of the provincial councils of Trento and Bolzano.
 
-Electors include citizens living abroad, who can vote only in Italy, so turnout is lower than
-in general elections, especially in regions with many emigrants.
-
 These elections are not available: Sardegna and Valle d'Aosta; Sicilia in 1996, 2006
 and 2022; Molise in 2018 and 2023; Marche in 2020 and 2025; Friuli-Venezia Giulia
 before 2013; Trento before 2008 and in 2018 and 2023; Bolzano before 2008.
 
 Ten municipalities voted in a region other than the one they belong to in 2026, such as those of
-Valmarecchia, in Marche until 2005 and now in Emilia-Romagna. Their votes are counted
+Valmarecchia, in Marche until 2009 and now in Emilia-Romagna. Their votes are counted
 in the 2026 region, which can therefore show lists of another region. For this reason
 Sappada is the only municipality of Friuli-Venezia Giulia with data in 1995-2015,
 except in 2013.
@@ -88,12 +104,43 @@ except in 2013.
 \section{Known problems of the source}{
 
 \itemize{
-\item Some municipalities have figures that contradict each other, such as more voters than
-electors, mostly in 1995 and 2000. They are kept as published, except a few clear
-exchanges between municipalities, which were corrected.
-\item In Sicilia, voters are missing in 2008, and Campofelice di Roccella, Santa Elisabetta and
-Santa Caterina Villarmosa have no data in 2008 and 2012.
-\item The postal votes of Bolzano since 2013 belong to no municipality and are excluded.
+\item \strong{Contradictory counts} are set to \code{NA}, and \code{incomplete} is \code{TRUE}. Valid votes are missing
+when they are more than the voters or fewer than the votes of the lists (33 municipalities
+in regional elections, mostly in 1995 and 2000). Blank ballots are missing when, added to
+the valid votes, they exceed the voters (Lograto and Monticelli Brusati in the 2004
+European election, and three municipalities in the 2000 regional elections). Voters are missing
+when they are fewer than the votes (Minerbe in the 2024 European election). Votes are
+missing when the source has none, although people voted (Sizzano in 2000), or has
+voters under 5\% of the electors (Savignano Irpino in 2005 and Bocchigliero in 2010).
+\item \strong{More voters than electors} are kept as published in ten cases, which are not
+necessarily errors: some polling stations, such as those of hospitals, accept people
+registered elsewhere. Turnout is then over 100\%, as in Montescano in five elections.
+\item \strong{Exchanged rows} were corrected when the other elections prove the error: Borgorose and Borgo
+Velino, and Piario and Piazza Brembana, in the 2000 regional elections; the valid votes of
+Albissola Marina and Albisola Superiore in 1995; Roccabascerana and Rocca San Felice in the
+2006 Senate election; the electors of eight municipalities of Reggio nell'Emilia, from
+Canossa to Cavriago, in the 2004 European election.
+\item \strong{Votes that look exchanged between lists} are kept as published in 23 municipalities, where
+the Chamber and the Senate have very different results in the same year: Opi in 2006;
+Torrita Tiberina in 2008; Moricone and Sambuci in 2013; Duronia, Erula, Lacedonia, Monte
+Vidon Corrado, Montemagno Monferrato, Piobesi d'Alba, Rota d'Imagna, Vasto and Villanova Tulo
+in 2018; Alpette, Bucciano, Cosoleto, Dosso del Liro, Feletto, Menfi, Petruro Irpino, Sessa
+Cilento, Sogliano al Rubicone and Tiana in 2022.
+\item \strong{Valid votes of regional elections} leave out the votes for candidates who have no list in a
+province, because the files have one row for each list: 1,001 votes are missing in
+Lombardia in 2023 and 2,438 in Emilia-Romagna in 2020, about 0.03\% and 0.1\%.
+\item \strong{Missing counts}: blank ballots in Sicilia (2008, 2012 and 2017), Friuli-Venezia Giulia
+(2013) and Trento (2013); valid votes in Trento (2008), so those of Trentino-Alto
+Adige are fewer than the votes of the lists; voters in Sicilia (2008). Campofelice di
+Roccella, Santa Elisabetta and Santa Caterina Villarmosa have no data in Sicilia in 2008
+and 2012.
+\item \strong{Missing counts of men}: electors in the Senate elections of 2006, 2008 and 2013; electors and
+voters in the regional elections of 1995 and 2025, of Toscana and Puglia in 2005 and 2010, and
+of Sicilia; in Bolzano, electors in every election and voters in 2008 and 2013.
+\item \strong{Postal votes of Bolzano} since 2013 belong to no municipality and are excluded, from the
+totals of the province and the region too. They are 2.5\% of the votes in 2013, 3.5\% in 2018
+and 4.4\% in 2023, and are not spread evenly: in 2023 they are 14\% of the votes of the Greens
+and 5\% of those of the Südtiroler Volkspartei.
 \item Candidates are missing for Bolzano and for Friuli-Venezia Giulia in 2023, and are
 numeric codes for Trento.
 }
@@ -107,7 +154,7 @@ Alongside \code{year} and the geographic columns, \code{\link[=get_itapop]{get_i
 \item{list}{Name of the list in the source.}
 \item{candidate}{Candidate for president supported by the list.}
 \item{votes}{Votes of the lists (integer). Lists without votes in an area may have no row.}
-\item{vote_share}{Percentage of the votes of all lists in the area.}
+\item{vote_share}{Percentage of the votes of all lists in the area, or \code{NA} without votes.}
 }
 When \code{by} is \code{NULL}, it returns:
 \describe{
@@ -116,11 +163,12 @@ When \code{by} is \code{NULL}, it returns:
 \item{turnout}{Voters as a percentage of electors, over the municipalities with both.}
 \item{blank_ballots}{Blank ballots (integer).}
 \item{valid_votes}{Valid votes (integer). They include votes for a candidate and
-no list, possible in the general elections since 2018 and in regional elections.}
+no list, possible in the general elections since 2018 and in regional elections, where
+they can be slightly underestimated (see the known problems).}
 \item{list_votes}{Votes of the lists (integer).}
-\item{incomplete}{\code{TRUE} when a figure is missing in the municipality, or in one of
-those summed. Counts of men are considered only in years when some municipalities
-have them.}
+\item{incomplete}{\code{TRUE} when electors, voters, blank ballots, valid votes or votes of the
+lists are missing in the municipality, or in one of those summed. Missing counts of men
+are not marked.}
 }
 At municipality level only, \code{before_split} is \code{TRUE} for municipalities split off from
 others after the election, whose values are \code{NA}, and for their municipalities of origin,

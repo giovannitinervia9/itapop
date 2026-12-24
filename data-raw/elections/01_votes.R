@@ -24,12 +24,7 @@ stopifnot(files[, uniqueN(paste(election, year))] == 15L)
 read_file <- function(file, election, year, aosta) {
   d <- fread(file.path(el_raw, file), sep = ";", colClasses = "character", encoding = "UTF-8",
              fill = TRUE, quote = "\"", na.strings = NULL)
-  # Some files mix UTF-8 and Latin-1.
-  for (j in names(d)) {
-    bad <- !validUTF8(d[[j]])
-    if (any(bad)) set(d, which(bad), j, iconv(d[[j]][bad], "latin1", "UTF-8"))
-  }
-  setnames(d, toupper(names(d)))
+  setnames(clean_text(d), toupper(names(d)))
   x <- data.table(
     election = election, year = year,
     area = trimws(column(d, "CIRCOSCRIZIONE", "CIRC-REG", "COLLEGIO", "DESCCIRCEUROPEA")),
@@ -120,12 +115,19 @@ counts <- c("electors", "electors_male", "voters", "voters_male", "blank_ballots
 units <- unique(raw[, c("election", "year", "id", "municipality_code", "name", "district", counts), with = FALSE])
 stopifnot(!anyDuplicated(units, by = c("id", "district")))
 
-# In 2004 the electors of eight municipalities of Reggio nell'Emilia, from Canossa to
-# Cavriago, are assigned to the wrong ones in the source (Casalgrande has 3543 electors
-# and 10408 voters). In 2024 Minerbe has 1663 valid votes and no voters.
-mixed <- c(35011:35018)
-units[election == "europee" & year == 2004 & municipality_code %in% mixed, c("electors", "electors_male") := NA]
-units[election == "europee" & year == 2024 & municipality_code == 23048L, c("voters", "voters_male", "blank_ballots") := NA]
+# In 2004 the electors of eight municipalities of Reggio nell'Emilia, from Canossa (which
+# follows Campegine in the file) to Cavriago, are moved down by one row: Casalgrande has
+# 3543 electors, those of Carpineti, and 10408 voters, and Canossa has the 7550 of
+# Cavriago. Moved back, they are within 6% of the electors of the 2006 general election,
+# for men too, and turnout is between 78% and 86%.
+rows <- match(c(35018L, 35011:35017), units[, fifelse(election == "europee" & year == 2004, municipality_code, NA_integer_)])
+stopifnot(units$name[rows] == c("CANOSSA", "CARPINETI", "CASALGRANDE", "CASINA", "CASTELLARANO", "CASTELNOVO DI SOTTO",
+                                "CASTELNOVO NE' MONTI", "CAVRIAGO"),
+          units$electors[rows] == c(7550L, 2805L, 3543L, 12423L, 3612L, 10164L, 6329L, 8447L))
+units[rows, c("electors", "electors_male") := .(electors[c(2:8, 1)], electors_male[c(2:8, 1)])]
+near <- units[election == "camera" & year == 2006][units[rows], on = "municipality_code"]
+stopifnot(near[, all(abs(i.electors / electors - 1) < 0.06 & abs(i.electors_male / electors_male - 1) < 0.06)],
+          near[, all(between(i.voters / i.electors, 0.78, 0.86))])
 
 # In 2018 and 2022 a ballot can be valid for a candidate and for no list: the valid votes
 # are those of the candidates. In the other elections they are the votes of the lists.
@@ -136,9 +138,12 @@ by_cand <- by_cand[, .(valid_votes = sum(candidate_votes)), by = .(id, district)
 units[by_list, on = .(id, district), list_votes := i.list_votes]
 units[, valid_votes := list_votes]
 units[by_cand, on = .(id, district), valid_votes := i.valid_votes]
+counts <- c(counts, "valid_votes", "list_votes")
+units <- units[, lapply(.SD, sum), by = .(election, year, id, municipality_code, name), .SDcols = counts]
+units <- drop_contradictions(units)
+stopifnot(!anyNA(units$list_votes))
 
 # Municipalities ---------------------------------------------------------------------
-counts <- c(counts, "valid_votes", "list_votes")
 turnout <- units[, lapply(.SD, sum), by = .(election, year, municipality_code), .SDcols = counts]
 targets <- mun$municipality_code
 grid <- unique(units[, .(election, year)])[, .(municipality_code = targets), by = .(election, year)]
@@ -174,11 +179,24 @@ stopifnot(nrow(national) == nrow(parties), national[parties, on = .(election, ye
 votes[, c("region_code", "region") := NULL]
 votes[turnout, on = .(election, year, municipality_code), before_split := i.before_split]
 
+# Municipalities whose results for the Chamber and the Senate look exchanged between lists.
+# They are kept as published; the shares recorded in the file must still be in the data.
+suspect <- fread("data-raw/elections/suspect_rows.csv", encoding = "UTF-8")
+suspect <- suspect[, tstrsplit(unlist(strsplit(shares_chamber_senate, " ")), "[:/]"), by = .(year, municipality_code)]
+setnames(suspect, 3:5, c("party", "camera", "senato"))
+suspect <- melt(suspect, measure.vars = c("camera", "senato"), variable.name = "election", value.name = "recorded", variable.factor = FALSE)
+shares <- votes[, .(votes = sum(votes)), by = .(election, year, municipality_code, party)]
+shares[, share := 100 * votes / sum(votes), by = .(election, year, municipality_code)]
+suspect[shares, on = .(election, year, municipality_code, party), share := i.share]
+stopifnot(suspect[, all(abs(fcoalesce(share, 0) - as.numeric(recorded)) < 0.051)])
+
 # Checks -----------------------------------------------------------------------------
 totals <- votes[, .(votes = sum(votes)), by = .(election, year)][raw[, .(raw = sum(votes)), by = .(election, year)], on = .(election, year)]
 stopifnot(totals[, all(votes == raw)], sum(turnout$list_votes, na.rm = TRUE) == sum(raw$votes))
-odd <- turnout[voters > electors | voters_male > voters | electors_male > electors | valid_votes + blank_ballots > voters | list_votes > valid_votes]
-message("Municipalities with inconsistent counts in the source: ", nrow(odd))
+odd <- turnout[voters > electors | voters_male > voters | electors_male > electors]
+message("Municipalities with more voters than electors: ", nrow(odd))
+stopifnot(!turnout[, any(valid_votes + blank_ballots > voters | list_votes > valid_votes, na.rm = TRUE)],
+          odd[, all(voters > electors & voters_male <= voters)])
 print(merge(odd, mun[, .(municipality_code, municipality_name)], by = "municipality_code"), nrows = 200)
 
 setkey(votes, election, year, municipality_code, party, list)

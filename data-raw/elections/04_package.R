@@ -17,15 +17,10 @@ votes[, type := NULL]
 stopifnot(!anyDuplicated(turnout, by = c("election", "year", "municipality_code")),
           !anyDuplicated(votes, by = c("election", "year", "municipality_code", "list")))
 
-# TRUE when a figure is missing, unless it is the count of men in an election where the
-# source never has it. The elections of one year in different regions count as one,
-# because their sums mix areas with and without that count.
-turnout[, incomplete := FALSE]
-for (v in counts) {
-  turnout[, published := !v %in% c("electors_male", "voters_male") | any(!is.na(get(v))), by = .(election, year)]
-  turnout[, incomplete := incomplete | (is.na(get(v)) & !before_split & published)]
-}
-turnout[, published := NULL]
+# TRUE when a figure is missing. The counts of men are left out: whole regions and
+# elections do not have them.
+main_counts <- setdiff(counts, c("electors_male", "voters_male"))
+turnout[, incomplete := !before_split & rowSums(is.na(.SD)) > 0, .SDcols = main_counts]
 
 # Municipalities without votes keep a row with missing values, as in the other datasets.
 empty <- turnout[!votes, on = .(election, year, municipality_code)]
@@ -48,6 +43,9 @@ for (e in labels) {
 # Lookup tables ----------------------------------------------------------------------
 read_table <- function(f) fread(file.path("data-raw/elections", f), encoding = "UTF-8", na.strings = "")
 parties <- read_table("parties.csv")[, .(party, party_name = name, predecessors, split_from)]
+# fread() keeps quoted empty strings.
+parties[predecessors == "", predecessors := NA]
+parties[split_from == "", split_from := NA]
 lists <- read_table("list_party.csv")
 env <- new.env()
 load("data/regions.rda", envir = env)
@@ -63,6 +61,9 @@ lists[components == "", components := NA]
 election_lists <- lists[, .(election = factor(election, levels = labels), year, area = region, list, party, type, components)]
 setorder(election_lists, election, year, area, party, list)
 setorder(parties, party)
+# `by = c("party", "list")` can be joined to this table without the area.
+stopifnot(!anyDuplicated(unique(election_lists[, !"area"]), by = c("election", "year", "party", "list")),
+          !anyDuplicated(election_lists, by = c("election", "year", "area", "list")))
 stopifnot(!anyDuplicated(parties$party), all(election_lists$party %in% parties$party),
           votes[!is.na(party), all(party %in% parties$party)],
           nrow(unique(votes[!is.na(list), .(election, year, list)])[!election_lists, on = .(election, year, list)]) == 0L)

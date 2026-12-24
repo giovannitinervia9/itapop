@@ -176,11 +176,7 @@ istat_balance <- function(by = NULL) {
 istat_origin <- function(by = "country", type = c("citizenship", "birth"), countries = NULL) {
   by <- check_by(by, c("country", "sex"), "istat_origin")
   type <- match.arg(type)
-  if (!is.null(countries)) {
-    tab <- itapop_table("countries")
-    countries <- match_values(countries, "countries", "country", tab$country_code, list(tab$country_name))
-  }
-  origin_class(by = by, type = type, countries = countries)
+  origin_class(by = by, type = type, countries = check_countries(countries))
 }
 
 #' Resident population by marital status
@@ -458,10 +454,7 @@ istat_employment <- function(by = "activity_status") {
 #' istat_fragility(base = 2018)
 istat_fragility <- function(by = "fragility_class", base = 2021) {
   by <- check_by(by, "fragility_class", "istat_fragility")
-  if (!is.numeric(base) || length(base) != 1 || !base %in% c(2021, 2018)) {
-    stop("`base` must be 2021 or 2018.", call. = FALSE)
-  }
-  fragility_class(by = by, base = as.integer(base))
+  fragility_class(by = by, base = check_base(base))
 }
 
 #' Taxpayers and income from tax returns
@@ -671,9 +664,7 @@ mef_income <- function(by = NULL) {
 #' eligendo_elections("europee", by = NULL)
 #' eligendo_elections("regionali", by = c("candidate", "list"))
 eligendo_elections <- function(election = "camera", by = "party") {
-  if (!is.character(election) || length(election) != 1 || !election %in% names(election_years)) {
-    stop(sprintf("`election` must be one of %s.", quote_all(names(election_years))), call. = FALSE)
-  }
+  check_choice(election, names(election_years), "election")
   by <- check_by(by, c("party", "list", if (election == "regionali") "candidate"), "eligendo_elections")
   election_class(by = by, election = election)
 }

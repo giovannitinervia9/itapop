@@ -98,11 +98,9 @@ read_cached_file <- function(file) {
 #' @seealso [clear_itapop_cache()] to remove cached files.
 #' @export
 #'
-#' @examples
-#' \dontrun{
-#' download_itapop(istat_balance())
-#' download_itapop(istat_population(), years = 2019:2026)
-#' }
+#' @examplesIf interactive()
+#' download_itapop(istat_households())
+#' download_itapop(istat_population(), years = 2025:2026)
 download_itapop <- function(dataset, years = NULL) {
   spec <- dataset_spec(as_dataset(dataset))
   years <- if (is.null(years)) spec$years else check_years(years, spec$years)
@@ -120,9 +118,11 @@ download_itapop <- function(dataset, years = NULL) {
 #' @export
 #'
 #' @examples
-#' \dontrun{
+#' # A temporary cache, so that the example does not delete any downloaded file
+#' old <- Sys.getenv("R_USER_CACHE_DIR", unset = NA)
+#' Sys.setenv(R_USER_CACHE_DIR = tempfile())
 #' clear_itapop_cache()
-#' }
+#' if (is.na(old)) Sys.unsetenv("R_USER_CACHE_DIR") else Sys.setenv(R_USER_CACHE_DIR = old)
 clear_itapop_cache <- function() {
   files <- list.files(itapop_cache_dir(), pattern = "\\.qs2$", full.names = TRUE)
   size <- sum(file.size(files)) / 2^20

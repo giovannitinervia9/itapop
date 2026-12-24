@@ -12,7 +12,8 @@
 #' - [istat_households()]: households and institutional households, 2019-2025;
 #' - [istat_education()]: residents by educational attainment, sex and age group, 2018-2025;
 #' - [istat_employment()]: residents by activity status, sex and age group, 2018-2025 except 2020;
-#' - [istat_fragility()]: residents by class of the municipal fragility index, 2018-2023;
+#' - [istat_fragility()]: residents by class of the municipal fragility index, 2021-2023, or 2018-2019 and
+#'   2021-2022 in the earlier series;
 #' - [mef_income()]: taxpayers and income by income class or source, 2002-2024;
 #' - [eligendo_elections()]: electors, voters and votes by party or list in the general,
 #'   European and regional elections, 1995-2025.
@@ -26,9 +27,12 @@
 #' values within one argument take their union; combining different arguments
 #' takes their intersection. Thus `province = c("MI", "TO")` retains both
 #' provinces, while `region = "Lombardia", province = c("MI", "TO")` retains
-#' only Milano. Name matching is full and case-insensitive. Municipality names
-#' shared across provinces, namely Castro, Livo, Peglio, Samone and San Teodoro,
-#' raise an error listing candidate codes and must be supplied by numeric code.
+#' only Milano. Names must be complete, but case, accents, hyphens and apostrophes
+#' do not matter: `"Forli Cesena"` stands for Forlì-Cesena. A few common variants, such as
+#' `"Reggio Emilia"` for Reggio nell'Emilia, are also accepted. Six municipality names are
+#' shared across provinces: Castro, Corvara, Livo, Peglio, Samone and San Teodoro. They
+#' raise an error listing the candidate codes, unless `province` or `region` leaves only one
+#' of them, as in `municipality = "Castro", province = "LE"`.
 #'
 #' Sardinian municipalities may also be filtered with the codes adopted by ISTAT
 #' SITUAS from 1 January 2026 (such as 112050 for Sassari), while the output
@@ -38,6 +42,10 @@
 #' an error because most of those provinces differ in boundaries from the
 #' provinces in the population files.
 #'
+#' Results by municipality and age can be very large: `istat_population(by = c("sex", "age"))`
+#' for 2002-2026 has about 40 million rows and takes 2.7 GB of memory. Age groups, area
+#' filters or a higher `geo_level` make them smaller.
+#'
 #' @param dataset Dataset specification created by an `istat_*()` constructor, [mef_income()] or
 #'   [eligendo_elections()], such as `istat_population(by = "sex")`.
 #' @param years Numeric vector of years, such as `2019:2024`. Duplicate entries
@@ -45,8 +53,8 @@
 #' @param geo_level Geographic aggregation level: `"municipality"` (default),
 #'   `"province"`, `"region"` or `"national"`.
 #' @param region,province,municipality Optional geographic filters accepting
-#'   numeric ISTAT codes (as in [regions], [provinces] and [municipalities]) or
-#'   character names. `province` also accepts two-letter abbreviations such as
+#'   ISTAT codes (as in [regions], [provinces] and [municipalities]), as numbers or as
+#'   strings such as `"015146"`, or character names. `province` also accepts two-letter abbreviations such as
 #'   `"MI"` or `"NA"` (Napoli). Bilingual names match either in full or by one
 #'   language alone, such as `"Bolzano/Bozen"`, `"Bolzano"` or `"Bozen"`.
 #'   Unknown values raise an error. Filters apply before aggregation at every
@@ -72,7 +80,13 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
+#' # Residents of every region in 2026. With download = FALSE, only the files already in
+#' # the cache are used; without them, the result is NULL.
+#' residents <- get_itapop(istat_population(), years = 2026, geo_level = "region", download = FALSE)
+#' head(residents)
+#'
+#' \donttest{
+#' # The other examples also need the files in the cache, or download = TRUE.
 #' # Residents of every municipality in 2026
 #' get_itapop(istat_population(), years = 2026)
 #'

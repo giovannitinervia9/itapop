@@ -1,26 +1,28 @@
 Package: itapop
-Title: Population Data of Italian Municipalities from ISTAT
+Title: Demographic, Income and Election Data of Italian Municipalities
 Version: 0.2.0
 Authors@R:
     c(
-    person("Giovanni", "Tinervia", , "giovannitinervia9@gmail.com", role = c("aut", "cre")),
-    person("Emanuele", "Amodio", , "emanuele.amodio@unipa.it", role = c("aut"))
+    person("Giovanni", "Tinervia", , "giovannitinervia9@gmail.com", role = c("aut", "cre", "cph")),
+    person("Emanuele", "Amodio", , "emanuele.amodio@unipa.it", role = c("aut", "cph"))
     )
-Description: Provides ISTAT (Italian National Institute of Statistics)
-    demographic data for Italian municipalities: resident population by sex,
-    citizenship and single year of age, residents by country of citizenship or
-    birth, marital status, educational attainment, activity status, class of
-    municipal fragility, annual demographic balance and households. Also
-    provides taxpayers and income from
-    the tax returns published by the Italian Ministry of Economy and Finance, and
-    votes and turnout in general, European and regional elections from the
-    Italian Ministry of the Interior and regional sources.
-    Every year is harmonized to the municipal boundaries in force on 1 January 2026
-    using ISTAT records of administrative changes (mergers, incorporations and
-    province transfers) so that municipal series stay comparable over time.
-    Includes tools to download, cache and aggregate counts at municipal,
-    provincial, regional or national level, as well as a crosswalk mapping
-    historical municipality codes since 1991 to their 2026 equivalents.
+Description: Provides demographic data of the Italian National Institute of
+    Statistics (ISTAT, <https://www.istat.it>) for Italian municipalities:
+    resident population by sex, citizenship and single year of age, residents by
+    country of citizenship or birth, marital status, educational attainment,
+    activity status, class of municipal fragility, annual demographic balance
+    and households. Also provides taxpayers and income from the tax returns
+    published by the Italian Ministry of Economy and Finance
+    <https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes>,
+    and votes and turnout in general, European and regional elections from the
+    Italian Ministry of the Interior <https://elezionistorico.interno.gov.it>
+    and regional sources. Every year is harmonized to the municipal boundaries
+    in force on 1 January 2026 using ISTAT records of administrative changes
+    (mergers, incorporations and province transfers) so that municipal series
+    stay comparable over time. Includes tools to download, cache and aggregate
+    counts at municipal, provincial, regional or national level, as well as a
+    crosswalk mapping historical municipality codes since 1991 to their 2026
+    equivalents.
 License: MIT + file LICENSE
 Copyright: file inst/COPYRIGHTS
 Encoding: UTF-8

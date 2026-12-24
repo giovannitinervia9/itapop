@@ -1,4 +1,4 @@
-#' itapop: population data of Italian municipalities from ISTAT
+#' itapop: demographic, income and election data of Italian municipalities
 #'
 #' `{itapop}` provides ISTAT data on the population of Italian municipalities and MEF
 #' data on their income tax returns, together with the results of elections, all

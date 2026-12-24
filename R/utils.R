@@ -54,6 +54,30 @@ check_flag <- function(x, name) {
   invisible(x)
 }
 
+# Checks that `x` is one of the strings in `choices`.
+check_choice <- function(x, choices, name) {
+  if (!is.character(x) || length(x) != 1 || !x %in% choices) {
+    stop(sprintf("`%s` must be one of %s.", name, quote_all(choices)), call. = FALSE)
+  }
+  invisible(x)
+}
+
+origin_types <- c("citizenship", "birth")
+
+# Codes of the countries chosen by code or name.
+check_countries <- function(countries) {
+  if (is.null(countries)) return(NULL)
+  tab <- itapop_table("countries")
+  match_values(countries, "countries", "country", tab$country_code, list(tab$country_name))
+}
+
+check_base <- function(base) {
+  if (!is.numeric(base) || length(base) != 1 || !base %in% c(2021, 2018)) {
+    stop("`base` must be 2021 or 2018.", call. = FALSE)
+  }
+  as.integer(base)
+}
+
 # Variables referenced through data.table non-standard evaluation.
 utils::globalVariables(c(
   ".", "from_year", "to_year", "x.municipality_code", "year", "municipality_code", "country_code", "age",

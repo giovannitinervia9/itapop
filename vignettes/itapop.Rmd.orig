@@ -177,9 +177,10 @@ Palermo declined from 687,042 to 627,970 (-59,072).
 
 Three geographic caveats matter in practice:
 
-- Five municipality names are shared across provinces (Castro, Livo, Peglio,
-  Samone and San Teodoro). Supplying one by name raises an error listing the
-  candidate numeric codes so that the intended code can be passed instead.
+- Six municipality names are shared across provinces (Castro, Corvara, Livo,
+  Peglio, Samone and San Teodoro). Supplying one by name raises an error listing
+  the candidate numeric codes, unless `province` or `region` leaves only one of
+  them, as in `municipality = "Castro", province = "LE"`.
   Unknown codes or names also raise an error.
 - For Sardinia, `municipality` also recognises the new ISTAT SITUAS codes in
   force from 1 January 2026 (such as `112050` for Sassari), while the returned
@@ -200,7 +201,7 @@ See `?get_itapop` and `?istat_population` for details.
 
 ## The other datasets
 
-The remaining eight constructors work in the same way inside
+The remaining nine constructors work in the same way inside
 `get_itapop()`, each with its own columns, time span and caveats.
 
 ### Demographic balance
@@ -290,8 +291,9 @@ in a civil union). See `?istat_marital_status`.
 
 ### Households
 
-`istat_households()` takes no arguments. Unlike the other datasets, its counts
-refer to **31 December** rather than 1 January. It reports both private
+`istat_households()` takes no arguments. Its counts refer to **31 December**,
+unlike those of `istat_population()`, `istat_origin()` and `istat_marital_status()`,
+which refer to 1 January. It reports both private
 households (`households`, `household_population` and `average_household_size`,
 equal to `household_population / households`) and institutional households
 (`institutional_households` and `institutional_population`, known in Italian as
@@ -509,7 +511,7 @@ See `?eligendo_elections` for the missing elections and the problems of the sour
 ## Downloading and storing the files
 
 Data files are not shipped inside the installed package. They are hosted in a
-GitHub release (157 MB in total across all files, 0.3 to 7 MB per file),
+GitHub release (157 MB in total across all files, 0.1 to 7 MB per file),
 downloaded on first use and cached locally in `tools::R_user_dir("itapop",
 "cache")`. Cached files are verified by MD5 checksum, so any file updated by a
 newer version of `{itapop}` or damaged on disk is downloaded again under the
@@ -541,12 +543,13 @@ See `?download_itapop` and `?clear_itapop_cache` for details.
 
 ## Tables of codes and names
 
-Five lookup tables are bundled directly in `{itapop}` and are available offline
+Seven lookup tables are bundled directly in `{itapop}` and are available offline
 without downloading data files: `municipalities`, `provinces`, `regions`,
-`countries` and `municipality_crosswalk`. The first three list the 2026
+`countries`, `municipality_crosswalk`, `parties` and `election_lists`. The first three list the 2026
 administrative codes and names accepted by `get_itapop()`, while `countries`
 lists the ISTAT country codes, Italian names, continents and geographic areas
-used by `istat_origin()`.
+used by `istat_origin()`. `parties` and `election_lists` describe the parties and
+the lists returned by `eligendo_elections()`.
 
 `municipalities` also carries ISTAT territorial classifications for all 7,896
 municipalities as of 1 January 2026: altitude zone (`altitude_zone`), town hall
@@ -578,7 +581,7 @@ codes), and the territorial classifications in `municipalities` describe the
 2026 municipalities and stay constant across years. The legal classification of
 mountain municipalities is excluded because no official ISTAT source covers the
 2026 municipalities. See `?municipalities`, `?provinces`, `?regions`,
-`?countries` and `?municipality_crosswalk` for column definitions.
+`?countries`, `?municipality_crosswalk`, `?parties` and `?election_lists` for column definitions.
 
 ## Converting old municipality codes
 

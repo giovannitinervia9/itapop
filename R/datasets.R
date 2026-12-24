@@ -20,23 +20,46 @@ itapop_dataset <- S7::new_class("itapop_dataset",
   }
 )
 
+# The options of a class are checked with the functions used by its constructor, also
+# when they are changed after creation. A check on a single property also runs before
+# the validator above, which needs valid properties to describe the dataset.
+error_text <- function(expr) {
+  tryCatch({
+    expr
+    NULL
+  }, error = conditionMessage)
+}
+
 optional_integer <- S7::new_union(NULL, S7::class_integer)
 
+age_validator <- function(self) error_text(check_age_breaks(self@age_breaks, self@by))
+
 population_class <- S7::new_class("istat_population", package = "itapop", parent = itapop_dataset,
-                                  properties = list(age_breaks = optional_integer))
+                                  properties = list(age_breaks = optional_integer), validator = age_validator)
 balance_class <- S7::new_class("istat_balance", package = "itapop", parent = itapop_dataset)
 origin_class <- S7::new_class("istat_origin", package = "itapop", parent = itapop_dataset,
-                              properties = list(type = S7::class_character, countries = optional_integer))
+                              properties = list(
+                                type = S7::new_property(S7::class_character, validator = function(value) {
+                                  error_text(check_choice(value, origin_types, "type"))
+                                }),
+                                countries = S7::new_property(optional_integer, validator = function(value) {
+                                  error_text(check_countries(value))
+                                })
+                              ))
 marital_class <- S7::new_class("istat_marital_status", package = "itapop", parent = itapop_dataset,
-                               properties = list(age_breaks = optional_integer))
+                               properties = list(age_breaks = optional_integer), validator = age_validator)
 households_class <- S7::new_class("istat_households", package = "itapop", parent = itapop_dataset)
 education_class <- S7::new_class("istat_education", package = "itapop", parent = itapop_dataset)
 employment_class <- S7::new_class("istat_employment", package = "itapop", parent = itapop_dataset)
 fragility_class <- S7::new_class("istat_fragility", package = "itapop", parent = itapop_dataset,
-                                 properties = list(base = S7::class_integer))
+                                 properties = list(base = S7::new_property(S7::class_integer, validator = function(value) {
+                                   error_text(check_base(value))
+                                 })))
 income_class <- S7::new_class("mef_income", package = "itapop", parent = itapop_dataset)
 election_class <- S7::new_class("eligendo_elections", package = "itapop", parent = itapop_dataset,
-                                properties = list(election = S7::class_character))
+                                properties = list(election = S7::new_property(S7::class_character, validator = function(value) {
+                                  error_text(check_choice(value, names(election_years), "election"))
+                                })))
 
 # Descriptions ---------------------------------------------------------------------
 

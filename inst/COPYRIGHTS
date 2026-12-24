@@ -86,7 +86,15 @@ published by the following sources.
 Source:   Ministero dell'Interno, Eligendo, https://elezionistorico.interno.gov.it
           (general, European and regional elections)
 License:  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
-Terms:    https://www.interno.gov.it/it/note-legali
+Terms:    the Eligendo website states no license. The open data catalogue of the
+          Ministry's electoral services,
+          https://dait.interno.gov.it/documenti/opendata/catalogoagid/catalog.rdf,
+          releases its election datasets under CC BY 4.0, including the results of
+          the general elections of 2022, regional elections of February 2023 and European
+          elections of 2024, and gives the Eligendo open data page as their home.
+          The other elections, published on the same page, are not in the catalogue.
+          The legal notes of the Ministry, https://www.interno.gov.it/it/note-legali,
+          adopt the same license for the contents of its website.
 
 Source:   Regione Siciliana, https://dati.regione.sicilia.it
           (regional elections of 2008, 2012 and 2017)

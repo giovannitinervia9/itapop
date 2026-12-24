@@ -40,7 +40,7 @@ test_that("unknown and ambiguous values give clear errors", {
   expect_error(resolve_geo_filter(region = TRUE), "codes \\(numeric\\) or names")
   expect_error(resolve_geo_filter(municipality = "Samone"), "1235 \\(TO\\), 22165 \\(TN\\)")
   expect_error(resolve_geo_filter(municipality = c("Milano", "castro")), "16065 \\(BG\\), 75096 \\(LE\\)")
-  expect_error(resolve_geo_filter(province = "TO", municipality = "Samone"), "use the code")
+  expect_identical(resolve_geo_filter(province = "TO", municipality = "Samone"), 1235L)
   expect_identical(resolve_geo_filter(province = "TO", municipality = 1235), 1235L)
 })
 

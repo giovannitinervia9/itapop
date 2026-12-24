@@ -15,7 +15,9 @@ by earlier package versions. Removed files can be fetched again via
 \code{\link[=get_itapop]{get_itapop()}} or \code{\link[=download_itapop]{download_itapop()}}.
 }
 \examples{
-\dontrun{
+# A temporary cache, so that the example does not delete any downloaded file
+old <- Sys.getenv("R_USER_CACHE_DIR", unset = NA)
+Sys.setenv(R_USER_CACHE_DIR = tempfile())
 clear_itapop_cache()
-}
+if (is.na(old)) Sys.unsetenv("R_USER_CACHE_DIR") else Sys.setenv(R_USER_CACHE_DIR = old)
 }

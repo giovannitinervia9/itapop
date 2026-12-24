@@ -27,8 +27,8 @@ are ignored.}
 \code{"province"}, \code{"region"} or \code{"national"}.}
 
 \item{region, province, municipality}{Optional geographic filters accepting
-numeric ISTAT codes (as in \link{regions}, \link{provinces} and \link{municipalities}) or
-character names. \code{province} also accepts two-letter abbreviations such as
+ISTAT codes (as in \link{regions}, \link{provinces} and \link{municipalities}), as numbers or as
+strings such as \code{"015146"}, or character names. \code{province} also accepts two-letter abbreviations such as
 \code{"MI"} or \code{"NA"} (Napoli). Bilingual names match either in full or by one
 language alone, such as \code{"Bolzano/Bozen"}, \code{"Bolzano"} or \code{"Bozen"}.
 Unknown values raise an error. Filters apply before aggregation at every
@@ -69,7 +69,8 @@ configured through a constructor, \verb{istat_*()}, \code{mef_income()} or \code
 \item \code{\link[=istat_households]{istat_households()}}: households and institutional households, 2019-2025;
 \item \code{\link[=istat_education]{istat_education()}}: residents by educational attainment, sex and age group, 2018-2025;
 \item \code{\link[=istat_employment]{istat_employment()}}: residents by activity status, sex and age group, 2018-2025 except 2020;
-\item \code{\link[=istat_fragility]{istat_fragility()}}: residents by class of the municipal fragility index, 2018-2023;
+\item \code{\link[=istat_fragility]{istat_fragility()}}: residents by class of the municipal fragility index, 2021-2023, or 2018-2019 and
+2021-2022 in the earlier series;
 \item \code{\link[=mef_income]{mef_income()}}: taxpayers and income by income class or source, 2002-2024;
 \item \code{\link[=eligendo_elections]{eligendo_elections()}}: electors, voters and votes by party or list in the general,
 European and regional elections, 1995-2025.
@@ -84,9 +85,12 @@ according to 2026 boundaries, provinces and regions in every year. Multiple
 values within one argument take their union; combining different arguments
 takes their intersection. Thus \code{province = c("MI", "TO")} retains both
 provinces, while \verb{region = "Lombardia", province = c("MI", "TO")} retains
-only Milano. Name matching is full and case-insensitive. Municipality names
-shared across provinces, namely Castro, Livo, Peglio, Samone and San Teodoro,
-raise an error listing candidate codes and must be supplied by numeric code.
+only Milano. Names must be complete, but case, accents, hyphens and apostrophes
+do not matter: \code{"Forli Cesena"} stands for Forlì-Cesena. A few common variants, such as
+\code{"Reggio Emilia"} for Reggio nell'Emilia, are also accepted. Six municipality names are
+shared across provinces: Castro, Corvara, Livo, Peglio, Samone and San Teodoro. They
+raise an error listing the candidate codes, unless \code{province} or \code{region} leaves only one
+of them, as in \verb{municipality = "Castro", province = "LE"}.
 
 Sardinian municipalities may also be filtered with the codes adopted by ISTAT
 SITUAS from 1 January 2026 (such as 112050 for Sassari), while the output
@@ -95,14 +99,24 @@ retains the codes of the 2026 population files (90064 for Sassari);
 Supplying the new Sardinian province codes (112 to 119) to \code{province} raises
 an error because most of those provinces differ in boundaries from the
 provinces in the population files.
+
+Results by municipality and age can be very large: \code{istat_population(by = c("sex", "age"))}
+for 2002-2026 has about 40 million rows and takes 2.7 GB of memory. Age groups, area
+filters or a higher \code{geo_level} make them smaller.
 }
 \examples{
-\dontrun{
+# Residents of every region in 2026. With download = FALSE, only the files already in
+# the cache are used; without them, the result is NULL.
+residents <- get_itapop(istat_population(), years = 2026, geo_level = "region", download = FALSE)
+head(residents)
+
+\donttest{
+# The other examples also need the files in the cache, or download = TRUE.
 # Residents of every municipality in 2026
 get_itapop(istat_population(), years = 2026)
 
 # Italy by year, sex and age
-get_itapop(istat_population(by = c("sex", "age")), years = 2002:2026, geo_level = "national")
+get_itapop(istat_population(by = c("sex", "age")), years = 2022:2026, geo_level = "national")
 
 # Broad age groups in the province of Napoli ("NA" is its abbreviation)
 get_itapop(istat_population(by = "age", age_breaks = c(0, 15, 65)),

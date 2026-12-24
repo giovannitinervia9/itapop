@@ -29,10 +29,10 @@ Files are stored in \code{tools::R_user_dir("itapop", "cache")}. Calling
 confirmation. Download failures emit a message rather than an error.
 }
 \examples{
-\dontrun{
-download_itapop(istat_balance())
-download_itapop(istat_population(), years = 2019:2026)
-}
+\dontshow{if (interactive()) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+download_itapop(istat_households())
+download_itapop(istat_population(), years = 2025:2026)
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=clear_itapop_cache]{clear_itapop_cache()}} to remove cached files.

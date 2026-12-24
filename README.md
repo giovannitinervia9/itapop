@@ -24,7 +24,7 @@ pak::pak("giovannitinervia9/itapop")
 
 ## Quick start and datasets
 
-All data retrieval goes through `get_itapop()`. Its first argument is an
+All data retrieval goes through `get_itapop()`. Its first argument is a
 constructor, `istat_*()`, `mef_income()` or `eligendo_elections()`, specifying which dataset and demographic breakdowns to
 load; the remaining arguments choose the years, geographic aggregation level
 (`geo_level`) and area filters.
@@ -68,7 +68,7 @@ page (for example `?istat_balance`) documents its columns and caveats.
 `get_itapop()` returns a `data.frame` with one row per group and area names
 placed next to their codes.
 
-The [vignette](vignettes/itapop.Rmd) first explains the main functions step by
+The [vignette](https://github.com/giovannitinervia9/itapop/blob/master/vignettes/itapop.Rmd) first explains the main functions step by
 step, then answers five questions with complete examples, from ageing by province
 to foreign citizenships by region.
 
@@ -76,7 +76,7 @@ to foreign citizenships by region.
 
 The full collection of data files is hosted in a
 [GitHub release](https://github.com/giovannitinervia9/itapop/releases/tag/v0.2.0-data)
-and totals 157 MB (0.3 to 7 MB per file). Files are downloaded on first use and
+and totals 157 MB (0.1 to 7 MB per file). Files are downloaded on first use and
 stored locally in `tools::R_user_dir("itapop", "cache")`. Interactive sessions
 ask for confirmation before downloading, while non-interactive scripts require
 `download = TRUE`. Whenever a newer version of `{itapop}` updates a file, the
@@ -123,15 +123,15 @@ get_itapop(istat_origin(countries = c("Romania", "Marocco")),
 ### Filtering by area
 
 The `region`, `province` and `municipality` arguments restrict the query to the
-chosen municipalities. Each accepts ISTAT codes or case-insensitive names, and
-`province` also accepts two-letter abbreviations. Multiple entries in one
+chosen municipalities. Each accepts ISTAT codes or names, whatever their case,
+accents and hyphens, and `province` also accepts two-letter abbreviations. Multiple entries in one
 argument are combined (union), whereas multiple arguments must all be satisfied
 (intersection). Filters apply 2026 boundaries and provinces in every year and
 work at every `geo_level`.
 
 Municipality names shared by more than one province, such as Samone (Torino and
-Trento), raise an error listing the matching codes so that the numeric code can
-be supplied instead.
+Trento), raise an error listing the matching codes, unless `province` or `region`
+leaves only one of them.
 
 `municipality` also recognises the new Sardinian codes used by ISTAT SITUAS from
 1 January 2026, such as 112050 for Sassari, while the returned table keeps the
@@ -344,7 +344,7 @@ published by list, not by party: `{itapop}` assigns each list to a party, and th
 elections are not available: see `?eligendo_elections`.
 
 The scripts that rebuild the data from the source files and the full table of code
-conversions are in [`data-raw/`](data-raw/README.md).
+conversions are in [`data-raw/`](https://github.com/giovannitinervia9/itapop/blob/master/data-raw/README.md).
 
 ## License and attribution
 
@@ -356,7 +356,7 @@ National Institute of Statistics, under the
 (CC BY 4.0), as stated in the [ISTAT legal notes](https://www.istat.it/note-legali/).
 The original data were modified: they were harmonized to the municipalities of
 1 January 2026, aggregated and, where stated, estimated. The modified data are
-released under the same license. [`inst/COPYRIGHTS`](inst/COPYRIGHTS) lists all
+released under the same license. [`inst/COPYRIGHTS`](https://github.com/giovannitinervia9/itapop/blob/master/inst/COPYRIGHTS) lists all
 sources and changes.
 
 Income data are based on the open data of the

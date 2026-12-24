@@ -50,9 +50,10 @@ ok(nrow(est_check) == nrow(fam) && all(est_check$ok), "estimated is TRUE exactly
 ok(est[estimated == TRUE, all(municipality_code %in% fam$municipality_code)], "no estimated rows outside split-off families")
 # Estimates for the year before the split should be close to the first published year.
 jump <- d[municipality_code %in% fam$municipality_code, .(p = sum(population_jan_1)), by = .(municipality_code, year)]
-jump <- jump[fam, on = "municipality_code"][year %in% c(first - 1L, first)][order(municipality_code, year)][, .(ratio = p[2] / p[1]), by = municipality_code]
+jump <- jump[fam, on = "municipality_code"][year == first - 1L | year == first][order(municipality_code, year)]
+jump <- jump[, .(rows = .N, first = first[1], ratio = p[2] / p[1]), by = municipality_code]
 print(jump)
-ok(nrow(jump) == nrow(fam) && jump[, all(abs(ratio - 1) < 0.1)],
+ok(nrow(jump) == nrow(fam) && all(jump$rows == 2L) && jump[, all(abs(ratio - 1) < 0.1)],
    "split-off municipalities and their parents change by less than 10% between the last estimated and first published year")
 
 # Territorial hierarchy ---------------------------------------------------------
@@ -81,11 +82,40 @@ src_mun <- src[(source == "RIC" & year %in% ric_years) | (source == "POSAS" & ye
   cw, on = "code", nomatch = 0][, .(src = sum(pop)), by = .(year, municipality_code = as.integer(target_code))]
 out_mun <- d[, .(out = sum(population_jan_1)), by = .(year, municipality_code)]
 mun_cmp <- merge(out_mun, src_mun, by = c("year", "municipality_code"), all.x = TRUE)
-mun_cmp[is.na(src), src := 0]
 mun_cmp[fam, on = "municipality_code", family := i.new]
+ok(mun_cmp[is.na(src), all(municipality_code %in% as.integer(new_mun$new_code))],
+   "only split-off municipalities have years without any row in the sources")
+mun_cmp[is.na(src), src := 0]
 ok(mun_cmp[is.na(family), all(out == src)], "municipal totals match the sources in every year outside split-off families")
 ok(mun_cmp[!is.na(family), .(d = sum(out) - sum(src)), by = .(year, family)][, all(d == 0)],
    "split-off families together match the sources in every year")
+
+# Every cell by citizenship, sex and age must match the sources too, one year at a
+# time to limit memory. Split-off families are compared as a whole.
+cw_new <- cw[, .(code, municipality_code = as.integer(target_code))]
+cw_new[fam, on = "municipality_code", municipality_code := i.new]
+cell_diff <- vapply(all_years, function(y) {
+  s <- src[year == y & source == (if (y %in% ric_years) "RIC" else "POSAS")][cw_new, on = "code", nomatch = 0]
+  s <- s[, .(src = sum(pop)), by = .(municipality_code, citizenship, sex, age)]
+  o <- d[year == y, .(municipality_code, citizenship = as.character(citizenship), sex = as.character(sex), age, population_jan_1)]
+  o[fam, on = "municipality_code", municipality_code := i.new]
+  o <- o[, .(out = sum(population_jan_1)), by = .(municipality_code, citizenship, sex, age)]
+  m <- merge(o, s, by = c("municipality_code", "citizenship", "sex", "age"), all = TRUE)
+  m[, sum(is.na(out) | out != nafill(src, fill = 0))]
+}, 1L)
+ok(all(cell_diff == 0L), "population by municipality, citizenship, sex and age matches the sources in every year")
+
+# Residents of Italy aged 0-14, 15-64 and 65 or over published by ISTAT on IstatData
+# (dataflows 164_164_DF_DCIS_RICPOPRES2011_1 and 22_289_DF_DCIS_POPRES1_1, read in
+# December 2026).
+age_known <- data.table(year = c(2002L, 2006L, 2010L, 2014L, 2018L, 2022L, 2026L),
+                        young = c(8097137, 8234462, 8415305, 8395227, 8002672, 7489795, 6850052),
+                        adult = c(38233212, 38497983, 39121223, 38971624, 38369949, 37488934, 37237356),
+                        old = c(10662921, 11556551, 12153788, 12979066, 13565148, 14051404, 14819946))
+age_out <- d[year %in% age_known$year, .(young = sum(population_jan_1[age < 15]), adult = sum(population_jan_1[age %in% 15:64]),
+                                         old = sum(population_jan_1[age >= 65])), keyby = year]
+ok(age_out[, all(young == age_known$young & adult == age_known$adult & old == age_known$old)],
+   "residents aged 0-14, 15-64 and 65 or over match the figures published by ISTAT")
 
 # Average population check ------------------------------------------------------
 setkey(d, municipality_code, citizenship, sex, age, year)
@@ -121,6 +151,21 @@ known <- data.table(
 )
 chk <- merge(known, municipalities, by = "municipality_code", suffixes = c("", ".lk"))
 ok(nrow(chk) == nrow(known) && all(chk$municipality_name == chk$municipality_name.lk), "spot check of known municipality codes matches official names")
+# The names come from SITUAS. The population file of the target year is another
+# source of the same names, apart from the spaces around hyphens.
+pos_dir <- file.path(tempdir(), "itapop_names")
+pos_file <- utils::unzip(file.path(raw_dir, sprintf("posas_%d.zip", target_year)), exdir = pos_dir)
+pos_names <- unique(fread(pos_file, skip = 1, sep = ";", encoding = "UTF-8", colClasses = list(character = 1), select = 1:2))
+unlink(pos_dir, recursive = TRUE)
+setnames(pos_names, c("istat_code", "published"))
+pos_names <- merge(pos_names, municipalities, by = "istat_code", all = TRUE)
+no_spaces <- function(x) gsub(" *- *", "-", trimws(x))
+diff_names <- pos_names[is.na(published) | is.na(municipality_name_full) | no_spaces(published) != no_spaces(municipality_name_full)]
+if (nrow(diff_names)) print(diff_names[, .(istat_code, published, municipality_name_full)])
+ok(nrow(pos_names) == n_mun && nrow(diff_names) == 0, "municipality names match those of the last population file")
+ok(all(startsWith(municipalities$municipality_name_full, municipalities$municipality_name)) &&
+     !any(grepl("[?[:cntrl:]]", municipalities$municipality_name_full)),
+   "full names start with the Italian name and have no lost characters")
 big <- d[year == max(all_years), .(p = sum(population_jan_1)), by = municipality_code][order(-p)][1:3]
 ok(identical(big$municipality_code, c(58091L, 15146L, 63049L)), "largest municipalities are Roma, Milano, and Napoli")
 
@@ -225,6 +270,14 @@ dec <- b[, .(dec = if (all(is.na(population_dec_31))) NA_integer_ else sum(popul
 h <- dec[h, on = .(year, municipality_code)]
 ok(h[!is.na(households), all(household_population + institutional_population == dec)],
    "residents in households and institutional households add up to the balance")
+# Households in Italy published by ISTAT on IstatData (dataflow
+# 22_315_DF_DCIS_POPORESBIL1_1, item NUMPRHO_CP, read in December 2026).
+ok(identical(h[, .(n = sum(households, na.rm = TRUE)), keyby = year]$n,
+             c(25847172L, 26205757L, 26206246L, 26400326L, 26562568L, 26670169L, 26789666L)),
+   "households in Italy match the figures published by ISTAT")
+ok(h[!is.na(households), all(household_population >= households & institutional_population >= institutional_households &
+                               household_population / households < 4)],
+   "no municipality has fewer residents than households, or an average household of four or more")
 
 load("data/countries.rda")
 ok(!anyDuplicated(countries$country_code) && !anyNA(countries$country_name), "countries have unique codes and names")
@@ -237,29 +290,82 @@ for (type in c("citizenship", "birth")) {
   s <- o[, .(total = sum(population_jan_1), foreign_o = sum(population_jan_1[country_code != 100L]), split = before_split[1]),
          by = .(year, municipality_code, sex)]
   s <- pop_mun[s, on = .(year, municipality_code, sex)]
-  ok(s[is.na(total) & split == FALSE, all(year == 2026 & municipality_code %in% c(18082L, 24027L, 24071L))],
-     paste(type, "files miss only the three known municipalities of 2026"))
+  ok(s[is.na(total) & split == FALSE, all(year == 2026 & municipality_code %in% c(24027L, 24071L))],
+     paste(type, "files miss only the two known municipalities of 2026"))
+  # Published total of Italy for every country and sex, in every year. The 2026 files
+  # count Castegnero and Nanto only there.
+  it <- rbindlist(lapply(origin_years, function(y) {
+    tmp <- file.path(tempdir(), "itapop_origin_check")
+    unlink(tmp, recursive = TRUE)
+    f <- utils::unzip(file.path(raw_dir, sprintf("origin_%s_%d.zip", type, y)), exdir = tmp)
+    x <- fread(f, sep = ";", encoding = "UTF-8", na.strings = "", colClasses = list(character = 2), showProgress = FALSE)
+    unlink(tmp, recursive = TRUE)
+    setnames(x, c("year", "code", "area", "country_code", "country_name", "country_area", "continent", "male", "female", "total"))
+    x[code == "IT" | area == "Italia", .(year, country_name, male, female)]
+  }))
+  it <- melt(it, id.vars = c("year", "country_name"), variable.name = "sex", value.name = "published", variable.factor = FALSE)
+  nat_o <- o[!is.na(country_code), .(n = sum(population_jan_1)), by = .(year, country_code, sex = as.character(sex))]
+  nat_o[countries, on = "country_code", country_name := i.country_name]
+  it <- merge(it[published > 0], nat_o[n > 0], by = c("year", "country_name", "sex"), all = TRUE)
+  ok(it[year < 2026, !anyNA(published) && !anyNA(n) && all(n == published)],
+     paste(type, "files have the published national residents of every country and sex before 2026"))
+  it[is.na(n), n := 0L]
+  ok(it[year == 2026, !anyNA(published) && all(n <= published) && sum(published - n) ==
+          pop_mun[year == 2026 & municipality_code %in% c(24027L, 24071L), sum(pop)]],
+     paste(type, "files lack only the residents of Castegnero and Nanto in 2026"))
   bad <- s[split == FALSE & !is.na(total) & total != pop]
   # Known differences of the ISTAT files: four municipalities in 2019 (see
-  # 08_origin.R) and one to three persons, mostly between the sexes, in a few
-  # municipalities in 2021 and 2022.
-  ok(bad[, all((year == 2019 & municipality_code %in% c(4023L, 4203L, 19017L, 19107L)) | (year %in% 2021:2022 & abs(total - pop) <= 3))],
+  # 08_origin.R), one to three persons between the sexes in 13 municipalities in
+  # 2021, and one person in the total of four municipalities in 2022.
+  known_2019 <- data.table(municipality_code = c(4023L, 4203L, 19017L, 19107L), known = c(195L, -195L, 387L, -387L))
+  bad_mun <- bad[, .(gap = sum(total) - sum(pop)), by = .(year, municipality_code)]
+  ok(nrow(bad_mun[year == 2019]) == 4L && bad_mun[year == 2019][known_2019, on = "municipality_code", all(gap == known)] &&
+       bad[year != 2019, all(year %in% 2021:2022 & abs(total - pop) <= 3)] &&
+       bad_mun[year == 2021, .N == 13L && all(gap == 0)] && bad_mun[year == 2022, .N == 4L && all(abs(gap) == 1)],
      paste(type, "files equal the population files, except for known ISTAT differences"))
   ok(all(s[!(year == 2026 & is.na(total)), .(d = sum(pop) - sum(total, na.rm = TRUE)), by = year]$d == 0),
      paste(type, "files have the national totals of the population files"))
   if (type == "citizenship") {
     f <- s[split == FALSE & !is.na(total) & foreign_o != foreign]
-    ok(f[, all(year %in% c(2019, 2021, 2022))], "foreign residents equal the population files outside the known years")
+    ok(f[, all((year == 2019 & municipality_code %in% known_2019$municipality_code & abs(foreign_o - foreign) <= 23) |
+                 (year %in% 2021:2022 & abs(foreign_o - foreign) <= 3))],
+       "foreign residents equal the population files, except for known ISTAT differences")
+    # Foreign residents by country published by ISTAT on IstatData (dataflow
+    # 29_317_DF_DCIS_POPSTRCIT1_1, read in December 2026).
+    main <- data.table(country_name = rep(c("Romania", "Albania", "Marocco", "Cina", "Ucraina"), 2),
+                       year = rep(c(2019L, 2025L), each = 5),
+                       published = c(1143859, 423212, 406112, 283430, 227867, 1053042, 414622, 412457, 311250, 287187))
+    ok(nat_o[, .(n = sum(n)), by = .(country_name, year)][main, on = c("country_name", "year"), !anyNA(n) && all(n == published)],
+       "residents of the main foreign citizenships match the figures published by ISTAT")
   }
 }
 
 # Education, employment and income -------------------------------------------------
 # 31 December of year y is the same moment as 1 January of year y + 1.
-check_census <- function(name, categories, breaks, labels, years) {
+# `source_codes` holds the codes of the categories in the source, in the same order.
+check_census <- function(name, categories, breaks, labels, years, column, source_codes) {
   x <- qs_read(file.path(out_dir, paste0(name, ".qs2")))
   ok(identical(names(x), c("year", "region_code", "province_code", "municipality_code", "sex", "age_group", categories, "before_split")) &&
        nrow(x) == n_mun * 2 * 4 * length(years) && !anyDuplicated(x, by = c("year", "municipality_code", "sex", "age_group")),
      paste(name, "has the expected columns and one row per year, municipality, sex and age group"))
+  # The national rows of the source, by category, sex and age group. The municipal
+  # figures of employment are rounded to three decimals.
+  files <- list.files(raw_dir, sprintf("^%s_.*\\.csv$", name), full.names = TRUE)
+  it <- unique(rbindlist(lapply(files, function(f) {
+    fread(f, select = c("REF_AREA", "GENDER", "AGE_NOCLASS", column, "TIME_PERIOD", "OBS_VALUE"),
+          colClasses = list(character = c("REF_AREA", column)))[REF_AREA == "IT"]
+  })))
+  setnames(it, column, "code")
+  it <- it[code %in% source_codes & TIME_PERIOD %in% years,
+           .(year = TIME_PERIOD, sex = fifelse(GENDER == "F", "female", "male"),
+             age_group = labels[match(AGE_NOCLASS, c(paste0("Y", labels[1:3]), "Y_GE65"))],
+             category = categories[match(code, source_codes)], published = OBS_VALUE)]
+  nat <- melt(x[, lapply(.SD, sum, na.rm = TRUE), by = .(year, sex = as.character(sex), age_group = as.character(age_group)), .SDcols = categories],
+              id.vars = c("year", "sex", "age_group"), variable.name = "category", value.name = "n", variable.factor = FALSE)
+  nat <- merge(nat, it, by = c("year", "sex", "age_group", "category"), all = TRUE)
+  message(sprintf("%s: national figures differ from the source by at most %.3f", name, nat[, max(abs(n - published))]))
+  ok(nrow(nat) == length(years) * 2 * 4 * length(categories) && !anyNA(nat$n) && !anyNA(nat$published) &&
+       nat[, all(abs(n - published) < 0.5)], paste(name, "has the published national figures of every category, sex and age group"))
   p <- d[year %in% (years + 1L) & age >= breaks[1]]
   p <- p[, .(pop = sum(population_jan_1)), by = .(year = year - 1L, municipality_code, sex, age_group = labels[findInterval(age, breaks)])]
   x[, `:=`(age_group = as.character(age_group), total = rowSums(.SD)), .SDcols = categories]
@@ -274,9 +380,11 @@ check_census <- function(name, categories, breaks, labels, years) {
      paste("before the split, Trapani holds the", name, "of Misiliscemi"))
 }
 check_census("education", c("none", "primary", "lower_secondary", "upper_secondary", "bachelor", "master_or_phd"),
-             c(9, 25, 50, 65), c("9-24", "25-49", "50-64", "65+"), education_years)
+             c(9, 25, 50, 65), c("9-24", "25-49", "50-64", "65+"), education_years,
+             "EDU_ATTAIN", c("NED", "PSE", "LSE", "USE_IF", "BL", "ML_RDD"))
 check_census("employment", c("employed", "unemployed", "retired", "student", "homemaker", "other"),
-             c(15, 25, 50, 65), c("15-24", "25-49", "50-64", "65+"), employment_years)
+             c(15, 25, 50, 65), c("15-24", "25-49", "50-64", "65+"), employment_years,
+             "CUR_ACT_STAT", c("1", "12", "24", "5", "4", "7"))
 
 inc <- lapply(c(total = "total", class = "class", source = "source"), function(k) qs_read(file.path(out_dir, sprintf("income_%s.qs2", k))))
 rows <- n_mun * length(income_years)

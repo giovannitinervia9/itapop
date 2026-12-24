@@ -12,17 +12,13 @@ reg_dir <- file.path(raw_dir, "elections", "regionali")
 read_text <- function(file, sep = ";") {
   d <- fread(file.path(reg_dir, file), sep = sep, colClasses = "character", encoding = "UTF-8",
              fill = TRUE, quote = "\"", na.strings = NULL)
-  for (j in names(d)) {
-    bad <- !validUTF8(d[[j]])
-    if (any(bad)) set(d, which(bad), j, iconv(d[[j]][bad], "latin1", "UTF-8"))
-  }
-  setnames(d, toupper(sub("^\ufeff", "", names(d))))[]
+  setnames(clean_text(d), toupper(sub("^\ufeff", "", names(d))))[]
 }
 
 # Ministry of the Interior -----------------------------------------------------------
 read_ministry <- function(file) {
   d <- if (grepl("xlsx$", file)) {
-    x <- as.data.table(readxl::read_excel(file.path(reg_dir, file), col_types = "text"))
+    x <- clean_text(as.data.table(readxl::read_excel(file.path(reg_dir, file), col_types = "text")))
     setnames(x, toupper(names(x)))[]
   } else read_text(file)
   data.table(

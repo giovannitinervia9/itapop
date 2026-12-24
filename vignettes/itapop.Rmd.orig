@@ -481,7 +481,7 @@ election_lists |>
   select(list, party, type, components)
 ```
 
-Three points matter when comparing elections:
+Four points matter when comparing elections:
 
 - A list of several parties counts entirely under the party that leads it, or under a
   code of its own when it has no leader: the votes of its single parties are unknown.
@@ -489,6 +489,8 @@ Three points matter when comparing elections:
 - In regional elections, lists named after a candidate can take many votes from the
   parties that support them. `by = "candidate"` sums the lists that supported the same
   candidate.
+- In the general elections of 2018 and 2022, the votes for a candidate and for no list are
+  not counted in the lists, whose votes are 2% to 7% lower than the official ones.
 - Regions vote in different years, and some elections are not available.
 
 See `?eligendo_elections` for the missing elections and the problems of the source.

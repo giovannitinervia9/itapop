@@ -43,11 +43,15 @@ by_code <- by_code[!id %in% postal]
 cand <- rbind(cand[, .(id, municipality_code)], by_code)
 stopifnot(!anyDuplicated(cand$id), !anyNA(cand$municipality_code), setequal(cand$id, setdiff(ids$id, postal)))
 ids[cand, on = "id", municipality_code := i.municipality_code]
-# In the 2000 file the rows of Borgorose and Borgo Velino are exchanged: 730 and 3965
-# electors, against about 3700 and 750 in the other elections.
-borgo <- ids[, year == 2000 & municipality_code %in% ids[year == 2000 & name %in% c("BORGOROSE", "BORGO VELINO", "BORGOVELINO"), municipality_code]]
-stopifnot(sum(borgo) == 2)
-ids[borgo, municipality_code := rev(municipality_code)]
+# Rows exchanged in the 2000 file. Borgorose and Borgo Velino have 730 and 3965 electors,
+# against about 3700 and 750 in the other elections; Piario and Piazza Brembana, next to
+# each other in the file, have 990 and 759, against 743 and 977 in 1995 and 797 and 1012
+# in 2005.
+for (pair in list(c("BORGOROSE", "BORGO VELINO"), c("PIARIO", "PIAZZA BREMBANA"))) {
+  i <- ids[, which(year == 2000 & name_key %in% key(pair))]
+  stopifnot(length(i) == 2)
+  ids[i, municipality_code := rev(municipality_code)]
+}
 raw[ids, on = .(year, region, area, province, name, code), `:=`(id = i.id, municipality_code = i.municipality_code)]
 stopifnot(!anyNA(raw$id))
 stopifnot(!anyDuplicated(ids[!is.na(municipality_code)], by = c("year", "region", "name", "municipality_code")))
@@ -80,15 +84,17 @@ units[is.na(valid_votes) & region == "BOLZANO", valid_votes := list_votes]
 # The male electors and voters are zero where the source does not have them.
 units[electors_male == 0L & electors > 0L, `:=`(electors_male = NA, voters_male = NA)]
 # In 1995 the votes of the candidates of Albissola Marina and Albisola Superiore are
-# exchanged. In two municipalities of Piedmont in 2000 they are more than the voters.
+# exchanged.
 swap <- units[, year == 1995 & municipality_code %in% c(9003L, 9004L)]
 stopifnot(sum(swap) == 2)
 units[swap, valid_votes := rev(valid_votes)]
-too_many <- units[valid_votes > voters]
-message("Valid votes set to missing, more than the voters:")
-print(too_many[, .(year, region, name, voters, valid_votes, list_votes)])
-units[valid_votes > voters, valid_votes := NA]
 counts <- c(counts, "valid_votes", "list_votes")
+units <- units[, lapply(.SD, sum), by = .(year, region, region_code, id, municipality_code, name), .SDcols = counts]
+units <- drop_contradictions(units)
+# Municipalities whose results were not recorded have no votes.
+no_results <- units[is.na(list_votes), id]
+stopifnot(units[municipality_code %in% units[id %in% no_results, municipality_code], !anyDuplicated(paste(year, municipality_code))])
+votes <- votes[!units[id %in% no_results], on = .(year, region, municipality_code)]
 turnout <- units[, lapply(.SD, sum), by = .(year, region, region_code, municipality_code), .SDcols = counts]
 
 # Municipalities of the region without data: they were split off from others.
@@ -113,9 +119,11 @@ message("Municipalities of the region with no data and not split off later:")
 print(absent[is.na(parent), .(year, region, municipality_code, name)], nrows = 200)
 
 # Checks -----------------------------------------------------------------------------
-stopifnot(sum(votes$votes) == raw[!is.na(municipality_code), sum(votes[list != ""])], !anyNA(votes$before_split))
-odd <- turnout[voters > electors | voters_male > voters | electors_male > electors | valid_votes + fcoalesce(blank_ballots, 0L) > voters | list_votes > valid_votes]
-message("Municipalities with inconsistent counts in the source: ", nrow(odd))
+stopifnot(sum(votes$votes) == raw[!is.na(municipality_code) & !id %in% no_results, sum(votes[list != ""])], !anyNA(votes$before_split))
+odd <- turnout[voters > electors | voters_male > voters | electors_male > electors]
+message("Municipalities with more voters than electors: ", nrow(odd))
+stopifnot(!turnout[, any(valid_votes + fcoalesce(blank_ballots, 0L) > voters | list_votes > valid_votes, na.rm = TRUE)],
+          odd[, all(voters > electors)])
 print(merge(odd, mun[, .(municipality_code, municipality_name)], by = "municipality_code")[order(year, region)], nrows = 150)
 
 setkey(votes, year, region, municipality_code, party, list)

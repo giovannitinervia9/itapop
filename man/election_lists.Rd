@@ -18,7 +18,8 @@ parties led by the one in \code{party}, \code{"joint"} for a list of several par
 without a leader, \code{"local"} for civic, local and candidate lists (character).}
 \item{components}{Codes of the parties known to be in the list, usually including the one
 that leads it, separated by semicolons, or \code{NA} (character). Those that never had a list
-of their own are not in \link{parties}.}
+of their own are not in \link{parties}. \code{NA} in a joint list means that its parties are
+not recorded.}
 }
 }
 \source{
@@ -30,8 +31,24 @@ election_lists
 }
 \description{
 The party assigned by \code{{itapop}} to every list in the elections of
-\code{\link[=eligendo_elections]{eligendo_elections()}}. The table can be edited and joined to the votes by list to
-group the lists in a different way.
+\code{\link[=eligendo_elections]{eligendo_elections()}}.
+}
+\details{
+A row is identified by \code{election}, \code{year}, \code{area} and \code{list} together. The same
+list name can be in several areas, sometimes with a different party, so a join by year
+and list only would duplicate votes. The data of \code{\link[=get_itapop]{get_itapop()}} have no \code{area}, but the
+other columns of the table are the same in all the areas where an election has the same
+party and list. Votes loaded with \code{by = c("party", "list")} can therefore be joined by
+year, party and list, after dropping \code{area} and the repeated rows:
+
+\preformatted{
+lists <- subset(election_lists, election == "senato", select = -c(election, area))
+votes <- get_itapop(eligendo_elections("senato", by = c("party", "list")), years = 2022)
+merge(votes, unique(lists), by = c("year", "party", "list"))
+}
+
+To group the lists in a different way, a column with the new groups can be added to
+\code{lists} before the join.
 }
 \section{License}{
 

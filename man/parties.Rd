@@ -5,7 +5,7 @@
 \alias{parties}
 \title{Parties in the elections}
 \format{
-A data frame with 711 rows and 4 variables:
+A data frame with 707 rows and 4 variables:
 \describe{
 \item{party}{Code of the party, such as \code{"PD"} (character).}
 \item{party_name}{Name in Italian (character).}
@@ -23,6 +23,11 @@ an entry chosen by \code{{itapop}} to follow the same political subject over tim
 it can be a party, a list presented by several parties without a leader, or a
 civic or local list. The Italian Socialist Party and the list "Zaia Presidente"
 are both entries.
+}
+\details{
+The code \code{"FI"} is used for both the Forza Italia that merged into Il Popolo della
+Libertà (\code{"PDL"}) in 2009 and the one founded again in 2013. Local and candidate lists have
+the same code in different years only when they are known to be the same list.
 }
 \section{License}{
 

@@ -336,24 +336,181 @@ ok(round(sh$high, 1) == 9.2 && round(sh$low, 1) == 41.7, "residents by fragility
 
 # Elections -----------------------------------------------------------------------
 election_data <- function(what, e) qs_read(file.path(out_dir, sprintf("election_%s_%s.qs2", what, e)))
+elections <- c("camera", "senato", "europee", "regionali")
 env <- new.env()
-load("data/parties.rda", envir = env)
-for (e in c("camera", "senato", "europee", "regionali")) {
-  v <- election_data("votes", e)
-  t <- election_data("turnout", e)
+for (f in c("parties", "election_lists")) load(sprintf("data/%s.rda", f), envir = env)
+parties <- as.data.table(env$parties)
+lists <- as.data.table(env$election_lists)
+votes <- sapply(elections, election_data, what = "votes", simplify = FALSE)
+turnout <- sapply(elections, election_data, what = "turnout", simplify = FALSE)
+pop <- d[, .(pop = sum(population_jan_1)), by = .(year, municipality_code)]
+
+# Lookup tables.
+codes <- function(x) unique(unlist(strsplit(x[!is.na(x)], ";")))
+ok(!anyDuplicated(parties$party) && !any(unlist(lapply(c(parties, lists[, !"election"]), function(x) x %in% ""))), "party tables have NA and no empty strings")
+ok(all(codes(c(parties$predecessors, parties$split_from)) %in% parties$party), "predecessors are in the table of parties")
+ok(!any(unlist(lapply(c(parties, lists[, !"election"]), grepl, pattern = "[\u0080-\u009f]"))), "names of parties and lists have no control characters")
+ok(!anyDuplicated(lists, by = c("election", "year", "area", "list")) &&
+     !anyDuplicated(unique(lists[, !"area"]), by = c("election", "year", "party", "list")), "election_lists can be joined by party and list")
+ok(lists[, all(is.na(components) | type %in% c("led", "joint"))], "only lists of several parties have components")
+
+for (e in elections) {
+  v <- votes[[e]]
+  t <- turnout[[e]]
   ok(!anyDuplicated(v, by = c("year", "municipality_code", "list")) && !anyDuplicated(t, by = c("year", "municipality_code")) &&
        (e == "regionali" || all(t[, .N, by = year]$N == n_mun)), paste(e, "elections have every municipality once"))
-  ok(all(v$party %in% c(env$parties$party, NA)) && v[, all(is.na(party) == is.na(votes))], paste(e, "elections have a party for every list"))
+  ok(all(v$party %in% c(parties$party, NA)) && v[, all(is.na(party) == is.na(votes))], paste(e, "elections have a party for every list"))
   s <- v[, .(votes = sum(votes)), by = .(year, municipality_code)][t, on = .(year, municipality_code)]
   ok(s[, identical(votes, list_votes)], paste("votes and turnout agree in the", e, "elections"))
   ok(t[is.na(list_votes), all(before_split | incomplete)], paste("missing results of the", e, "elections are marked"))
-  p <- d[, .(pop = sum(population_jan_1)), by = .(year, municipality_code)][t, on = .(year, municipality_code), nomatch = NULL]
+  # A total of zero would give shares of NaN.
+  ok(s[!is.na(votes), all(votes > 0)] && t[!is.na(electors), all(electors > 0)], paste("no shares or turnout over zero in the", e, "elections"))
+  ok(t[, !any(list_votes > valid_votes | list_votes > voters | valid_votes + fcoalesce(blank_ballots, 0L) > voters |
+                voters_male > voters | electors_male > electors | voters < 0.05 * electors, na.rm = TRUE)],
+     paste("counts do not contradict each other in the", e, "elections"))
+  ok(t[, identical(incomplete, !before_split & (is.na(electors) | is.na(voters) | is.na(blank_ballots) | is.na(valid_votes) | is.na(list_votes)))],
+     paste("incomplete marks the missing counts of the", e, "elections"))
+  p <- pop[t, on = .(year, municipality_code), nomatch = NULL]
   # Electors of regional elections include citizens living abroad, many in Molise and Basilicata.
   ok(p[!is.na(electors), sum(electors) / sum(pop), by = year][, all(between(V1, 0.7, if (e == "regionali") 1.1 else 0.9))], paste("electors are plausible in the", e, "elections"))
 }
-# National turnout published by the Ministry of the Interior, without votes abroad.
-s <- election_data("turnout", "camera")[, .(rate = round(100 * sum(voters, na.rm = TRUE) / sum(electors, na.rm = TRUE), 2)), keyby = year]
-message("Turnout for the Chamber: ", paste(s$year, s$rate, collapse = ", "))
+all_turnout <- rbindlist(turnout, idcol = "election")
+
+# More voters than electors: Capranica Prenestina, Coriano, Montescano, Morterone and
+# Sauze di Cesana, as published.
+over <- all_turnout[voters > electors, sort(paste(election, year, municipality_code))]
+ok(identical(over, sort(c("camera 2006 18097", "camera 2006 99003", "camera 2018 1258", "senato 2006 18097", "senato 2018 1258",
+                          "europee 2004 18097", "europee 2009 18097", "europee 2009 97055", "europee 2014 18097", "regionali 1995 58019"))),
+   "only the known municipalities have more voters than electors")
+
+# Exchanged municipalities: two of the same province whose electors differ from the elections
+# before and after, when these agree, and are each close to those of the other.
+x <- all_turnout[!is.na(electors)][order(election, municipality_code, year)]
+x[, `:=`(before = shift(electors), after = shift(electors, type = "lead")), by = .(election, municipality_code)]
+x <- x[abs(log(before / after)) < 0.1][, near := sqrt(as.numeric(before) * after)][abs(log(electors / near)) > 0.2]
+x <- x[x, on = .(election, year, province_code), allow.cartesian = TRUE][municipality_code < i.municipality_code]
+x <- x[abs(log(electors / i.near)) < 0.07 & abs(log(i.electors / near)) < 0.07]
+if (nrow(x)) print(x[, .(election, year, municipality_code, electors, near, i.municipality_code, i.electors, i.near)])
+ok(nrow(x) == 0, "no two municipalities with exchanged electors")
+
+# Regions with results, by year, and number of their municipalities with votes.
+covered <- turnout$regionali[!is.na(list_votes), .N, keyby = .(year, region_code)][, .(n = paste(region_code, N, sep = ":", collapse = " ")), by = year]
+expected <- c(
+  "1995" = "1:1179 3:1501 5:559 6:1 7:234 8:330 9:273 10:92 11:225 12:377 13:305 14:136 15:550 16:257 17:131 18:404",
+  "2000" = "1:1178 3:1501 5:560 6:1 7:234 8:330 9:273 10:92 11:225 12:377 13:305 14:136 15:550 16:257 17:131 18:404",
+  "2001" = "14:136 19:390",
+  "2005" = "1:1179 3:1502 5:560 6:1 7:234 8:330 9:273 10:92 11:225 12:378 13:305 15:549 16:257 17:131 18:404",
+  "2006" = "14:136", "2008" = "4:282 13:305 19:387",
+  "2010" = "1:1179 3:1502 5:560 6:1 7:234 8:330 9:273 10:92 11:225 12:378 15:550 16:257 17:131 18:403",
+  "2011" = "14:136", "2012" = "19:387", "2013" = "3:1502 4:282 6:214 12:378 14:136 17:131",
+  "2014" = "1:1179 8:328 13:305 18:404", "2015" = "5:560 6:1 7:234 8:2 9:273 10:92 11:225 15:550 16:257",
+  "2017" = "19:390", "2018" = "3:1502 4:116 6:215 12:378", "2019" = "1:1180 10:92 13:305 17:131",
+  "2020" = "5:560 7:234 8:328 9:273 15:550 16:257 18:404", "2021" = "18:404", "2023" = "3:1502 4:116 6:215 12:378",
+  "2024" = "1:1180 7:234 8:330 10:92 13:305 17:131", "2025" = "5:560 9:273 15:550 16:257 18:404"
+)
+ok(identical(setNames(covered$n, covered$year), expected), "regional elections cover the expected regions and municipalities")
+
+# Official national results, read on Eligendo (https://elezionistorico.interno.gov.it, "Area
+# ITALIA") on 24 December 2026. They exclude Valle d'Aosta for the Chamber and the Senate,
+# and Trentino-Alto Adige for the Senate except in 2018. `valid` is the total of the
+# candidates in 2018 and 2022, of the lists otherwise. The columns d_* are the known
+# differences of the release, which come from the files by municipality of the same source:
+# any other difference is an error. In 2004 d_blank includes the counts set to NA (Lograto
+# 105, Monticelli Brusati 151).
+official <- fread("
+election, year, electors, voters, blank, valid,  d_electors, d_voters, d_blank, d_valid
+camera,   2006, 46997601, 39298497, 439286, 38153343,       0,      0,     0,    -897
+camera,   2008, 47041814, 37874569, 485870, 36457254,       0,      0,     0,   -4949
+camera,   2013, 46905154, 35270926, 395279, 34005755,       0,    615,     7,   -3232
+camera,   2018, 46505350, 33923321, 389441, 32841025,       0,      0,     0,       0
+camera,   2022, 46021956, 29413657, 493282, 28098196,       0,      0,  1298,   -1406
+senato,   2006, 42232467, 35262679, 462355, 34162615,       0,      0,     0,   -1284
+senato,   2008, 42358775, 34058406, 448507, 32774339,       0,      0,     0,   -3112
+senato,   2013, 42270824, 31751350, 369301, 30617901,       0,      0,     0,    -358
+senato,   2018, 42780033, 31231814, 376765, 30210363,       0,      0,     0,       0
+senato,   2022, 45210950, 28850840, 497673, 27569675,       0,  25727,  1225,   -4372
+europee,  2004, 48705645, 35598379, 1585624, 32410575, 141500,  -2178,  1777,   61821
+europee,  2009, 49135080, 32659162, 984156, 30540434,       0,      0,     0,   23649
+europee,  2014, 49256169, 28908004, 577856, 27371747,       0,      0,     0,       0
+europee,  2019, 49301157, 27652929, 410715, 26662962,       0,      0,     0,       0
+europee,  2024, 49552399, 24621499, 542909, 23308066,  -21699, -19290,   -47,  -17442
+", strip.white = TRUE)
+in_area <- function(election, year, region_code) {
+  election == "europee" | (region_code != 2L & !(election == "senato" & year != 2018L & region_code == 4L))
+}
+release <- all_turnout[election != "regionali" & in_area(election, year, region_code),
+                       .(r_electors = sum(electors, na.rm = TRUE), r_voters = sum(voters, na.rm = TRUE),
+                         r_blank = sum(blank_ballots, na.rm = TRUE), r_valid = sum(valid_votes, na.rm = TRUE),
+                         rate = 100 * sum(voters[!is.na(electors)], na.rm = TRUE) / sum(electors[!is.na(voters)], na.rm = TRUE)),
+                       by = .(election, year)]
+cmp <- official[release, on = .(election, year)]
+print(cmp[, .(election, year, electors = r_electors - electors, voters = r_voters - voters, blank = r_blank - blank, valid = r_valid - valid,
+              turnout = round(rate, 2), official = round(100 * voters / electors, 2))])
+ok(nrow(cmp) == 15L && !anyNA(cmp), "every general and European election has an official result")
+ok(cmp[, all(r_electors - electors == d_electors & r_voters - voters == d_voters)], "electors and voters match the official results")
+ok(cmp[, all(r_blank - blank == d_blank & r_valid - valid == d_valid)], "blank ballots and valid votes match the official results")
+# In 2004 the electors of the files are 0.29% more than the official ones.
+ok(cmp[, all(abs(rate - 100 * voters / electors) < fifelse(election == "europee" & year == 2004, 0.25, 0.1))], "turnout matches the official results")
+
+# Votes of the largest lists in the same pages.
+official <- fread("
+election; year; list; votes
+camera; 2006; L'ULIVO; 11930983
+camera; 2006; RIFONDAZIONE COMUNISTA; 2229464
+camera; 2008; IL POPOLO DELLA LIBERTA'; 13629464
+camera; 2008; PARTITO DEMOCRATICO; 12095306
+camera; 2008; LEGA NORD; 3024543
+camera; 2013; MOVIMENTO 5 STELLE BEPPEGRILLO.IT; 8691406
+camera; 2013; PARTITO DEMOCRATICO; 8646034
+camera; 2013; IL POPOLO DELLA LIBERTA'; 7332134
+camera; 2018; MOVIMENTO 5 STELLE; 10732066
+camera; 2018; PARTITO DEMOCRATICO; 6161896
+camera; 2018; LEGA; 5698687
+camera; 2018; FORZA ITALIA; 4596956
+camera; 2018; LIBERI E UGUALI; 1114799
+camera; 2022; FRATELLI D'ITALIA CON GIORGIA MELONI; 7301303
+camera; 2022; PARTITO DEMOCRATICO - ITALIA DEMOCRATICA E PROGRESSISTA; 5348676
+camera; 2022; MOVIMENTO 5 STELLE; 4335494
+camera; 2022; LEGA PER SALVINI PREMIER; 2470318
+camera; 2022; AZIONE - ITALIA VIVA - CALENDA; 2186505
+senato; 2006; DEMOCRATICI SINISTRA; 5977347
+senato; 2006; DL.LA MARGHERITA; 3664903
+senato; 2008; IL POPOLO DELLA LIBERTA'; 12511258
+senato; 2008; PARTITO DEMOCRATICO; 11042452
+senato; 2013; PARTITO DEMOCRATICO; 8400851
+senato; 2013; SINISTRA ECOLOGIA LIBERTA'; 911486
+senato; 2018; MOVIMENTO 5 STELLE; 9733928
+senato; 2018; PARTITO DEMOCRATICO; 5783360
+senato; 2018; LEGA; 5321537
+senato; 2018; LIBERI E UGUALI; 991159
+senato; 2022; FRATELLI D'ITALIA CON GIORGIA MELONI; 7168875
+senato; 2022; PARTITO DEMOCRATICO - ITALIA DEMOCRATICA E PROGRESSISTA; 5220256
+senato; 2022; MOVIMENTO 5 STELLE; 4290194
+senato; 2022; AZIONE - ITALIA VIVA - CALENDA; 2131023
+europee; 2004; UNITI NELL'ULIVO; 10077793
+europee; 2004; FORZA ITALIA; 6779207
+europee; 2009; IL POPOLO DELLA LIBERTA'; 10767965
+europee; 2009; PARTITO DEMOCRATICO; 7980455
+europee; 2014; PARTITO DEMOCRATICO; 11172861
+europee; 2014; FORZA ITALIA; 4605331
+europee; 2019; LEGA SALVINI PREMIER; 9153638
+europee; 2019; PARTITO DEMOCRATICO; 6050351
+europee; 2024; FRATELLI D'ITALIA; 6713952
+europee; 2024; PARTITO DEMOCRATICO; 5613769
+", sep = ";", strip.white = TRUE, quote = "")
+release <- rbindlist(votes[elections != "regionali"], idcol = "election")[in_area(election, year, region_code), .(released = sum(votes)), by = .(election, year, list)]
+cmp <- release[official, on = .(election, year, list)][, diff := 100 * (released / votes - 1)]
+# In 2018 and 2022 the votes for a candidate only are left out: 2-8% of the votes of a list.
+ok(cmp[!year %in% c(2018, 2022), all(abs(diff) < 0.4)], "votes of the largest lists match the official results")
+ok(cmp[year %in% c(2018, 2022), all(between(diff, -8, -1.5))], "lists of 2018 and 2022 lack only the votes for a candidate only")
+
+# Regional results in the same site. Valid votes leave out candidates without lists in a
+# province.
+t <- turnout$regionali[, .(voters = sum(voters), valid = sum(valid_votes)), by = .(year, region_code)]
+ok(t[year == 2023 & region_code == 3L, voters == 3339019L && valid - 3245754L == -1001L] && t[year == 2020 & region_code == 8L, valid - 2325497L == -2438L],
+   "results of Lombardia 2023 and Emilia-Romagna 2020 match the official ones")
+ok(votes$regionali[year %in% c(2015, 2020) & region_code == 5L & party == "ZAIA_PRESIDENTE", sum(votes), keyby = year][, identical(V1, c(427274L, 916087L))],
+   "the list Zaia Presidente has one code in 2015 and 2020")
 
 # Flag large year-on-year changes for manual review -----------------------------
 tot <- d[, .(p = sum(population_jan_1)), by = .(municipality_code, year)][order(municipality_code, year)]

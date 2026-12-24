@@ -184,7 +184,11 @@
 #' civic or local list. The Italian Socialist Party and the list "Zaia Presidente"
 #' are both entries.
 #'
-#' @format A data frame with 711 rows and 4 variables:
+#' The code \code{"FI"} is used for both the Forza Italia that merged into Il Popolo della
+#' Libertà (\code{"PDL"}) in 2009 and the one founded again in 2013. Local and candidate lists have
+#' the same code in different years only when they are known to be the same list.
+#'
+#' @format A data frame with 707 rows and 4 variables:
 #' \describe{
 #'   \item{party}{Code of the party, such as \code{"PD"} (character).}
 #'   \item{party_name}{Name in Italian (character).}
@@ -200,8 +204,23 @@
 #' Lists in the elections and their parties
 #'
 #' The party assigned by `{itapop}` to every list in the elections of
-#' [eligendo_elections()]. The table can be edited and joined to the votes by list to
-#' group the lists in a different way.
+#' [eligendo_elections()].
+#'
+#' A row is identified by \code{election}, \code{year}, \code{area} and \code{list} together. The same
+#' list name can be in several areas, sometimes with a different party, so a join by year
+#' and list only would duplicate votes. The data of [get_itapop()] have no \code{area}, but the
+#' other columns of the table are the same in all the areas where an election has the same
+#' party and list. Votes loaded with \code{by = c("party", "list")} can therefore be joined by
+#' year, party and list, after dropping \code{area} and the repeated rows:
+#'
+#' \preformatted{
+#' lists <- subset(election_lists, election == "senato", select = -c(election, area))
+#' votes <- get_itapop(eligendo_elections("senato", by = c("party", "list")), years = 2022)
+#' merge(votes, unique(lists), by = c("year", "party", "list"))
+#' }
+#'
+#' To group the lists in a different way, a column with the new groups can be added to
+#' \code{lists} before the join.
 #'
 #' @format A data frame with 2,415 rows and 7 variables:
 #' \describe{
@@ -216,7 +235,8 @@
 #'     without a leader, \code{"local"} for civic, local and candidate lists (character).}
 #'   \item{components}{Codes of the parties known to be in the list, usually including the one
 #'     that leads it, separated by semicolons, or \code{NA} (character). Those that never had a list
-#'     of their own are not in [parties].}
+#'     of their own are not in [parties]. \code{NA} in a joint list means that its parties are
+#'     not recorded.}
 #' }
 #' @section License:
 #' Based on data of the Ministry of the Interior and of the regions, released under open

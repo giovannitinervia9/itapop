@@ -195,6 +195,9 @@ S7::method(finish_data, fragility_class) <- function(x, agg, area_cols, group_co
   drop_empty(agg, is.na(agg$population_dec_31), area_cols)
 }
 
+# Percentage of a total, `NA` instead of `NaN` when the total is zero.
+percent <- function(x, total) 100 * x / fifelse(total > 0, as.numeric(total), NA_real_)
+
 # The turnout of an area leaves out municipalities without electors or voters.
 S7::method(prepare_data, election_class) <- function(x, dt) {
   if (length(x@by)) return(dt)
@@ -204,12 +207,12 @@ S7::method(prepare_data, election_class) <- function(x, dt) {
 
 S7::method(finish_data, election_class) <- function(x, agg, area_cols, group_cols) {
   if (!length(x@by)) {
-    agg[, turnout := 100 * turnout / turnout_base]
+    agg[, turnout := percent(turnout, turnout_base)]
     agg[, turnout_base := NULL]
     return(agg)
   }
   agg <- drop_empty(agg, is.na(agg$votes), area_cols)
-  agg[, vote_share := 100 * votes / sum(votes), by = area_cols]
+  agg[, vote_share := percent(votes, sum(votes)), by = area_cols]
   agg
 }
 

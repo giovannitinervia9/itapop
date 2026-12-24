@@ -300,7 +300,14 @@ under it, with its parties in `components`; a list without a leader has a code o
 mostly on their name.
 
 `elections/suspect_rows.csv` lists 23 municipalities whose results for the Chamber and the Senate in
-the same year are so different that the source is probably wrong. They are kept as published.
+the same year are so different that the source is probably wrong. They are kept as published:
+`elections/01_votes.R` checks that the recorded shares are still in the data, and the help of
+`eligendo_elections()` names the municipalities.
+
+Counts of a municipality that contradict each other are set to `NA` by `drop_contradictions()` in
+`elections/functions.R`, with the same rules in every election. Exchanged rows are corrected in the
+code only when the other elections prove the error. `12_validate.R` compares the totals with the
+official results of the national elections and lists the known differences.
 
 ## Publishing a data release
 

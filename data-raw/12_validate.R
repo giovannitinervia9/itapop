@@ -406,7 +406,82 @@ for (k in c("class", "source")) {
 }
 s <- inc$class[, .(n = sum(taxpayers, na.rm = TRUE), a = sum(income, na.rm = TRUE), incomplete = any(incomplete)), by = .(year, municipality_code)]
 s <- inc$total[s, on = .(year, municipality_code)]
-# Taxpayers without any income are in no class.
+# The amounts of the class "0 or less" are losses, and all the others are positive. This
+# class was not published in 2006 and 2007.
+low <- inc$class$income_class == "0 or less"
+ok(inc$class[low, all(income <= 0, na.rm = TRUE)] && inc$class[!low, all(income >= 0, na.rm = TRUE)],
+   "income is negative or zero in the class \"0 or less\" and positive in the others")
+ok(inc$class[low & year %in% 2006:2007, all(is.na(taxpayers)) && all(incomplete | before_split)] &&
+     inc$class[, any(taxpayers > 0, na.rm = TRUE), by = .(year, income_class)][V1 == FALSE, .N] == 2 &&
+     inc$source[, any(taxpayers > 0, na.rm = TRUE), by = .(year, income_source)][, all(V1)] &&
+     inc$total[, lapply(.SD, function(v) any(v > 0, na.rm = TRUE)), by = year, .SDcols = c("taxpayers", "taxable_income", "net_tax")][, all(taxpayers & taxable_income & net_tax)],
+   "no income class, source or total is zero in every municipality of a year")
+
+# Taxpayers and amounts of every year, class and source against the source files, read
+# again here. Rows without a municipality are left out, and so are the cells where only
+# one of the two values is blank.
+raw_income <- function(y) {
+  dir <- file.path(tempdir(), paste0("income_", y))
+  x <- fread(utils::unzip(file.path(raw_dir, sprintf("income_%d.zip", y)), exdir = dir)[1], sep = ";", encoding = "Latin-1", fill = TRUE)
+  unlink(dir, recursive = TRUE)
+  head <- tolower(iconv(names(x), "latin1", "ASCII", sub = ""))
+  x <- x[!x[[grep("^codice istat( comune)?$", head)]] %in% c(0, NA)]
+  key <- c("taxable_income" = "imponibile -", "net_tax" = "imposta netta", "total_income" = "complessivo -",
+           "0 or less" = "minore", "0-10000" = "da 0 a", "10000-15000" = "da 10000 ", "15000-26000" = "da 15000 ",
+           "26000-55000" = "da 26000 ", "55000-75000" = "da 55000 ", "75000-120000" = "da 75000 ", "120000+" = "oltre",
+           "employment" = "dipendente", "pension" = "pensione", "self_employment" = "autonomo", "business_ordinary" = "ordinaria",
+           "business_simplified" = "semplificata", "partnership" = "partecipazione", "buildings" = "fabbricati")
+  # The number of taxpayers has no amount: it is compared in the column of the amounts.
+  all <- data.table(year = y, item = "taxpayers", n = 0, a = sum(x[[grep("^numero contribuenti", head)]]))
+  rbind(all, rbindlist(lapply(names(key), function(k) {
+    # Section E-II of self-employment, published only until 2003, is not used.
+    cols <- setdiff(grep(key[[k]], head, fixed = TRUE), grep("e-ii", head, fixed = TRUE))
+    n <- cols[grepl("frequenza", head[cols])]
+    a <- cols[grepl("ammontare", head[cols])]
+    if (!length(n)) return(NULL)
+    use <- lapply(seq_along(n), function(i) !is.na(x[[n[i]]]) & !is.na(x[[a[i]]]))
+    data.table(year = y, item = k, n = sum(sapply(seq_along(n), function(i) sum(as.numeric(x[[n[i]]][use[[i]]])))),
+               a = sum(sapply(seq_along(n), function(i) sum(as.numeric(x[[a[i]]][use[[i]]])))))
+  })))
+}
+r <- rbindlist(lapply(income_years, raw_income))
+r[item == "0 or less" & year == 2008, a := -a]
+p <- rbind(inc$class[, .(year, item = as.character(income_class), taxpayers, income)], inc$source[, .(year, item = as.character(income_source), taxpayers, income)],
+           melt(inc$total, id.vars = "year", measure.vars = c("taxpayers", "total_income", "taxable_income", "net_tax"), variable.name = "item",
+                value.name = "income", variable.factor = FALSE)[, taxpayers := NA_integer_])
+p <- p[, .(n = sum(taxpayers, na.rm = TRUE), a = sum(income, na.rm = TRUE)), by = .(year, item)]
+r <- p[r, on = .(year, item)]
+ok(nrow(r) == 18 * length(income_years) + 2 && r[, all(a == i.a)] && r[!item %in% c("taxpayers", "total_income", "taxable_income", "net_tax"), all(n == i.n)],
+   "taxpayers and amounts, in total and by class and source, match the source files in every year")
+
+# Billion euros published by the MEF in the yearly reports on tax returns, which include
+# hidden values and taxpayers without a municipality: the files may be slightly lower.
+mef <- fread("year, item, published
+2008, employment, 415.28
+2008, 0 or less, -2.33
+2012, employment, 422
+2012, pension, 239
+2012, buildings, 21.17
+2017, employment, 449
+2017, net_tax, 157.5
+2017, buildings, 27.1
+2019, employment, 473
+2019, net_tax, 165.1
+2022, employment, 519.2
+2022, net_tax, 174.2
+2022, buildings, 25.4
+2023, total_income, 1027.7
+2023, net_tax, 189.9
+2023, employment, 554.3
+2023, pension, 308.4
+2024, total_income, 1076.3
+2024, net_tax, 197.4
+2024, buildings, 26.6")
+mef <- p[mef, on = .(year, item)]
+message(sprintf("Income amounts over the published ones: from %.4f to %.4f", min(mef[, a / 1e9 / published]), max(mef[, a / 1e9 / published])))
+ok(mef[, all(abs(a / 1e9 / published - 1) < fifelse(item == "0 or less", 0.02, 0.003))], "income amounts match the MEF reports")
+
+# Taxpayers whose income is not part of total income are in no class.
 message(sprintf("Taxpayers in an income class, over all taxpayers: from %.3f to %.3f by year",
                 min(s[, sum(n) / sum(taxpayers, na.rm = TRUE), by = year]$V1), max(s[, sum(n) / sum(taxpayers, na.rm = TRUE), by = year]$V1)))
 ok(s[!is.na(taxpayers), all(n <= taxpayers)] && all(s[, sum(n) / sum(taxpayers, na.rm = TRUE), by = year]$V1 > 0.96),

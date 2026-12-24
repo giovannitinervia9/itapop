@@ -109,7 +109,7 @@ S7::method(dataset_spec, employment_class) <- function(x) {
 # The series of the two reference years are not comparable, so each has its own file.
 S7::method(dataset_spec, fragility_class) <- function(x) {
   base <- x@base
-  list(title = sprintf("Residents on 31 December and municipal fragility index (Italy %d = 100)", base),
+  list(title = sprintf("Residents on 31 December and municipal fragility index (Italy in %d is about 100)", base),
        years = if (base == 2021L) 2021:2023 else c(2018:2019, 2021:2022),
        dims = "fragility_class", values = c("population_dec_31", "fragility_index", "index_weight"), flag = "before_split",
        file = function(year) rep(sprintf("fragility_%d.qs2", base), length(year)))

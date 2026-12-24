@@ -425,8 +425,8 @@ istat_employment <- function(by = "activity_status") {
 #'
 #' Configures a request for residents of Italian municipalities on 31 December by class
 #' of the ISTAT composite index of municipal fragility (Indice composito di fragilità
-#' comunale, IFC), covering 2018-2023, for use with [get_itapop()] and
-#' [download_itapop()].
+#' comunale, IFC), for use with [get_itapop()] and [download_itapop()]. The default
+#' series covers 2021-2023; the one with `base = 2018` covers 2018, 2019, 2021 and 2022.
 #'
 #' The index combines 12 indicators on the territory, the environment, the population
 #' and the economy of each municipality, such as landslide hazard, land consumption,
@@ -451,25 +451,27 @@ istat_employment <- function(by = "activity_status") {
 #' Bardello con Malgesso e Bregano are shared out among the municipalities that formed
 #' them in proportion to their population one year earlier.
 #'
-#' Misiliscemi has no class in 2021 and, in the 2018 series, in 2022: its residents have a
-#' missing `fragility_class`. Before 2021, its residents are included in Trapani and its
-#' own values are `NA`.
+#' Misiliscemi has no class in 2021 in the default series, and in both 2021 and 2022 in
+#' the 2018 series: its residents have a missing `fragility_class`. Before 2021, its
+#' residents are included in Trapani and its own values are `NA`.
 #'
 #' @section Recomputed index:
 #' `fragility_index` is an estimate by `{itapop}`, not an ISTAT figure. It applies the
 #' method published by ISTAT, the adjusted Mazziotta-Pareto index with positive penalty,
-#' to the 12 published indicators; 100 is the value of Italy in the reference year, and
-#' higher values mean more fragility. The national values of the indicators are not
-#' included in the source tables, so they are estimated from the municipal ones, or, for
-#' the two indicators on businesses published in 20 classes, chosen to reproduce the
-#' published classes of the reference year. The years that set the range of each
+#' to the 12 published indicators; 100 is about the value of Italy in the reference
+#' year, and higher values mean more fragility. The national values of the indicators
+#' are not included in the source tables, so they are estimated from the municipal ones,
+#' or, for the two indicators on businesses published in 20 classes, chosen to reproduce
+#' the published classes of the reference year. The years that set the range of each
 #' indicator (2021, or 2018 and 2019 in the earlier series) were also chosen because they
 #' reproduce the published classes.
 #'
 #' Classes derived from the recomputed index match the published ones for about 99% of
 #' the municipalities in every year, and never differ by more than one class. The order
 #' of the municipalities is more reliable than the level of the index, which may differ
-#' from that of ISTAT by up to about one point.
+#' from that of ISTAT by up to about one point. In particular, the ISTAT note places the
+#' 2018 value of Italy in the third class, while 100 falls in the second class of the
+#' recomputed index, which therefore seems slightly too high.
 #'
 #' For a province, a region or Italy, `fragility_index` is the mean of the municipal
 #' values weighted by residents: the fragility of the municipality where the average
@@ -523,39 +525,96 @@ istat_fragility <- function(by = "fragility_class", base = 2021) {
 #' [download_itapop()]. The source is the Italian Ministry of Economy and Finance
 #' (MEF), not ISTAT.
 #'
-#' Amounts are in current euros, not adjusted for inflation. Average income per
-#' taxpayer is an amount divided by `taxpayers`.
+#' Amounts are in current euros, not adjusted for inflation. An amount divided by
+#' `taxpayers` is an average over all taxpayers. It is lower than the averages published
+#' by the MEF, which divide each amount by the taxpayers who have that item, a number
+#' not included in this dataset. For Italy in 2024, total income is 25,127 euros per
+#' taxpayer, against a published average of 25,820, and net tax is 4,608 against 5,790.
 #'
 #' To protect confidentiality, the source leaves blank the income classes and sources
 #' with few taxpayers in a municipality. These values are `NA`, and sums over several
 #' municipalities leave them out: `incomplete` is `TRUE` for every row affected, at
 #' all geographic levels. Totals (`by = NULL`) are not affected. In 2024, the hidden
 #' classes hold 0.3% of the taxpayers with an income and 2.4% of total income, mostly
-#' in the highest classes.
+#' in the highest classes. From 2023 the source hides many more values: see the section
+#' on the highest income classes.
 #'
-#' Taxpayers without any income are counted in `taxpayers` when `by` is `NULL` but
-#' belong to no income class: they are 2.7% of all taxpayers in 2024.
+#' Taxpayers without a total income are counted in `taxpayers` when `by` is `NULL` but
+#' belong to no income class: they are 2.7% of all taxpayers in 2024. They are not
+#' necessarily people without income: they include those whose only income is subject to
+#' a substitute tax, such as the flat-rate scheme for the self-employed (regime
+#' forfetario) or the flat tax on rents (cedolare secca), which is not part of total
+#' income.
 #'
 #' Several features of the source limit comparisons:
 #'
 #' - `taxable_income` falls from 607 billion euros in 2002 to 427 in 2003 and rises
 #'   from 525 in 2006 to 741 in 2007, because it follows the tax rules of each year.
 #' - `total_income` is published only from 2023. For earlier years, the sum of the
-#'   income classes is a close but incomplete substitute.
+#'   income classes is a close but incomplete substitute. In 2006 and 2007 it also
+#'   leaves out the losses of the class `"0 or less"`.
+#' - The class `"0 or less"` is not published for 2006 and 2007: its values are `NA`, with
+#'   `incomplete = TRUE`. The source gives its 2008 amounts without the minus sign, which
+#'   is restored here. The class has between 145,000 and 213,000 taxpayers a year until
+#'   2016, 358,603 in 2017 and fewer than 3,500 a year from 2018, so it is not comparable
+#'   over time.
+#' - Taxpayers with income from employment are 19.9 million in 2006, 18.7 in 2007 and
+#'   21.1 in 2008. From 2008, income from employment and pensions includes benefits
+#'   (prestazioni di sussidio), while the source does not explain the fall in 2007.
+#' - From 2008, the taxpayers with income from self-employment, business and partnerships
+#'   include those whose income from that source is zero.
+#' - Taxpayers with income from self-employment rise from 720,350 in 2011 to 921,867 in
+#'   2012, and fall from 722,473 in 2018 to 458,810 in 2019. Those with income from
+#'   business with simplified accounting are 1.40 million in 2016, 1.15 in 2017, 1.39 in
+#'   2018 and 1.13 in 2019.
 #' - The number of taxpayers with income from buildings falls from 21.0 million in 2011
-#'   to 3.7 million in 2012 and returns to 18.7 million in 2014.
-#' - Income from self-employment is published in two sections until 2005, which are
-#'   summed here; a person with both is counted twice in `taxpayers`.
+#'   to 3.7 million in 2012, is 14.2 million in 2013 and returns to 18.7 million in 2014.
+#' - Income from self-employment is published in separate sections until 2005. The two
+#'   published in all these years (E-IA and E-IB) are summed here, and a person with both
+#'   is counted twice in `taxpayers`. A third one (E-II), published only for 2002 and
+#'   2003, is left out: it has about 105,000 taxpayers and 0.8 billion euros a year.
+#' - In 2009-2011 the source leaves blank also the income sources that no taxpayer in the
+#'   municipality has. These zeros cannot be told apart from hidden values, so they are
+#'   `NA` with `incomplete = TRUE`: a municipality may have 0 in 2008, `NA` for three years
+#'   and 0 in 2012. Sums are not affected.
 #' - Taxpayers without a valid municipality are excluded: 207,555 in 2008, about
 #'   90,000 in 2009 and in 2010, and fewer than 6,000 in the other years.
 #' - In 2013 Castello-Molina di Fiemme has about 2,500 taxpayers more than in the
-#'   years before and after, and Predaia about 2,500 fewer. The figures are kept as
-#'   published.
+#'   years before and after, and Predaia about 2,500 fewer. In 2017 about ten
+#'   municipalities of the Val di Non, in the province of Trento, have from 12% to 32%
+#'   fewer taxpayers than in 2016, and recover in 2018: for example Predaia has 6,442,
+#'   5,455 and 6,368. L'Aquila has 53,228 taxpayers in 2007, 43,685 in 2008 and 50,055 in
+#'   2009. The figures are kept as published.
+#'
+#' This list is not complete. Sudden changes in a single municipality are more frequent
+#' until 2009, and should be checked before they are interpreted.
 #'
 #' The first tax returns of municipalities carved out of others cover only part of
 #' their residents. Baranzate, Mappano and Misiliscemi therefore have data from 2006,
 #' 2016 and 2021: their earlier values are `NA`, and their taxpayers are counted in the
-#' municipalities of origin.
+#' municipalities of origin. This applies only to municipalities created from 2002 on.
+#' Those created shortly before have the figures of the source, which are too low in the
+#' first years, while those of the municipality of origin are too high: Fonte Nuova has
+#' 7,450 taxpayers in 2002, 9,224 in 2003 and 15,097 in 2004, while Mentana falls from
+#' 16,407 in 2003 to 12,234 in 2004. The same happens in Cavallino-Treporti (6,726 in
+#' 2002 and 9,562 in 2004) and Padru (697 in 2002 and 1,252 in 2003).
+#'
+#' @section Highest income classes from 2023:
+#' From 2023, the highest income classes are not comparable with earlier years, and are
+#' much too low above the municipal level. Until 2022 the source hides only the classes
+#' with very few taxpayers. From 2023, when one class of a municipality is hidden, at
+#' least another one is hidden too, often `"120000+"`, whatever its size.
+#'
+#' The class `"120000+"` is hidden in 1,708 municipalities in 2022, 2,930 in 2023 and
+#' 2,712 in 2024. Among the municipalities with at least 20,000 taxpayers, it is hidden
+#' in none of 311 in 2022, in 168 of 318 in 2023 and in 178 of 322 in 2024, including
+#' Trieste. As a result, its taxpayers in Italy seem to fall from 429,857 in 2022 to
+#' 350,285 in 2023, and their income from 97.6 to 79.3 billion euros.
+#'
+#' In all classes together, the hidden income is 24.9 billion euros in 2023 and 25.6 in
+#' 2024: this is the difference between `total_income` and the sum of the income classes,
+#' which can be calculated for any area. `incomplete` does not show the change, because
+#' at national level it is `TRUE` for `"120000+"` in every year.
 #'
 #' @param by Breakdown to retain: `"income_class"` or `"income_source"`. The default
 #'   `NULL` returns totals. The two breakdowns are published separately and cannot be
@@ -583,8 +642,8 @@ istat_fragility <- function(by = "fragility_class", base = 2021) {
 #'     sources, so `taxpayers` must not be summed over them.}
 #'   \item{taxpayers}{Number of taxpayers in the class or with that source (integer).}
 #'   \item{income}{Their total income, for classes, or their income from that source.}
-#'   \item{incomplete}{`TRUE` when values hidden for confidentiality are missing from
-#'     the row.}
+#'   \item{incomplete}{`TRUE` when values that the source hides for confidentiality, or
+#'     does not publish, are missing from the row.}
 #' }
 #' At municipality level only, `before_split` is `TRUE` for Baranzate, Mappano,
 #' Misiliscemi and their municipalities of origin in years lacking separate data.

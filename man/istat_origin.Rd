@@ -47,27 +47,40 @@ residents remain counted in their municipalities of origin (\code{before_split}
 marks both).
 \item Castegnero and Nanto in 2026, which are absent from the ISTAT source files. The
 2026 totals for the province of Vicenza, Veneto and Italy leave out their 5,845
-residents, and no column marks these totals as incomplete.
+residents (\code{incomplete} marks the two municipalities and these totals).
 }
 
 Lirio is absent from the 2026 source files too, but it is the only missing
 municipality of the province of Pavia: its 122 residents are calculated as the
 published total of the province minus the other municipalities.
 
-Known ISTAT source discrepancies are retained as published, and no column marks
-them. In 2019, 195 residents of Saluzzo appear in Bonvicino, which has 294 residents
-here and 99 in \code{\link[=istat_population]{istat_population()}}, and 387 residents of Torre de' Picenardi appear
-in Casale Cremasco-Vidolasco (2,240 instead of 1,853). In 2021, the counts of women and
-men in 13 municipalities differ by one to three persons from \code{\link[=istat_population]{istat_population()}},
-with the same total. In 2022, the totals of four municipalities differ by one
-person.
+Known ISTAT source discrepancies are retained as published. In 2019, 195 residents of
+Saluzzo appear in Bonvicino, which has 294 residents here and 99 in
+\code{\link[=istat_population]{istat_population()}}, and 387 residents of Torre de' Picenardi appear in Casale
+Cremasco-Vidolasco (2,240 instead of 1,853). The figures of these four municipalities
+are present but unreliable, and \code{incomplete} is \code{TRUE} for them too. It is also \code{TRUE}
+for the 2019 totals of the provinces of Cuneo and Cremona, Piemonte, Lombardia and
+Italy, although these are correct, because each exchange is within one province.
+
+Smaller discrepancies are not marked. In 2021, the counts of women and men in 13
+municipalities differ by one to three persons from \code{\link[=istat_population]{istat_population()}}, with the same
+total. In 2022, the totals of four municipalities differ by one person.
 }
 \section{Columns}{
 
 Alongside \code{year}, the geographic columns and any requested breakdowns,
-\code{\link[=get_itapop]{get_itapop()}} returns \code{population_jan_1} (residents on 1 January, integer)
-and, at municipality level only, \code{before_split}. Countries are identified by
-\code{country_code} and \code{country_name}.
+\code{\link[=get_itapop]{get_itapop()}} returns:
+\describe{
+\item{population_jan_1}{Residents on 1 January (integer).}
+\item{incomplete}{\code{TRUE} for every row of an area that includes a municipality missing
+from the source (Castegnero and Nanto in 2026) or with unreliable figures (Bonvicino,
+Saluzzo, Casale Cremasco-Vidolasco and Torre de' Picenardi in 2019), at any
+\code{geo_level} and with any breakdown or choice of \code{countries}. It does not mark the
+municipalities without data before a split.}
+}
+At municipality level only, \code{before_split} is \code{TRUE} for Baranzate, Mappano,
+Misiliscemi and their municipalities of origin in years lacking separate data.
+Countries are identified by \code{country_code} and \code{country_name}.
 }
 
 \section{License}{

@@ -287,6 +287,13 @@ for (type in c("citizenship", "birth")) {
   ok(all(na.omit(o$country_code) %in% countries$country_code) && all(o[, uniqueN(municipality_code), by = year]$V1 == n_mun) &&
        !anyDuplicated(o, by = c("year", "municipality_code", "country_code", "sex")),
      paste(type, "files cover every municipality and use known countries"))
+  ok(identical(names(o), c("year", "region_code", "province_code", "municipality_code", "country_code", "sex",
+                           "population_jan_1", "incomplete", "before_split")), paste(type, "files have the expected columns"))
+  marked <- unique(o[incomplete == TRUE, .(year, municipality_code)])
+  ok(!anyNA(o$incomplete) && setequal(marked[, paste(year, municipality_code)],
+                                      c("2019 4023", "2019 4203", "2019 19017", "2019 19107", "2026 24027", "2026 24071")) &&
+       nrow(marked[o[incomplete == FALSE], on = .(year, municipality_code), nomatch = NULL]) == 0,
+     paste(type, "files mark as incomplete every row of the six known municipalities and years, and no other"))
   s <- o[, .(total = sum(population_jan_1), foreign_o = sum(population_jan_1[country_code != 100L]), split = before_split[1]),
          by = .(year, municipality_code, sex)]
   s <- pop_mun[s, on = .(year, municipality_code, sex)]

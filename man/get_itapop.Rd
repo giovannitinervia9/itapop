@@ -100,6 +100,15 @@ Supplying the new Sardinian province codes (112 to 119) to \code{province} raise
 an error because most of those provinces differ in boundaries from the
 provinces in the population files.
 
+Baranzate, Mappano and Misiliscemi were split off from other municipalities after 2002.
+In the years before the split, \code{\link[=istat_population]{istat_population()}} estimates their residents, while the
+other datasets count them in the municipalities of origin; the election files treat
+earlier splits in the same way. At municipality level the columns \code{estimated} and
+\code{before_split} mark these rows. Above it the columns are absent, because the totals of
+whole provinces, regions and Italy are not affected. When a filter on \code{municipality}
+selects only some of the municipalities of a split, a message gives their names and
+the years concerned; \code{\link[=suppressMessages]{suppressMessages()}} hides it.
+
 Results by municipality and age can be very large: \code{istat_population(by = c("sex", "age"))}
 for 2002-2026 has about 40 million rows and takes 2.7 GB of memory. Age groups, area
 filters or a higher \code{geo_level} make them smaller.

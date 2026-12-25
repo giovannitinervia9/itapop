@@ -16,8 +16,10 @@
 #' 2002-2021. For Trapani in 2020, births per 1,000 residents would be 8.4 instead of
 #' 7.3. For these municipalities and years, the denominator can be the mean of
 #' `population_jan_1` and `population_dec_31` from [istat_balance()]. Above municipality
-#' level no column marks the estimates, so a filter on `municipality` with another
-#' `geo_level` can return estimated counts without a flag.
+#' level no column marks the estimates, but [get_itapop()] gives a message when a filter on
+#' `municipality` separates the municipalities of a split, so that the result depends on
+#' the estimates. The figures of Leini are marked as estimated, but are equal to the
+#' published ones, so Leini alone gives no message.
 #'
 #' The figures of the municipalities around Mappano on 1 January 2017 are kept as
 #' published, but they are inconsistent with the following years. The residents of
@@ -178,19 +180,23 @@ istat_balance <- function(by = NULL) {
 #'   marks both).
 #' - Castegnero and Nanto in 2026, which are absent from the ISTAT source files. The
 #'   2026 totals for the province of Vicenza, Veneto and Italy leave out their 5,845
-#'   residents, and no column marks these totals as incomplete.
+#'   residents (`incomplete` marks the two municipalities and these totals).
 #'
 #' Lirio is absent from the 2026 source files too, but it is the only missing
 #' municipality of the province of Pavia: its 122 residents are calculated as the
 #' published total of the province minus the other municipalities.
 #'
-#' Known ISTAT source discrepancies are retained as published, and no column marks
-#' them. In 2019, 195 residents of Saluzzo appear in Bonvicino, which has 294 residents
-#' here and 99 in [istat_population()], and 387 residents of Torre de' Picenardi appear
-#' in Casale Cremasco-Vidolasco (2,240 instead of 1,853). In 2021, the counts of women and
-#' men in 13 municipalities differ by one to three persons from [istat_population()],
-#' with the same total. In 2022, the totals of four municipalities differ by one
-#' person.
+#' Known ISTAT source discrepancies are retained as published. In 2019, 195 residents of
+#' Saluzzo appear in Bonvicino, which has 294 residents here and 99 in
+#' [istat_population()], and 387 residents of Torre de' Picenardi appear in Casale
+#' Cremasco-Vidolasco (2,240 instead of 1,853). The figures of these four municipalities
+#' are present but unreliable, and `incomplete` is `TRUE` for them too. It is also `TRUE`
+#' for the 2019 totals of the provinces of Cuneo and Cremona, Piemonte, Lombardia and
+#' Italy, although these are correct, because each exchange is within one province.
+#'
+#' Smaller discrepancies are not marked. In 2021, the counts of women and men in 13
+#' municipalities differ by one to three persons from [istat_population()], with the same
+#' total. In 2022, the totals of four municipalities differ by one person.
 #'
 #' @param by Character vector naming the breakdowns to retain, chosen from
 #'   `"country"` and `"sex"`. Defaults to `"country"`; `NULL` aggregates to
@@ -201,9 +207,18 @@ istat_balance <- function(by = NULL) {
 #'
 #' @section Columns:
 #' Alongside `year`, the geographic columns and any requested breakdowns,
-#' [get_itapop()] returns `population_jan_1` (residents on 1 January, integer)
-#' and, at municipality level only, `before_split`. Countries are identified by
-#' `country_code` and `country_name`.
+#' [get_itapop()] returns:
+#' \describe{
+#'   \item{population_jan_1}{Residents on 1 January (integer).}
+#'   \item{incomplete}{`TRUE` for every row of an area that includes a municipality missing
+#'     from the source (Castegnero and Nanto in 2026) or with unreliable figures (Bonvicino,
+#'     Saluzzo, Casale Cremasco-Vidolasco and Torre de' Picenardi in 2019), at any
+#'     `geo_level` and with any breakdown or choice of `countries`. It does not mark the
+#'     municipalities without data before a split.}
+#' }
+#' At municipality level only, `before_split` is `TRUE` for Baranzate, Mappano,
+#' Misiliscemi and their municipalities of origin in years lacking separate data.
+#' Countries are identified by `country_code` and `country_name`.
 #'
 #' @section License:
 #' Based on ISTAT data, released under CC BY 4.0 and modified; see [itapop-package].

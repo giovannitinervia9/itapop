@@ -92,7 +92,7 @@ S7::method(dataset_spec, balance_class) <- function(x) {
 S7::method(dataset_spec, origin_class) <- function(x) {
   type <- x@type
   list(title = sprintf("Resident population on 1 January by country of %s", type), years = 2002:2026,
-       dims = c("country", "sex"), values = "population_jan_1", flag = "before_split",
+       dims = c("country", "sex"), values = "population_jan_1", flag = "before_split", marks = "incomplete",
        file = function(year) sprintf("origin_%s_%d.qs2", type, year))
 }
 
@@ -188,9 +188,14 @@ S7::method(prepare_data, marital_class) <- add_age_groups
 # Rows with a missing country stand for municipalities without data and are kept.
 # Without a breakdown by country, the other countries count as zero instead of
 # being dropped, so that areas without residents from the chosen ones are returned.
+# With it, the other countries of the municipalities marked as incomplete get code 0,
+# so that finish_data() can mark their areas before dropping them.
 S7::method(prepare_data, origin_class) <- function(x, dt) {
   if (is.null(x@countries)) return(dt)
-  if ("country" %in% x@by) return(dt[is.na(country_code) | country_code %in% x@countries])
+  if ("country" %in% x@by) {
+    dt <- dt[is.na(country_code) | country_code %in% x@countries | dt$incomplete]
+    return(dt[!is.na(country_code) & !country_code %in% x@countries, country_code := 0L])
+  }
   dt[!is.na(country_code) & !country_code %in% x@countries, population_jan_1 := 0L]
 }
 
@@ -199,9 +204,13 @@ S7::method(prepare_data, origin_class) <- function(x, dt) {
 finish_data <- S7::new_generic("finish_data", "x", function(x, agg, area_cols, group_cols) S7::S7_dispatch())
 S7::method(finish_data, itapop_dataset) <- function(x, agg, area_cols, group_cols) agg
 
-# In an area, the row without a country is needed only when it is the only one.
+# A municipality without data or with wrong data affects every country and sex, so all
+# the rows of its area are marked. In an area, the row without a country is needed only
+# when it is the only one.
 S7::method(finish_data, origin_class) <- function(x, agg, area_cols, group_cols) {
+  agg[, "incomplete" := lapply(.SD, any), by = area_cols, .SDcols = "incomplete"]
   if (!"country_code" %in% group_cols) return(agg)
+  agg <- agg[is.na(country_code) | country_code != 0L]
   drop_empty(agg, is.na(agg$country_code), area_cols)
 }
 

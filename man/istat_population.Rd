@@ -46,8 +46,10 @@ Torinese, Caselle Torinese, Leini and Settimo Torinese in 2002-2016, and Trapani
 2002-2021. For Trapani in 2020, births per 1,000 residents would be 8.4 instead of
 7.3. For these municipalities and years, the denominator can be the mean of
 \code{population_jan_1} and \code{population_dec_31} from \code{\link[=istat_balance]{istat_balance()}}. Above municipality
-level no column marks the estimates, so a filter on \code{municipality} with another
-\code{geo_level} can return estimated counts without a flag.
+level no column marks the estimates, but \code{\link[=get_itapop]{get_itapop()}} gives a message when a filter on
+\code{municipality} separates the municipalities of a split, so that the result depends on
+the estimates. The figures of Leini are marked as estimated, but are equal to the
+published ones, so Leini alone gives no message.
 
 The figures of the municipalities around Mappano on 1 January 2017 are kept as
 published, but they are inconsistent with the following years. The residents of

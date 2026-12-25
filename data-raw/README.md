@@ -180,8 +180,10 @@ estimated: the new municipality is `NA`, the parent retains the counts, and
   four differ by one person in the total. In 2026, Lirio, Castegnero and Nanto are
   absent. Lirio (122 residents) is rebuilt from the row of its province, which
   includes it; Castegnero and Nanto (5,845 residents) are in the same province and
-  cannot be told apart. `12_validate.R` accepts only these documented
-  discrepancies.
+  cannot be told apart. `incomplete` marks Castegnero and Nanto in 2026, whose values
+  are `NA`, and the four municipalities of 2019, whose values are those of the source;
+  `{itapop}` extends the mark to every total that contains them. `12_validate.R` accepts
+  only these documented discrepancies.
 
 ### Education, employment and income
 

@@ -74,7 +74,7 @@ fake_origin <- function(y = 2003L) {
   )
   data.table::data.table(year = y, region_code = fake_areas(out$municipality_code)$region_code,
                          province_code = fake_areas(out$municipality_code)$province_code, out,
-                         before_split = out$municipality_code != 63049L)
+                         incomplete = FALSE, before_split = out$municipality_code != 63049L)
 }
 
 fake_marital <- function(y = 2020L) {

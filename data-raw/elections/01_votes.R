@@ -108,6 +108,30 @@ stopifnot(!anyDuplicated(raw, by = c("id", "district", "list")))
 setorder(ids, election, year, municipality_code)
 fwrite(ids[, .(election, year, area, province, name, municipality_code)], file.path(el_out, "matches.csv"))
 
+# Votes for a candidate only ---------------------------------------------------------
+# In 2018 and 2022 a ballot can be valid for the candidate of a single-member district and for
+# no list. As in the official results, these votes go to the lists of the candidate. In Valle
+# d'Aosta, and in Trentino-Alto Adige for the Senate in 2022, the votes are those of the
+# candidates, each with one symbol, and there is nothing to share out. Three lists have no
+# candidate in a district: they keep their votes.
+raw[, no_candidate := startsWith(candidate, "CANDIDATO NON PRESENTE")]
+stopifnot(raw[no_candidate == TRUE, all(candidate_votes == 0) && uniqueN(paste(election, year, district, list)) == 3L],
+          raw[!is.na(candidate_votes), uniqueN(candidate_votes), by = .(id, district, candidate)][, all(V1 == 1L)])
+published <- raw[, .(votes = sum(votes)), by = .(election, year)]
+raw[!is.na(candidate_votes) & !no_candidate, votes := {
+  lists <- unique(list)
+  places <- unique(id)
+  cell <- cbind(match(id, places), match(list, lists))
+  # Every list of the candidate has a row in every municipality of the district.
+  stopifnot(length(votes) == length(lists) * length(places))
+  v <- matrix(0L, length(places), length(lists))
+  v[cell] <- votes
+  total <- candidate_votes[match(places, id)]
+  votes + share_candidate_votes(v, total - as.integer(rowSums(v)))[cell]
+}, by = .(election, year, district, candidate)]
+stopifnot(raw[!is.na(candidate_votes) & !no_candidate, sum(votes) == candidate_votes[1], by = .(id, district, candidate)][, all(V1)])
+print(raw[, .(votes = sum(votes)), by = .(election, year)][published, on = .(election, year), .(election, year, lists = i.votes, candidate_only = votes - i.votes)])
+
 # Turnout ----------------------------------------------------------------------------
 # Every row of a municipality repeats electors and voters. The largest cities are split
 # into districts in 2018 and 2022.
@@ -129,15 +153,11 @@ near <- units[election == "camera" & year == 2006][units[rows], on = "municipali
 stopifnot(near[, all(abs(i.electors / electors - 1) < 0.06 & abs(i.electors_male / electors_male - 1) < 0.06)],
           near[, all(between(i.voters / i.electors, 0.78, 0.86))])
 
-# In 2018 and 2022 a ballot can be valid for a candidate and for no list: the valid votes
-# are those of the candidates. In the other elections they are the votes of the lists.
+# The valid votes are those of the lists, which in 2018 and 2022 include the votes for a
+# candidate only.
 by_list <- raw[, .(list_votes = sum(votes)), by = .(id, district)]
-by_cand <- unique(raw[!is.na(candidate_votes), .(id, district, candidate, candidate_votes)])
-stopifnot(!anyDuplicated(by_cand, by = c("id", "district", "candidate")))
-by_cand <- by_cand[, .(valid_votes = sum(candidate_votes)), by = .(id, district)]
 units[by_list, on = .(id, district), list_votes := i.list_votes]
 units[, valid_votes := list_votes]
-units[by_cand, on = .(id, district), valid_votes := i.valid_votes]
 counts <- c(counts, "valid_votes", "list_votes")
 units <- units[, lapply(.SD, sum), by = .(election, year, id, municipality_code, name), .SDcols = counts]
 units <- drop_contradictions(units)

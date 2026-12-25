@@ -190,10 +190,11 @@
 #' are both entries.
 #'
 #' The code \code{"FI"} is used for both the Forza Italia that merged into Il Popolo della
-#' Libertà (\code{"PDL"}) in 2009 and the one founded again in 2013. Local and candidate lists have
+#' Libertà (\code{"PDL"}) in 2009 and the one founded again from it in 2013: each of the two codes
+#' is therefore among the \code{predecessors} of the other. Local and candidate lists have
 #' the same code in different years only when they are known to be the same list.
 #'
-#' @format A data frame with 707 rows and 4 variables:
+#' @format A data frame with 706 rows and 4 variables:
 #' \describe{
 #'   \item{party}{Code of the party, such as \code{"PD"} (character).}
 #'   \item{party_name}{Name in Italian (character).}

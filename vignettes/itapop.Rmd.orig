@@ -503,7 +503,8 @@ Four points matter when comparing elections:
   parties that support them. `by = "candidate"` sums the lists that supported the same
   candidate.
 - In the general elections of 2018 and 2022, the votes for a candidate and for no list are
-  not counted in the lists, whose votes are 2% to 7% lower than the official ones.
+  shared out among the lists of the candidate, as in the official results. The share of each
+  list in a municipality is an estimate when the candidate has more than one.
 - Regions vote in different years, and some elections are not available.
 
 See `?eligendo_elections` for the missing elections and the problems of the source.

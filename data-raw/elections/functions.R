@@ -1,6 +1,6 @@
 # functions.R ------------------------------------------------------------------------
-# Shared by 01_votes.R and 03_regional.R: reading of the files, names and regions of the
-# municipalities. Needs data-raw/config.R.
+# Shared by 01_votes.R and 03_regional.R: reading of the files, votes for a candidate only,
+# names and regions of the municipalities. Needs data-raw/config.R.
 
 # Reading ----------------------------------------------------------------------------
 number <- function(x) {
@@ -25,6 +25,47 @@ clean_text <- function(d) {
     stopifnot(!grepl("[\u0080-\u009f]", d[[j]][odd]))
   }
   d
+}
+
+# Votes for a candidate only ---------------------------------------------------------
+# Shares out `n` votes in proportion to `votes`, by the largest remainders. The products are
+# exact integers, far below 2^53.
+largest_remainders <- function(n, votes) {
+  total <- sum(as.numeric(votes))
+  stopifnot(n >= 0, n == 0 || total > 0)
+  if (n == 0) return(integer(length(votes)))
+  exact <- n * as.numeric(votes)
+  out <- exact %/% total
+  first <- order(-(exact %% total), -votes)[seq_len(n - sum(out))]
+  out[first] <- out[first] + 1
+  as.integer(out)
+}
+
+# Votes given only to a candidate in a single-member district, by list. `votes` is a matrix
+# of the votes of the lists of the candidate (columns) in each municipality (rows), `only` has
+# the votes for the candidate only in each municipality. Law 165/2017 (articles 58 and 77 of
+# DPR 361/1957) shares them out in the whole district, in proportion to the votes of the lists
+# there and by the largest remainders. The result has these totals by list and those of `only`
+# by municipality, and each value is within one vote of the exact share.
+share_candidate_votes <- function(votes, only) {
+  stopifnot(nrow(votes) == length(only), !anyNA(votes), !anyNA(only), all(only >= 0))
+  if (ncol(votes) == 1) return(matrix(as.integer(only)))
+  by_list <- colSums(votes)
+  if (sum(only) == 0) return(matrix(0L, nrow(votes), ncol(votes)))
+  exact <- outer(as.numeric(only), by_list)
+  out <- exact %/% sum(by_list)
+  rest <- exact %% sum(by_list)
+  left <- largest_remainders(sum(only), by_list) - colSums(out)
+  missing <- only - rowSums(out)
+  # One more vote to the lists furthest from their total, from the municipalities that miss most.
+  for (i in order(-missing)) {
+    first <- order(-left, -rest[i, ])[seq_len(missing[i])]
+    out[i, first] <- out[i, first] + 1
+    left[first] <- left[first] - 1
+  }
+  stopifnot(all(left == 0), all(rowSums(out) == only))
+  storage.mode(out) <- "integer"
+  out
 }
 
 # Contradictory counts ---------------------------------------------------------------

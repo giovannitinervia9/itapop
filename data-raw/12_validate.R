@@ -596,7 +596,8 @@ ok(identical(setNames(covered$n, covered$year), expected), "regional elections c
 # Official national results, read on Eligendo (https://elezionistorico.interno.gov.it, "Area
 # ITALIA") on 24 December 2026. They exclude Valle d'Aosta for the Chamber and the Senate,
 # and Trentino-Alto Adige for the Senate except in 2018. `valid` is the total of the
-# candidates in 2018 and 2022, of the lists otherwise. The columns d_* are the known
+# lists. In 2018 it exceeds that of the candidates by 680 votes for the Chamber and 198 for the
+# Senate, given to lists without a candidate in the district. The columns d_* are the known
 # differences of the release, which come from the files by municipality of the same source:
 # any other difference is an error. In 2004 d_blank includes the counts set to NA (Lograto
 # 105, Monticelli Brusati 151).
@@ -605,12 +606,12 @@ election, year, electors, voters, blank, valid,  d_electors, d_voters, d_blank, 
 camera,   2006, 46997601, 39298497, 439286, 38153343,       0,      0,     0,    -897
 camera,   2008, 47041814, 37874569, 485870, 36457254,       0,      0,     0,   -4949
 camera,   2013, 46905154, 35270926, 395279, 34005755,       0,    615,     7,   -3232
-camera,   2018, 46505350, 33923321, 389441, 32841025,       0,      0,     0,       0
+camera,   2018, 46505350, 33923321, 389441, 32841705,       0,      0,     0,       0
 camera,   2022, 46021956, 29413657, 493282, 28098196,       0,      0,  1298,   -1406
 senato,   2006, 42232467, 35262679, 462355, 34162615,       0,      0,     0,   -1284
 senato,   2008, 42358775, 34058406, 448507, 32774339,       0,      0,     0,   -3112
 senato,   2013, 42270824, 31751350, 369301, 30617901,       0,      0,     0,    -358
-senato,   2018, 42780033, 31231814, 376765, 30210363,       0,      0,     0,       0
+senato,   2018, 42780033, 31231814, 376765, 30210561,       0,      0,     0,       0
 senato,   2022, 45210950, 28850840, 497673, 27569675,       0,  25727,  1225,   -4372
 europee,  2004, 48705645, 35598379, 1585624, 32410575, 141500,  -2178,  1777,   61821
 europee,  2009, 49135080, 32659162, 984156, 30540434,       0,      0,     0,   23649
@@ -650,12 +651,24 @@ camera; 2018; MOVIMENTO 5 STELLE; 10732066
 camera; 2018; PARTITO DEMOCRATICO; 6161896
 camera; 2018; LEGA; 5698687
 camera; 2018; FORZA ITALIA; 4596956
+camera; 2018; FRATELLI D'ITALIA CON GIORGIA MELONI; 1429550
 camera; 2018; LIBERI E UGUALI; 1114799
+camera; 2018; +EUROPA; 841468
+camera; 2018; NOI CON L'ITALIA - UDC; 427152
+camera; 2018; ITALIA EUROPA INSIEME; 190601
+camera; 2018; CIVICA POPOLARE LORENZIN; 178107
+camera; 2018; SVP - PATT; 134651
+camera; 2018; ITALIA AGLI ITALIANI; 126543
 camera; 2022; FRATELLI D'ITALIA CON GIORGIA MELONI; 7301303
 camera; 2022; PARTITO DEMOCRATICO - ITALIA DEMOCRATICA E PROGRESSISTA; 5348676
 camera; 2022; MOVIMENTO 5 STELLE; 4335494
 camera; 2022; LEGA PER SALVINI PREMIER; 2470318
+camera; 2022; FORZA ITALIA; 2279266
 camera; 2022; AZIONE - ITALIA VIVA - CALENDA; 2186505
+camera; 2022; ALLEANZA VERDI E SINISTRA; 1021808
+camera; 2022; +EUROPA; 796057
+camera; 2022; NOI MODERATI/LUPI - TOTI - BRUGNARO - UDC; 254127
+camera; 2022; IMPEGNO CIVICO LUIGI DI MAIO - CENTRO DEMOCRATICO; 173555
 senato; 2006; DEMOCRATICI SINISTRA; 5977347
 senato; 2006; DL.LA MARGHERITA; 3664903
 senato; 2008; IL POPOLO DELLA LIBERTA'; 12511258
@@ -665,11 +678,24 @@ senato; 2013; SINISTRA ECOLOGIA LIBERTA'; 911486
 senato; 2018; MOVIMENTO 5 STELLE; 9733928
 senato; 2018; PARTITO DEMOCRATICO; 5783360
 senato; 2018; LEGA; 5321537
+senato; 2018; FORZA ITALIA; 4358004
+senato; 2018; FRATELLI D'ITALIA CON GIORGIA MELONI; 1286606
 senato; 2018; LIBERI E UGUALI; 991159
+senato; 2018; +EUROPA; 714821
+senato; 2018; NOI CON L'ITALIA - UDC; 361402
+senato; 2018; ITALIA EUROPA INSIEME; 163454
+senato; 2018; CIVICA POPOLARE LORENZIN; 157282
+senato; 2018; SVP - PATT; 128282
 senato; 2022; FRATELLI D'ITALIA CON GIORGIA MELONI; 7168875
 senato; 2022; PARTITO DEMOCRATICO - ITALIA DEMOCRATICA E PROGRESSISTA; 5220256
 senato; 2022; MOVIMENTO 5 STELLE; 4290194
+senato; 2022; LEGA PER SALVINI PREMIER; 2437406
+senato; 2022; FORZA ITALIA; 2281258
 senato; 2022; AZIONE - ITALIA VIVA - CALENDA; 2131023
+senato; 2022; ALLEANZA VERDI E SINISTRA; 972780
+senato; 2022; +EUROPA; 810441
+senato; 2022; NOI MODERATI/LUPI - TOTI - BRUGNARO - UDC; 248308
+senato; 2022; IMPEGNO CIVICO LUIGI DI MAIO - CENTRO DEMOCRATICO; 161773
 europee; 2004; UNITI NELL'ULIVO; 10077793
 europee; 2004; FORZA ITALIA; 6779207
 europee; 2009; IL POPOLO DELLA LIBERTA'; 10767965
@@ -683,9 +709,19 @@ europee; 2024; PARTITO DEMOCRATICO; 5613769
 ", sep = ";", strip.white = TRUE, quote = "")
 release <- rbindlist(votes[elections != "regionali"], idcol = "election")[in_area(election, year, region_code), .(released = sum(votes)), by = .(election, year, list)]
 cmp <- release[official, on = .(election, year, list)][, diff := 100 * (released / votes - 1)]
-# In 2018 and 2022 the votes for a candidate only are left out: 2-8% of the votes of a list.
-ok(cmp[!year %in% c(2018, 2022), all(abs(diff) < 0.4)], "votes of the largest lists match the official results")
-ok(cmp[year %in% c(2018, 2022), all(between(diff, -8, -1.5))], "lists of 2018 and 2022 lack only the votes for a candidate only")
+print(cmp[year %in% c(2018, 2022), .(election, year, list, official = votes, released, difference = released - votes, percent = round(diff, 3))])
+ok(!anyNA(cmp$diff) && cmp[!year %in% c(2018, 2022), all(abs(diff) < 0.4)], "votes of the largest lists match the official results")
+# In 2018 and 2022 the votes for a candidate only are shared out among the lists. In 2018 the
+# totals are the official ones, except for the four lists of the centre-right for the Chamber,
+# with 142 votes moved between Lega and Fratelli d'Italia and 133 between Forza Italia and Noi con
+# l'Italia. In 2022 the official totals by district include corrections that are not in the
+# results by municipality: in Firenze (Chamber) Alleanza Verdi e Sinistra has 14153 votes in the
+# municipality, as in the file, and 15551 in the district, which is the same municipality.
+ok(cmp[year == 2018 & released != votes, setequal(paste(election, list, released - votes),
+     c("camera LEGA 142", "camera FRATELLI D'ITALIA CON GIORGIA MELONI -142", "camera FORZA ITALIA 133", "camera NOI CON L'ITALIA - UDC -133"))],
+   "votes of the lists of 2018 match the official results")
+ok(cmp[year == 2022, all(abs(diff) < fifelse(votes > 2e6, 0.25, 5))], "votes of the lists of 2022 match the official results")
+ok(all(sapply(turnout[c("camera", "senato")], function(t) t[, identical(valid_votes, list_votes)])), "valid votes of the general elections are those of the lists")
 
 # Regional results in the same site. Valid votes leave out candidates without lists in a
 # province.
@@ -694,6 +730,8 @@ ok(t[year == 2023 & region_code == 3L, voters == 3339019L && valid - 3245754L ==
    "results of Lombardia 2023 and Emilia-Romagna 2020 match the official ones")
 ok(votes$regionali[year %in% c(2015, 2020) & region_code == 5L & party == "ZAIA_PRESIDENTE", sum(votes), keyby = year][, identical(V1, c(427274L, 916087L))],
    "the list Zaia Presidente has one code in 2015 and 2020")
+ok(votes$regionali[party == "FONTANA_PRESIDENTE", sum(votes), keyby = year][, identical(year, c(2018L, 2023L)) && identical(V1, c(76644L, 177387L))],
+   "the list Fontana Presidente has one code in 2018 and 2023")
 
 # Flag large year-on-year changes for manual review -----------------------------
 tot <- d[, .(p = sum(population_jan_1)), by = .(municipality_code, year)][order(municipality_code, year)]

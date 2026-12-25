@@ -39,18 +39,23 @@ covered voted.
 }
 
 Votes cast abroad are not included. In the general elections of 2018 and 2022, a ballot can be
-valid for a candidate and for no list: these votes are only in \code{valid_votes}, while the
-official results share them out among the lists of the candidate. The votes of the main
-lists are therefore 2\% to 7\% lower than the official ones, and \code{vote_share}, computed on the
-votes of the lists only, differs by up to 0.3 percentage points: Movimento 5 Stelle has
-10,237,523 votes for the Chamber in 2018, against 10,732,066. This also affects comparisons
-with earlier elections, when these votes did not exist.
+valid for the candidate of a single-member district and for no list. As in the official
+results, these votes are shared out among the lists that support the candidate, in proportion
+to the votes of the lists in the whole district (law 165/2017), and are included in \code{votes},
+\code{list_votes} and \code{valid_votes}. They are 3.8\% of the valid votes for the Chamber in 2018 and
+3.6\% in 2022. In a municipality, the votes of a list are therefore slightly higher than those
+published for it. The sources have no share by municipality: that of each list
+is an estimate, exact for candidates supported by one list only.
 
 Totals are sums of the files by municipality and can differ slightly from the final
 official results. For the general elections, electors, voters and valid votes are within
-0.1\% of them. For the European election of 2004, the files have 141,500 more electors (0.3\%)
-and 61,821 more votes (0.2\%); for that of 2024, 21,699 fewer electors and 19,290 fewer voters
-(less than 0.1\%).
+0.1\% of them. The votes of the lists in 2018 are the official ones, except for differences of
+fewer than 150 votes in four lists for the Chamber. In 2022 the official totals by district
+divide the votes of some coalitions among their lists differently from the results by
+municipality: the lists over two million votes are within 0.25\% of the official totals, but
+smaller ones can differ more, up to 5\% for Impegno Civico in the Senate. For the European
+election of 2004, the files have 141,500 more electors (0.3\%) and 61,821 more votes (0.2\%); for
+that of 2024, 21,699 fewer electors and 19,290 fewer voters (less than 0.1\%).
 }
 \section{Lists and parties}{
 
@@ -120,11 +125,11 @@ Velino, and Piario and Piazza Brembana, in the 2000 regional elections; the vali
 Albissola Marina and Albisola Superiore in 1995; Roccabascerana and Rocca San Felice in the
 2006 Senate election; the electors of eight municipalities of Reggio nell'Emilia, from
 Canossa to Cavriago, in the 2004 European election.
-\item \strong{Votes that look exchanged between lists} are kept as published in 23 municipalities, where
+\item \strong{Votes that look exchanged between lists} are kept as published in 22 municipalities, where
 the Chamber and the Senate have very different results in the same year: Opi in 2006;
 Torrita Tiberina in 2008; Moricone and Sambuci in 2013; Duronia, Erula, Lacedonia, Monte
 Vidon Corrado, Montemagno Monferrato, Piobesi d'Alba, Rota d'Imagna, Vasto and Villanova Tulo
-in 2018; Alpette, Bucciano, Cosoleto, Dosso del Liro, Feletto, Menfi, Petruro Irpino, Sessa
+in 2018; Alpette, Bucciano, Cosoleto, Dosso del Liro, Feletto, Petruro Irpino, Sessa
 Cilento, Sogliano al Rubicone and Tiana in 2022.
 \item \strong{Valid votes of regional elections} leave out the votes for candidates who have no list in a
 province, because the files have one row for each list: 1,001 votes are missing in
@@ -153,7 +158,8 @@ Alongside \code{year} and the geographic columns, \code{\link[=get_itapop]{get_i
 \item{party}{Code of the party, such as \code{"PD"}; \code{party_name} has its name.}
 \item{list}{Name of the list in the source.}
 \item{candidate}{Candidate for president supported by the list.}
-\item{votes}{Votes of the lists (integer). Lists without votes in an area may have no row.}
+\item{votes}{Votes of the lists (integer). In the general elections of 2018 and 2022 they
+include a share of the votes for a candidate and no list. Lists without votes in an area may have no row.}
 \item{vote_share}{Percentage of the votes of all lists in the area, or \code{NA} without votes.}
 }
 When \code{by} is \code{NULL}, it returns:
@@ -162,10 +168,10 @@ When \code{by} is \code{NULL}, it returns:
 \item{voters, voters_male}{People who voted, and men among them (integer).}
 \item{turnout}{Voters as a percentage of electors, over the municipalities with both.}
 \item{blank_ballots}{Blank ballots (integer).}
-\item{valid_votes}{Valid votes (integer). They include votes for a candidate and
-no list, possible in the general elections since 2018 and in regional elections, where
-they can be slightly underestimated (see the known problems).}
-\item{list_votes}{Votes of the lists (integer).}
+\item{valid_votes}{Valid votes (integer). In regional elections they include the votes for
+a candidate and no list, and can be slightly underestimated (see the known problems).}
+\item{list_votes}{Votes of the lists (integer), the sum of \code{votes}. They are equal to
+\code{valid_votes}, when these are not missing, except in regional elections.}
 \item{incomplete}{\code{TRUE} when electors, voters, blank ballots, valid votes or votes of the
 lists are missing in the municipality, or in one of those summed. Missing counts of men
 are not marked.}

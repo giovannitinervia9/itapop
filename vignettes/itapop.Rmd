@@ -222,7 +222,8 @@ Three geographic caveats matter in practice:
   estimated and subtracted from their parent municipalities, leaving
   provincial, regional and national totals unchanged; `estimated` is `TRUE` for
   both the new and parent municipalities in those earlier years, and `FALSE`
-  elsewhere (as for Bolzano and Palermo above).
+  elsewhere (as for Bolzano and Palermo above). At the other levels, a message
+  appears when `municipality` selects only some of the municipalities of a split.
 
 See `?get_itapop` and `?istat_population` for details.
 
@@ -285,9 +286,9 @@ code or case-insensitive Italian name from the `countries` table:
 ``` r
 get_itapop(istat_origin(type = "birth", countries = c("Romania", "Marocco")),
            years = 2026, geo_level = "national")
-#>   year country_code country_name population_jan_1
-#> 1 2026          235      Romania           883579
-#> 2 2026          436      Marocco           543144
+#>   year country_code country_name population_jan_1 incomplete
+#> 1 2026          235      Romania           883579       TRUE
+#> 2 2026          436      Marocco           543144       TRUE
 ```
 
 With `include_names = TRUE`, both `country_code` and `country_name` are
@@ -299,8 +300,12 @@ in Italy. When `"country"` is in `by`, countries with zero residents in an area
 have no row; when `"country"` is omitted from `by`, every area is returned, with
 zero where no residents belong to the selected countries. In 2026
 Castegnero and Nanto are absent from the ISTAT source files, so their 5,845
-residents are excluded from their provincial, regional and national totals. See
-`?istat_origin` for details and minor published source discrepancies.
+residents are excluded from their provincial, regional and national totals. The
+logical column `incomplete` is `TRUE` for the two municipalities and for every
+total that should contain them, such as the national rows above. It also marks four
+municipalities whose 2019 figures are wrong in the source, and the totals that
+contain them. See `?istat_origin` for details and minor published source
+discrepancies.
 
 ### Marital status
 
@@ -492,53 +497,54 @@ with each other. See `?istat_fragility`.
 `mef_income()` uses income tax returns (IRPEF) published by the Italian
 Ministry of Economy and Finance (MEF), not ISTAT. `year` is the tax year in
 which the income was earned, and all amounts are in current euros (not adjusted
-for inflation). Without a breakdown, it returns `taxpayers`, `total_income`,
-`taxable_income` and `net_tax`. The example below divides total income by all
-taxpayers, by region, for 2024:
+for inflation). Without a breakdown, it returns `taxpayers`, then `total_income`,
+`taxable_income` and `net_tax`, each followed by the number of taxpayers who have
+it, such as `total_income_taxpayers`. The MEF divides each amount by this number,
+so the example below gives the published averages, by region, for 2024:
 
 
 ``` r
 get_itapop(mef_income(), years = 2024, geo_level = "region") |>
-  mutate(income_per_taxpayer = round(total_income / taxpayers)) |>
-  select(region_name, taxpayers, income_per_taxpayer) |>
-  arrange(desc(income_per_taxpayer))
-#>                     region_name taxpayers income_per_taxpayer
-#> 1                     Lombardia   7607245               29421
-#> 2  Trentino-Alto Adige/Südtirol    898821               27978
-#> 3                Emilia-Romagna   3523493               27434
-#> 4  Valle d'Aosta/Vallée d'Aoste     99839               27157
-#> 5                         Lazio   4049185               26895
-#> 6                      Piemonte   3251516               26624
-#> 7                        Veneto   3800241               26413
-#> 8         Friuli-Venezia Giulia    960295               26250
-#> 9                       Liguria   1203121               26043
-#> 10                      Toscana   2825605               25692
-#> 11                       Umbria    643527               24141
-#> 12                       Marche   1151655               23970
-#> 13                      Abruzzo    941635               21985
-#> 14                     Sardegna   1113301               21329
-#> 15                     Campania   3366687               20652
-#> 16                   Basilicata    375320               20077
-#> 17                      Sicilia   2955617               19958
-#> 18                       Puglia   2668405               19936
-#> 19                       Molise    211818               19889
-#> 20                     Calabria   1185332               18474
+  mutate(average_income = round(total_income / total_income_taxpayers),
+         average_net_tax = round(net_tax / net_tax_taxpayers)) |>
+  select(region_name, total_income_taxpayers, average_income, average_net_tax) |>
+  arrange(desc(average_income))
+#>                     region_name total_income_taxpayers average_income average_net_tax
+#> 1                     Lombardia                7410352          30202            7113
+#> 2  Trentino-Alto Adige/Südtirol                 880711          28553            6330
+#> 3                Emilia-Romagna                3442585          28079            6081
+#> 4  Valle d'Aosta/Vallée d'Aoste                  97467          27818            5919
+#> 5                         Lazio                3920089          27780            6824
+#> 6                      Piemonte                3168091          27325            5935
+#> 7                        Veneto                3715853          27013            5782
+#> 8         Friuli-Venezia Giulia                 941041          26787            5695
+#> 9                       Liguria                1170748          26763            5916
+#> 10                      Toscana                2751243          26387            5586
+#> 11                       Umbria                 627464          24759            5202
+#> 12                       Marche                1122198          24599            5057
+#> 13                      Abruzzo                 913189          22670            4893
+#> 14                     Sardegna                1079625          21994            4603
+#> 15                     Campania                3255759          21355            4732
+#> 16                   Basilicata                 365766          20602            4295
+#> 17                      Sicilia                2868350          20565            4496
+#> 18                       Puglia                2598978          20468            4347
+#> 19                       Molise                 205960          20455            4467
+#> 20                     Calabria                1151191          19022            4136
 ```
 
-In 2024, total income per taxpayer is highest in Lombardia (29,421
-euros across 7,607,245 taxpayers), followed by Trentino-Alto Adige/Südtirol
-(27,978) and Emilia-Romagna (27,434), and lowest in Calabria (18,474 euros
-across 1,185,332 taxpayers), below Molise (19,889), Puglia (19,936) and Sicilia
-(19,958). These are not the averages published by the MEF, which are higher
-(30,200 euros in Lombardia and 19,020 in Calabria): the MEF divides total income
-by the taxpayers who have one, while `taxpayers` also counts those whose only
-income is subject to a substitute tax, such as the flat-rate scheme for the
-self-employed.
+In 2024, average total income is highest in Lombardia (30,202 euros across
+7,410,352 taxpayers), followed by Trentino-Alto Adige/Südtirol (28,553) and
+Emilia-Romagna (28,079), and lowest in Calabria (19,022 euros across 1,151,191
+taxpayers), below Molise (20,455), Puglia (20,468) and Sicilia (20,565). The MEF
+publishes them rounded to ten euros: 30,200 in Lombardia and 19,020 in Calabria. Dividing by
+`taxpayers` gives lower values (29,421 euros in Lombardia and 18,474 in
+Calabria), because it also counts those whose only income is subject to a
+substitute tax, such as the flat-rate scheme for the self-employed.
 
 Breakdowns by `"income_class"` and `"income_source"` are published
 separately and cannot be combined; either returns `taxpayers`, `income` and
-`incomplete`. The next example shows the eight income classes for the province
-of Milano in 2024:
+`incomplete`. The next example shows the income classes for the province of
+Milano in 2024:
 
 
 ``` r
@@ -553,6 +559,7 @@ get_itapop(mef_income(by = "income_class"), years = 2024, province = "MI", geo_l
 #> 6        Milano  55000-75000    127578  8116487312      FALSE
 #> 7        Milano 75000-120000     98992  9151607023      FALSE
 #> 8        Milano      120000+     57015 15607922566       TRUE
+#> 9        Milano  undisclosed     12018  2455653813      FALSE
 ```
 
 In the province of Milano in 2024, `26000-55000` is the largest class by both
@@ -560,15 +567,18 @@ taxpayers (884,410) and income (31.85 billion euros), while `120000+` accounts
 for 57,015 taxpayers and 15.61 billion euros. The last two figures are too low,
 because the source hides this class in 50 of the 133 municipalities of the
 province: `incomplete` is `TRUE` for it, as for `0 or less` and `10000-15000`.
-The eight classes add up to 81.58 billion euros, 2.46 less than the total income
-of the province. Several caveats apply to `mef_income()`:
+The last category, `undisclosed`, holds what the source hides in all the classes:
+12,018 taxpayers and 2.46 billion euros. With it, the categories add up to the
+total income of the province, 84.04 billion euros. Several caveats apply to `mef_income()`:
 
-- `total_income` exists only from 2023 (`NA` earlier), and `taxable_income` is
-  not comparable over time because it follows each year's tax rules.
+- `total_income` and `total_income_taxpayers` exist only from 2023 (`NA` earlier),
+  and `taxable_income` is not comparable over time because it follows each year's
+  tax rules.
 - `incomplete` marks rows and sums that leave out values hidden for
   confidentiality (totals are unaffected).
 - From 2023 the source hides many more values in the highest income classes,
-  which are not comparable with earlier years above the municipal level.
+  which are not comparable with earlier years above the municipal level. The
+  category `undisclosed` exists only from 2023, and cannot be assigned to a class.
 - `taxpayers` must not be summed over `income_source` because one taxpayer can
   have several sources.
 - Baranzate, Mappano and Misiliscemi have separate data from 2006, 2016 and
@@ -667,7 +677,8 @@ Four points matter when comparing elections:
   parties that support them. `by = "candidate"` sums the lists that supported the same
   candidate.
 - In the general elections of 2018 and 2022, the votes for a candidate and for no list are
-  not counted in the lists, whose votes are 2% to 7% lower than the official ones.
+  shared out among the lists of the candidate, as in the official results. The share of each
+  list in a municipality is an estimate when the candidate has more than one.
 - Regions vote in different years, and some elections are not available.
 
 See `?eligendo_elections` for the missing elections and the problems of the source.

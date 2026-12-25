@@ -21,7 +21,10 @@
 
 * Added `istat_balance()` for the annual demographic balance (2002-2025).
 * Added `istat_origin()` for residents by country of citizenship or birth
-  (2002-2026), accompanied by the `countries` lookup table.
+  (2002-2026), accompanied by the `countries` lookup table. The column `incomplete`
+  marks the municipalities that are missing from the source (Castegnero and Nanto in
+  2026) or have unreliable figures (four municipalities in 2019), and the totals that
+  contain them.
 * Added `istat_marital_status()` for residents by marital status, sex and age
   (2019-2026).
 * Added `istat_households()` for households and institutional households
@@ -35,10 +38,17 @@
 * Added `mef_income()` for taxpayers and income by income class or source
   (2002-2024), from the tax returns published by the Ministry of Economy and Finance.
   The column `incomplete` marks sums that leave out values hidden for confidentiality.
+  Each amount comes with the number of taxpayers who have it (`total_income_taxpayers`,
+  `taxable_income_taxpayers` and `net_tax_taxpayers`), which gives the averages
+  published by the MEF. From 2023 the income classes have the category `"undisclosed"`,
+  with the taxpayers and the income of the classes hidden by the source, so that the
+  categories add up to `total_income`.
 * Added `eligendo_elections()` for votes by party, list and candidate and for turnout in
   the elections of the Chamber and the Senate (2006-2022), of the European Parliament
   (2004-2024) and of the regions (1995-2025), with the lookup tables `parties` and
-  `election_lists`.
+  `election_lists`. In 2018 and 2022 the votes given only to the candidate of a
+  single-member district are shared out among the lists of the candidate, as in the
+  official results.
 * Updated the 2026 population figures to the ISTAT release of 17 December 2026,
   replacing the earlier estimate.
 * Added ISTAT SITUAS classifications to `municipalities`: `altitude_zone`,
@@ -57,6 +67,9 @@
   without accents, hyphens or apostrophes, together with a few common variants such
   as "Reggio Emilia", and codes can also be strings, such as "015146". `province` and
   `region` resolve municipality names shared across provinces, such as Castro.
+* `get_itapop()` gives a message when a filter on `municipality` selects only some of
+  the municipalities of a split and the result is above municipality level, because
+  the figures are then estimated or refer to the boundaries before the split.
 * Options changed after a dataset object is created are checked as in its constructor.
 * `municipalities` has the names of 1 January 2026 (Murisengo Monferrato,
   Tripi - Abakainon, Jonadi).

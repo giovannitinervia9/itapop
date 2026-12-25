@@ -71,6 +71,8 @@ Changes made to the original data:
 - taxpayers of Baranzate, Mappano and Misiliscemi before 2006, 2016 and 2021 were
   counted in the municipalities they were split off from;
 - the two sections of income from self-employment until 2005 were summed;
+- the taxpayers and the income of the classes hidden by the source from 2023 were
+  calculated as the total minus the published classes;
 - only some of the variables were kept, with columns and categories renamed.
 
 The modified income data are released under CC BY 3.0 IT. Works that use them must
@@ -119,6 +121,8 @@ Changes made to the original data:
 - values exchanged between municipalities in the source were corrected in a few cases,
   and a few impossible values were set to missing;
 - postal votes of Bolzano, which belong to no municipality, were left out;
+- in the general elections of 2018 and 2022, votes given only to a candidate were shared
+  out among the lists of the candidate, in proportion to their votes in the district;
 - turnout and shares of votes were calculated;
 - only some of the variables were kept, with columns and categories renamed.
 

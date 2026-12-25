@@ -714,13 +714,34 @@ ok(!anyNA(cmp$diff) && cmp[!year %in% c(2018, 2022), all(abs(diff) < 0.4)], "vot
 # In 2018 and 2022 the votes for a candidate only are shared out among the lists. In 2018 the
 # totals are the official ones, except for the four lists of the centre-right for the Chamber,
 # with 142 votes moved between Lega and Fratelli d'Italia and 133 between Forza Italia and Noi con
-# l'Italia. In 2022 the official totals by district include corrections that are not in the
-# results by municipality: in Firenze (Chamber) Alleanza Verdi e Sinistra has 14153 votes in the
-# municipality, as in the file, and 15551 in the district, which is the same municipality.
+# l'Italia. In 2022 the totals on Eligendo are those of the central electoral offices, whose votes
+# of the lists of a coalition differ from the results by municipality before any sharing: in
+# Firenze (Chamber) Alleanza Verdi e Sinistra has 14153 votes in the municipality, as in the
+# file, and 15551 in the district, which is the same municipality and has only 583 to share out
+# to this list.
 ok(cmp[year == 2018 & released != votes, setequal(paste(election, list, released - votes),
      c("camera LEGA 142", "camera FRATELLI D'ITALIA CON GIORGIA MELONI -142", "camera FORZA ITALIA 133", "camera NOI CON L'ITALIA - UDC -133"))],
    "votes of the lists of 2018 match the official results")
 ok(cmp[year == 2022, all(abs(diff) < fifelse(votes > 2e6, 0.25, 5))], "votes of the lists of 2022 match the official results")
+# The same lists for the Chamber in 2022, in the figures corrected by the Giunta delle elezioni
+# (https://www.camera.it/deputati/elezioni/risultati-19-relazioni-csv-excel, 25 December 2026).
+# The differences have the opposite sign for most lists: the files are between the two versions.
+verified <- fread("
+list; votes
+FRATELLI D'ITALIA CON GIORGIA MELONI; 7325018
+PARTITO DEMOCRATICO - ITALIA DEMOCRATICA E PROGRESSISTA; 5370857
+MOVIMENTO 5 STELLE; 4337526
+LEGA PER SALVINI PREMIER; 2456909
+FORZA ITALIA; 2278587
+AZIONE - ITALIA VIVA - CALENDA; 2187752
+ALLEANZA VERDI E SINISTRA; 1014427
++EUROPA; 791905
+NOI MODERATI/LUPI - TOTI - BRUGNARO - UDC; 245986
+IMPEGNO CIVICO LUIGI DI MAIO - CENTRO DEMOCRATICO; 163800
+", sep = ";", strip.white = TRUE, quote = "")
+cmp <- release[election == "camera" & year == 2022][verified, on = "list"][, diff := 100 * (released / votes - 1)]
+print(cmp[, .(list, verified = votes, released, difference = released - votes, percent = round(diff, 3))])
+ok(!anyNA(cmp$diff) && cmp[, all(abs(diff) < fifelse(votes > 5e5, 0.4, 4))], "votes of the lists of 2022 match the figures corrected by the Chamber")
 ok(all(sapply(turnout[c("camera", "senato")], function(t) t[, identical(valid_votes, list_votes)])), "valid votes of the general elections are those of the lists")
 
 # Regional results in the same site. Valid votes leave out candidates without lists in a

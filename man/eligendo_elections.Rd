@@ -50,12 +50,23 @@ is an estimate, exact for candidates supported by one list only.
 Totals are sums of the files by municipality and can differ slightly from the final
 official results. For the general elections, electors, voters and valid votes are within
 0.1\% of them. The votes of the lists in 2018 are the official ones, except for differences of
-fewer than 150 votes in four lists for the Chamber. In 2022 the official totals by district
-divide the votes of some coalitions among their lists differently from the results by
-municipality: the lists over two million votes are within 0.25\% of the official totals, but
-smaller ones can differ more, up to 5\% for Impegno Civico in the Senate. For the European
-election of 2004, the files have 141,500 more electors (0.3\%) and 61,821 more votes (0.2\%); for
-that of 2024, 21,699 fewer electors and 19,290 fewer voters (less than 0.1\%).
+fewer than 150 votes in four lists for the Chamber.
+
+In 2022 the votes of the single lists of a coalition differ between official sources, even before
+the votes for a candidate only are shared out, while the totals of the coalitions almost agree.
+Eligendo shows as national totals the figures of the central electoral offices, which the
+elections committee of the Chamber (Giunta delle elezioni) later corrected. The data by
+municipality are a third version, and were not changed to match either. For the Chamber, they
+differ from Eligendo and from the corrected figures by +0.2\% and -0.2\% for Partito Democratico,
++0.1\% and -0.3\% for Fratelli d'Italia, -0.2\% and +0.3\% for Lega, less than 0.1\% for Forza Italia
+and Movimento 5 Stelle, -0.3\% and +0.4\% for Alleanza Verdi e Sinistra, -0.3\% and +0.2\% for
++Europa, +0.3\% and +3.6\% for Noi Moderati, -2.6\% and +3.2\% for Impegno Civico. For the Senate,
+for which no corrected figures were found, they differ from Eligendo by up to 0.2\% for these
+lists, except for Noi Moderati (-2.2\%) and Impegno Civico (-4.9\%).
+
+For the European election of 2004, the files have 141,500 more electors (0.3\%) and 61,821
+more votes (0.2\%); for that of 2024, 21,699 fewer electors and 19,290 fewer voters (less
+than 0.1\%).
 }
 \section{Lists and parties}{
 

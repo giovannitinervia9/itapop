@@ -330,8 +330,15 @@ Counts of a municipality that contradict each other are set to `NA` by `drop_con
 `elections/functions.R`, with the same rules in every election. Exchanged rows are corrected in the
 code only when the other elections prove the error. `12_validate.R` compares the totals with the
 official results of the national elections and lists the known differences. For the lists of 2018 they
-are at most 142 votes. In 2022 they are larger, because the official totals by district divide the
-votes of some coalitions among their lists differently from the results by municipality.
+are at most 142 votes. In 2022 they are larger, because the votes of the lists of a coalition differ between
+official sources even before the votes for a candidate only are shared out. In Toscana, Impegno Civico
+has 7,642 such votes in the files by municipality, 9,240 in the figures of the central electoral
+offices, which Eligendo uses for districts and national totals, and 7,921 in those corrected by the
+[Giunta delle elezioni](https://www.camera.it/deputati/elezioni/risultati-19-relazioni-csv-excel) of
+the Chamber. The votes shared out are nearly the same in the three versions (279, 334 and 290).
+Sharing them out by municipality, by multi-member district, by constituency or nationally, in equal
+parts or without the smallest lists was also tried on 28 districts, and is further from Eligendo.
+`12_validate.R` compares the Chamber with both versions.
 
 ## Publishing a data release
 

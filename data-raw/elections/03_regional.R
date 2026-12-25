@@ -104,19 +104,25 @@ grid <- targets[elections, on = "region_code", allow.cartesian = TRUE]
 grid <- grid[!(region == "TRENTO" & province_code != 22L) & !(region == "BOLZANO" & province_code != 21L)]
 absent <- grid[!turnout, on = .(year, region, municipality_code)]
 absent <- absent[!municipality_code %in% moved_region]   # They voted in the previous region.
-new_mun <- fread(file.path(out_dir, "new_municipalities.csv"))
-absent[new_mun, on = c(municipality_code = "new_code"), parent := i.parent_code]
-# Created before the first year of new_municipalities.csv.
-absent[municipality_code == 27044L, parent := 27042L]
-absent[municipality_code == 58122L, parent := 58059L]
+# A municipality can come from several, such as Mappano from four. The last two were created
+# before the first year of new_municipalities.csv.
+origins <- rbind(fread(file.path(out_dir, "new_municipalities.csv"))[, .(municipality_code = new_code, parent = parent_code)],
+                 data.table(municipality_code = c(27044L, 58122L), parent = c(27042L, 58059L)))
+stopifnot(!anyDuplicated(origins))
+split_off <- origins[absent, on = "municipality_code", nomatch = NULL, allow.cartesian = TRUE,
+                     .(year, region, municipality_code, parent)]
 absent[mun, on = "municipality_code", name := i.municipality_name]
 turnout <- rbind(turnout, absent[, .(year, region, region_code, municipality_code)], fill = TRUE)
 turnout[, before_split := FALSE]
-turnout[absent[!is.na(parent)], on = .(year, region, municipality_code), before_split := TRUE]
-turnout[absent[!is.na(parent)], on = .(year, region, municipality_code = parent), before_split := TRUE]
+marked <- unique(split_off[, .(year, region, municipality_code = c(municipality_code, parent))])
+turnout[marked, on = .(year, region, municipality_code), before_split := TRUE]
+# Every new municipality without data is marked with all those it comes from, and no other.
+stopifnot(turnout[(before_split), .N] == nrow(marked),
+          absent[municipality_code %in% origins$municipality_code, .N] == nrow(unique(split_off[, .(year, region, municipality_code)])),
+          split_off[, .(n = .N), by = .(year, region, municipality_code)][origins[, .(all = .N), by = municipality_code], on = "municipality_code", nomatch = NULL, all(n == all)])
 votes[turnout, on = .(year, region, municipality_code), before_split := i.before_split]
 message("Municipalities of the region with no data and not split off later:")
-print(absent[is.na(parent), .(year, region, municipality_code, name)], nrows = 200)
+print(absent[!municipality_code %in% origins$municipality_code, .(year, region, municipality_code, name)], nrows = 200)
 
 # Checks -----------------------------------------------------------------------------
 stopifnot(sum(votes$votes) == raw[!is.na(municipality_code) & !id %in% no_results, sum(votes[list != ""])], !anyNA(votes$before_split))

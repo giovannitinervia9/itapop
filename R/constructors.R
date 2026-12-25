@@ -718,18 +718,34 @@ mef_income <- function(by = NULL) {
 #'   covered voted.
 #'
 #' Votes cast abroad are not included. In the general elections of 2018 and 2022, a ballot can be
-#' valid for a candidate and for no list: these votes are only in `valid_votes`, while the
-#' official results share them out among the lists of the candidate. The votes of the main
-#' lists are therefore 2% to 7% lower than the official ones, and `vote_share`, computed on the
-#' votes of the lists only, differs by up to 0.3 percentage points: Movimento 5 Stelle has
-#' 10,237,523 votes for the Chamber in 2018, against 10,732,066. This also affects comparisons
-#' with earlier elections, when these votes did not exist.
+#' valid for the candidate of a single-member district and for no list. As in the official
+#' results, these votes are shared out among the lists that support the candidate, in proportion
+#' to the votes of the lists in the whole district (law 165/2017), and are included in `votes`,
+#' `list_votes` and `valid_votes`. They are 3.8% of the valid votes for the Chamber in 2018 and
+#' 3.6% in 2022. In a municipality, the votes of a list are therefore slightly higher than those
+#' published for it. The sources have no share by municipality: that of each list
+#' is an estimate, exact for candidates supported by one list only.
 #'
 #' Totals are sums of the files by municipality and can differ slightly from the final
 #' official results. For the general elections, electors, voters and valid votes are within
-#' 0.1% of them. For the European election of 2004, the files have 141,500 more electors (0.3%)
-#' and 61,821 more votes (0.2%); for that of 2024, 21,699 fewer electors and 19,290 fewer voters
-#' (less than 0.1%).
+#' 0.1% of them. The votes of the lists in 2018 are the official ones, except for differences of
+#' fewer than 150 votes in four lists for the Chamber.
+#'
+#' In 2022 the votes of the single lists of a coalition differ between official sources, even before
+#' the votes for a candidate only are shared out, while the totals of the coalitions almost agree.
+#' Eligendo shows as national totals the figures of the central electoral offices, which the
+#' elections committee of the Chamber (Giunta delle elezioni) later corrected. The data by
+#' municipality are a third version, and were not changed to match either. For the Chamber, they
+#' differ from Eligendo and from the corrected figures by +0.2% and -0.2% for Partito Democratico,
+#' +0.1% and -0.3% for Fratelli d'Italia, -0.2% and +0.3% for Lega, less than 0.1% for Forza Italia
+#' and Movimento 5 Stelle, -0.3% and +0.4% for Alleanza Verdi e Sinistra, -0.3% and +0.2% for
+#' +Europa, +0.3% and +3.6% for Noi Moderati, -2.6% and +3.2% for Impegno Civico. For the Senate,
+#' for which no corrected figures were found, they differ from Eligendo by up to 0.2% for these
+#' lists, except for Noi Moderati (-2.2%) and Impegno Civico (-4.9%).
+#'
+#' For the European election of 2004, the files have 141,500 more electors (0.3%) and 61,821
+#' more votes (0.2%); for that of 2024, 21,699 fewer electors and 19,290 fewer voters (less
+#' than 0.1%).
 #'
 #' @section Lists and parties:
 #' Votes are cast for lists, and the source has no votes for the single parties of a list
@@ -790,11 +806,11 @@ mef_income <- function(by = NULL) {
 #'   Albissola Marina and Albisola Superiore in 1995; Roccabascerana and Rocca San Felice in the
 #'   2006 Senate election; the electors of eight municipalities of Reggio nell'Emilia, from
 #'   Canossa to Cavriago, in the 2004 European election.
-#' - **Votes that look exchanged between lists** are kept as published in 23 municipalities, where
+#' - **Votes that look exchanged between lists** are kept as published in 22 municipalities, where
 #'   the Chamber and the Senate have very different results in the same year: Opi in 2006;
 #'   Torrita Tiberina in 2008; Moricone and Sambuci in 2013; Duronia, Erula, Lacedonia, Monte
 #'   Vidon Corrado, Montemagno Monferrato, Piobesi d'Alba, Rota d'Imagna, Vasto and Villanova Tulo
-#'   in 2018; Alpette, Bucciano, Cosoleto, Dosso del Liro, Feletto, Menfi, Petruro Irpino, Sessa
+#'   in 2018; Alpette, Bucciano, Cosoleto, Dosso del Liro, Feletto, Petruro Irpino, Sessa
 #'   Cilento, Sogliano al Rubicone and Tiana in 2022.
 #' - **Valid votes of regional elections** leave out the votes for candidates who have no list in a
 #'   province, because the files have one row for each list: 1,001 votes are missing in
@@ -826,7 +842,8 @@ mef_income <- function(by = NULL) {
 #'   \item{party}{Code of the party, such as `"PD"`; `party_name` has its name.}
 #'   \item{list}{Name of the list in the source.}
 #'   \item{candidate}{Candidate for president supported by the list.}
-#'   \item{votes}{Votes of the lists (integer). Lists without votes in an area may have no row.}
+#'   \item{votes}{Votes of the lists (integer). In the general elections of 2018 and 2022 they
+#'     include a share of the votes for a candidate and no list. Lists without votes in an area may have no row.}
 #'   \item{vote_share}{Percentage of the votes of all lists in the area, or `NA` without votes.}
 #' }
 #' When `by` is `NULL`, it returns:
@@ -835,10 +852,10 @@ mef_income <- function(by = NULL) {
 #'   \item{voters, voters_male}{People who voted, and men among them (integer).}
 #'   \item{turnout}{Voters as a percentage of electors, over the municipalities with both.}
 #'   \item{blank_ballots}{Blank ballots (integer).}
-#'   \item{valid_votes}{Valid votes (integer). They include votes for a candidate and
-#'     no list, possible in the general elections since 2018 and in regional elections, where
-#'     they can be slightly underestimated (see the known problems).}
-#'   \item{list_votes}{Votes of the lists (integer).}
+#'   \item{valid_votes}{Valid votes (integer). In regional elections they include the votes for
+#'     a candidate and no list, and can be slightly underestimated (see the known problems).}
+#'   \item{list_votes}{Votes of the lists (integer), the sum of `votes`. They are equal to
+#'     `valid_votes`, when these are not missing, except in regional elections.}
 #'   \item{incomplete}{`TRUE` when electors, voters, blank ballots, valid votes or votes of the
 #'     lists are missing in the municipality, or in one of those summed. Missing counts of men
 #'     are not marked.}

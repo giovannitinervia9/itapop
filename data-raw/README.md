@@ -320,15 +320,35 @@ under it, with its parties in `components`; a list without a leader has a code o
 (`joint`); civic, local and candidate lists are `local`. Assignments of the smallest lists are based
 mostly on their name.
 
-`elections/suspect_rows.csv` lists 23 municipalities whose results for the Chamber and the Senate in
-the same year are so different that the source is probably wrong. They are kept as published:
+In 2018 and 2022 a ballot can be valid for the candidate of a single-member district and for no
+list. `share_candidate_votes()` in `elections/functions.R` gives these votes to the lists of the
+candidate by the rule of law 165/2017 (articles 58 and 77 of DPR 361/1957): in the whole district, in
+proportion to the votes of the lists and by the largest remainders. The votes are then divided
+among the municipalities, so that the sums are exact both by list in the district and by
+candidate in the municipality. Large cities are split into several districts, which are summed after
+this step. A list without a candidate in a district keeps its votes, and Valle d'Aosta (with
+Trentino-Alto Adige for the Senate in 2022) has only candidates with one symbol, so
+nothing is shared out. `list_votes` and `valid_votes` include the shared votes and are equal in these
+elections.
+
+`elections/suspect_rows.csv` lists 22 municipalities whose results for the Chamber and the Senate in
+the same year are so different that the source is probably wrong. They are kept as published, apart from the votes for a candidate only:
 `elections/01_votes.R` checks that the recorded shares are still in the data, and the help of
 `eligendo_elections()` names the municipalities.
 
 Counts of a municipality that contradict each other are set to `NA` by `drop_contradictions()` in
 `elections/functions.R`, with the same rules in every election. Exchanged rows are corrected in the
 code only when the other elections prove the error. `12_validate.R` compares the totals with the
-official results of the national elections and lists the known differences.
+official results of the national elections and lists the known differences. For the lists of 2018 they
+are at most 142 votes. In 2022 they are larger, because the votes of the lists of a coalition differ between
+official sources even before the votes for a candidate only are shared out. In Toscana, Impegno Civico
+has 7,642 such votes in the files by municipality, 9,240 in the figures of the central electoral
+offices, which Eligendo uses for districts and national totals, and 7,921 in those corrected by the
+[Giunta delle elezioni](https://www.camera.it/deputati/elezioni/risultati-19-relazioni-csv-excel) of
+the Chamber. The votes shared out are nearly the same in the three versions (279, 334 and 290).
+Sharing them out by municipality, by multi-member district, by constituency or nationally, in equal
+parts or without the smallest lists was also tried on 28 districts, and is further from Eligendo.
+`12_validate.R` compares the Chamber with both versions.
 
 ## Publishing a data release
 

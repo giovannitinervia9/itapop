@@ -558,6 +558,10 @@ for (e in elections) {
   ok(p[!is.na(electors), sum(electors) / sum(pop), by = year][, all(between(V1, 0.7, if (e == "regionali") 1.1 else 0.9))], paste("electors are plausible in the", e, "elections"))
 }
 all_turnout <- rbindlist(turnout, idcol = "election")
+# Before a split, the new municipality and all those it comes from are marked.
+x <- all_turnout[before_split & is.na(list_votes), .(election, year, new_code = municipality_code)]
+x <- new_mun[, .(new_code = as.integer(new_code), municipality_code = as.integer(parent_code))][x, on = "new_code", nomatch = NULL, allow.cartesian = TRUE]
+ok(nrow(x) > 0 && all_turnout[x, on = .(election, year, municipality_code), all(before_split)], "before_split marks all the municipalities of origin")
 
 # More voters than electors: Capranica Prenestina, Coriano, Montescano, Morterone and
 # Sauze di Cesana, as published.

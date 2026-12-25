@@ -195,7 +195,8 @@ Three geographic caveats matter in practice:
   estimated and subtracted from their parent municipalities, leaving
   provincial, regional and national totals unchanged; `estimated` is `TRUE` for
   both the new and parent municipalities in those earlier years, and `FALSE`
-  elsewhere (as for Bolzano and Palermo above).
+  elsewhere (as for Bolzano and Palermo above). At the other levels, a message
+  appears when `municipality` selects only some of the municipalities of a split.
 
 See `?get_itapop` and `?istat_population` for details.
 
@@ -264,8 +265,12 @@ in Italy. When `"country"` is in `by`, countries with zero residents in an area
 have no row; when `"country"` is omitted from `by`, every area is returned, with
 zero where no residents belong to the selected countries. In 2026
 Castegnero and Nanto are absent from the ISTAT source files, so their 5,845
-residents are excluded from their provincial, regional and national totals. See
-`?istat_origin` for details and minor published source discrepancies.
+residents are excluded from their provincial, regional and national totals. The
+logical column `incomplete` is `TRUE` for the two municipalities and for every
+total that should contain them, such as the national rows above. It also marks four
+municipalities whose 2019 figures are wrong in the source, and the totals that
+contain them. See `?istat_origin` for details and minor published source
+discrepancies.
 
 ### Marital status
 

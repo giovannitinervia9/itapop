@@ -42,6 +42,15 @@
 #' an error because most of those provinces differ in boundaries from the
 #' provinces in the population files.
 #'
+#' Baranzate, Mappano and Misiliscemi were split off from other municipalities after 2002.
+#' In the years before the split, [istat_population()] estimates their residents, while the
+#' other datasets count them in the municipalities of origin; the election files treat
+#' earlier splits in the same way. At municipality level the columns `estimated` and
+#' `before_split` mark these rows. Above it the columns are absent, because the totals of
+#' whole provinces, regions and Italy are not affected. When a filter on `municipality`
+#' selects only some of the municipalities of a split, a message gives their names and
+#' the years concerned; [suppressMessages()] hides it.
+#'
 #' Results by municipality and age can be very large: `istat_population(by = c("sex", "age"))`
 #' for 2002-2026 has about 40 million rows and takes 2.7 GB of memory. Age groups, area
 #' filters or a higher `geo_level` make them smaller.
@@ -157,16 +166,22 @@ get_itapop <- function(
 
   # Each file is loaded and summed on its own, so memory use stays at about one
   # file of detailed data however many years are requested.
+  partial <- list()
   agg <- data.table::rbindlist(lapply(available, function(f) {
     dt <- read_cached_file(f)
     dt <- dt[year %in% years]
-    if (!is.null(keep_codes)) dt <- dt[municipality_code %in% keep_codes]
+    if (!is.null(keep_codes)) {
+      if (geo_level != "municipality") partial[[f]] <<- partial_splits(dt, keep_codes, spec$flag)
+      dt <- dt[municipality_code %in% keep_codes]
+    }
     sum_groups(prepare_data(dataset, dt), c(area_cols, group_cols), spec$values, c(spec$flag, spec$marks))
   }))
 
   # Special cases move residents between municipalities of the same province, so
-  # only municipal figures are marked.
+  # only municipal figures are marked. A filter that separates these municipalities
+  # gives a message instead.
   if (geo_level != "municipality") agg[, (spec$flag) := NULL]
+  report_partial_splits(data.table::rbindlist(partial), dataset, spec$flag)
   agg <- finish_data(dataset, agg, area_cols, group_cols)
 
   dims <- output_dims(dataset)
@@ -179,6 +194,31 @@ get_itapop <- function(
   if (!nrow(agg)) message("The chosen areas have no data in the chosen years.")
   if (as_data_frame) data.table::setDF(agg)
   agg[]
+}
+
+# Rows of `dt` marked by `flag` and selected by `keep_codes`, one for each year and
+# municipality, when other municipalities of the same split are not selected. Each
+# province has at most one split in a year, so the marked municipalities of a province
+# belong to the same one. Leini is marked in the population like the other
+# municipalities of origin of Mappano, but its estimate is equal to the published figure.
+partial_splits <- function(dt, keep_codes, flag) {
+  marked <- dt[dt[[flag]], c("year", "province_code", "municipality_code"), with = FALSE]
+  marked <- unique(marked)
+  if (flag == "estimated") marked <- marked[municipality_code != 1130L]
+  split <- paste(marked$year, marked$province_code)
+  kept <- marked$municipality_code %in% keep_codes
+  marked[kept & split %in% split[!kept]]
+}
+
+# One message for the whole call, whatever the number of years and areas.
+report_partial_splits <- function(partial, dataset, flag) {
+  if (!nrow(partial)) return(invisible())
+  mun <- itapop_table("municipalities")
+  names <- mun$municipality_name[match(sort(unique(partial$municipality_code)), mun$municipality_code)]
+  message(if (flag == "estimated") "Some figures are estimated" else "Some figures refer to the boundaries before a split",
+          ": the chosen areas include ", paste(names, collapse = ", "),
+          " but not all the municipalities of the same split, in ", format_years(sort(unique(partial$year))),
+          ". See ?", sub("^.*::", "", class(dataset)[1]), ".")
 }
 
 # Sums `values` by `by_cols`. A sum is NA only when every value in the group is

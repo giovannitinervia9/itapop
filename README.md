@@ -113,12 +113,16 @@ countries by ISTAT code or Italian name from the `countries` table.
 ```r
 get_itapop(istat_origin(countries = c("Romania", "Marocco")),
            years = c(2002, 2025), geo_level = "region", region = "Sicilia")
-#>   year region_code region_name country_code country_name population_jan_1
-#> 1 2002          19     Sicilia          235      Romania             1125
-#> 2 2002          19     Sicilia          436      Marocco             4835
-#> 3 2025          19     Sicilia          235      Romania            44515
-#> 4 2025          19     Sicilia          436      Marocco            15066
+#>   year region_code region_name country_code country_name population_jan_1 incomplete
+#> 1 2002          19     Sicilia          235      Romania             1125      FALSE
+#> 2 2002          19     Sicilia          436      Marocco             4835      FALSE
+#> 3 2025          19     Sicilia          235      Romania            44515      FALSE
+#> 4 2025          19     Sicilia          436      Marocco            15066      FALSE
 ```
+
+`incomplete` is `TRUE` for areas that include a municipality missing from the ISTAT
+files (Castegnero and Nanto in 2026) or with unreliable figures (four municipalities in
+2019); see `?istat_origin`.
 
 ### Filtering by area
 
@@ -329,7 +333,9 @@ Four limitations remain in the municipal series:
   datasets are not estimated: the new municipalities have missing values, their
   counts remain in the parent municipalities, and `before_split` flags both.
   Rates of the parent municipalities that combine `istat_population()` with
-  another dataset are therefore wrong in those years (see `?istat_population`). In
+  another dataset are therefore wrong in those years (see `?istat_population`).
+  Above municipality level the two columns are absent, and `get_itapop()` gives a
+  message when a filter selects only some of the municipalities of a split. In
   `istat_households()`, `istat_education()`, `istat_employment()` and
   `istat_fragility()`, counted on 31 December, Misiliscemi has data from 2021.
   In `mef_income()`, Baranzate, Mappano and Misiliscemi have data from

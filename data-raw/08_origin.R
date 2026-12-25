@@ -11,7 +11,7 @@
 #     residents stay in the parent municipalities (`before_split`);
 #   - Castegnero and Nanto, which are missing from the 2026 ISTAT files. The
 #     published totals of their province, region and Italy include them, but only
-#     together.
+#     together. They are marked in `incomplete`.
 # Lirio is missing from the 2026 files too. It is the only missing municipality of
 # its province, so its residents are the published total of the province minus the
 # other municipalities, by country and sex.
@@ -19,12 +19,13 @@
 # The 2019 files count the residents of Castellar (195, now in Saluzzo) in
 # Bonvicino and those of Ca' d'Andrea (387, now in Torre de' Picenardi) in Casale
 # Cremasco-Vidolasco. They cannot be told apart by country, so the ISTAT figures of
-# these four municipalities are kept.
+# these four municipalities are kept and marked in `incomplete`.
 
 source("data-raw/config.R")
 
 italy <- 100L
 missing_2026 <- c(24027L, 24071L)   # Castegnero, Nanto.
+wrong_2019 <- c(4023L, 4203L, 19017L, 19107L)   # Bonvicino, Saluzzo, Casale Cremasco-Vidolasco, Torre de' Picenardi.
 lirio <- 18082L                     # Rebuilt from the province in 2026.
 crosswalk <- read_crosswalk()
 target <- as.integer(sort(unique(crosswalk$target_code)))
@@ -80,8 +81,9 @@ for (type in c("citizenship", "birth")) for (y in origin_years) {
                        population_jan_1 = NA_integer_))
   }
   dt[, `:=`(year = as.integer(y), sex = factor(sex, levels = c("female", "male")),
+            incomplete = municipality_code %in% c(if (y == 2019) wrong_2019, if (y == 2026) missing_2026),
             before_split = municipality_code %in% fam[first > y, municipality_code])]
-  add_areas(dt, c("country_code", "sex", "population_jan_1", "before_split"))
+  add_areas(dt, c("country_code", "sex", "population_jan_1", "incomplete", "before_split"))
   setkey(dt, municipality_code, country_code, sex)
   out <- file.path(out_dir, sprintf("origin_%s_%d.qs2", type, y))
   qs_save(dt, out, compress_level = qs2_level, nthreads = qs2_threads)

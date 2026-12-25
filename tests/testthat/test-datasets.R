@@ -63,7 +63,7 @@ test_that("countries are summed, filtered and named", {
   expect_identical(res$country_name, c("Italia", "Romania", "Marocco", NA, "Italia"))
   expect_identical(res$population_jan_1, c(90L, 12L, 3L, NA, 50L))
   nat <- get_itapop(istat_origin(by = c("sex", "country")), 2003, geo_level = "national")
-  expect_identical(names(nat), c("year", "sex", "country_code", "country_name", "population_jan_1"))
+  expect_identical(names(nat), c("year", "sex", "country_code", "country_name", "population_jan_1", "incomplete"))
   expect_identical(nat$population_jan_1, c(80L, 7L, 60L, 5L, 3L))
   ro <- get_itapop(istat_origin(countries = "Romania"), 2003)
   expect_identical(ro$municipality_code, c(15146L, 15250L))

@@ -30,7 +30,8 @@
   group (2018-2025), and `istat_employment()` for residents by activity status, sex
   and age group (2018-2019 and 2021-2025), from the permanent census.
 * Added `istat_fragility()` for residents by class of the ISTAT municipal fragility
-  index (2018-2023), with the value of the index recomputed from its 12 indicators.
+  index (2021-2023, or 2018, 2019, 2021 and 2022 in the series with base 2018), with the
+  value of the index recomputed from its 12 indicators.
 * Added `mef_income()` for taxpayers and income by income class or source
   (2002-2024), from the tax returns published by the Ministry of Economy and Finance.
   The column `incomplete` marks sums that leave out values hidden for confidentiality.
@@ -52,7 +53,13 @@
 * Added a vignette with a guide to the main functions and five worked questions.
 * Added `age_breaks` to aggregate single years of age into custom age groups.
 * Added `region`, `province` and `municipality` filters to `get_itapop()`,
-  accepting codes, names and two-letter province abbreviations.
+  accepting codes, names and two-letter province abbreviations. Names are accepted
+  without accents, hyphens or apostrophes, together with a few common variants such
+  as "Reggio Emilia", and codes can also be strings, such as "015146". `province` and
+  `region` resolve municipality names shared across provinces, such as Castro.
+* Options changed after a dataset object is created are checked as in its constructor.
+* `municipalities` has the names of 1 January 2026 (Murisengo Monferrato,
+  Tripi - Abakainon, Jonadi).
 * Added the codes of the new Sardinian provinces (112 to 119), in use by ISTAT
   from 1 January 2026, to `harmonize_codes()` and `municipality_crosswalk`.
 

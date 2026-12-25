@@ -204,9 +204,10 @@ Palermo declined from 687,042 to 627,970 (-59,072).
 
 Three geographic caveats matter in practice:
 
-- Five municipality names are shared across provinces (Castro, Livo, Peglio,
-  Samone and San Teodoro). Supplying one by name raises an error listing the
-  candidate numeric codes so that the intended code can be passed instead.
+- Six municipality names are shared across provinces (Castro, Corvara, Livo,
+  Peglio, Samone and San Teodoro). Supplying one by name raises an error listing
+  the candidate numeric codes, unless `province` or `region` leaves only one of
+  them, as in `municipality = "Castro", province = "LE"`.
   Unknown codes or names also raise an error.
 - For Sardinia, `municipality` also recognises the new ISTAT SITUAS codes in
   force from 1 January 2026 (such as `112050` for Sassari), while the returned
@@ -227,7 +228,7 @@ See `?get_itapop` and `?istat_population` for details.
 
 ## The other datasets
 
-The remaining eight constructors work in the same way inside
+The remaining nine constructors work in the same way inside
 `get_itapop()`, each with its own columns, time span and caveats.
 
 ### Demographic balance
@@ -285,19 +286,19 @@ code or case-insensitive Italian name from the `countries` table:
 get_itapop(istat_origin(type = "birth", countries = c("Romania", "Marocco")),
            years = 2026, geo_level = "national")
 #>   year country_code country_name population_jan_1
-#> 1 2026          235      Romania           883568
-#> 2 2026          436      Marocco           543142
+#> 1 2026          235      Romania           883579
+#> 2 2026          436      Marocco           543144
 ```
 
 With `include_names = TRUE`, both `country_code` and `country_name` are
-returned: for 1 January 2026, the table reports 883,568 residents born in
-Romania (`235`) and 543,142 born in Morocco (`Marocco`, `436`).
+returned: for 1 January 2026, the table reports 883,579 residents born in
+Romania (`235`) and 543,144 born in Morocco (`Marocco`, `436`).
 
 The dataset covers all residents, including Italian citizens and residents born
 in Italy. When `"country"` is in `by`, countries with zero residents in an area
 have no row; when `"country"` is omitted from `by`, every area is returned, with
-zero where no residents belong to the selected countries. In 2026 Lirio,
-Castegnero and Nanto are absent from the ISTAT source files, so their 5,967
+zero where no residents belong to the selected countries. In 2026
+Castegnero and Nanto are absent from the ISTAT source files, so their 5,845
 residents are excluded from their provincial, regional and national totals. See
 `?istat_origin` for details and minor published source discrepancies.
 
@@ -331,8 +332,9 @@ in a civil union). See `?istat_marital_status`.
 
 ### Households
 
-`istat_households()` takes no arguments. Unlike the other datasets, its counts
-refer to **31 December** rather than 1 January. It reports both private
+`istat_households()` takes no arguments. Its counts refer to **31 December**,
+unlike those of `istat_population()`, `istat_origin()` and `istat_marital_status()`,
+which refer to 1 January. It reports both private
 households (`households`, `household_population` and `average_household_size`,
 equal to `household_population / households`) and institutional households
 (`institutional_households` and `institutional_population`, known in Italian as
@@ -419,7 +421,8 @@ In 2025, Lombardia's employment rate exceeds Sicilia's in all three age groups:
 27.3% versus 15.8% at 15-24, 83.2% versus 60.5% at 25-49 and 73.0% versus
 56.0% at 50-64. In `istat_employment()`, 2020 is missing and, from 2021,
 activity statuses other than `"employed"` are statistical estimates with
-decimals (the total remains a whole number). In both datasets, Misiliscemi is
+decimals. Unemployed residents fall by a third between 2019 and 2021, when the
+source changes to these estimates, so the two periods should not be compared. In both datasets, Misiliscemi is
 `NA` before 31 December 2021, with its residents included in Trapani. See
 `?istat_education` and `?istat_employment`.
 
@@ -490,43 +493,49 @@ with each other. See `?istat_fragility`.
 Ministry of Economy and Finance (MEF), not ISTAT. `year` is the tax year in
 which the income was earned, and all amounts are in current euros (not adjusted
 for inflation). Without a breakdown, it returns `taxpayers`, `total_income`,
-`taxable_income` and `net_tax`. The example below computes average total
-income per taxpayer by region for 2024:
+`taxable_income` and `net_tax`. The example below divides total income by all
+taxpayers, by region, for 2024:
 
 
 ``` r
 get_itapop(mef_income(), years = 2024, geo_level = "region") |>
-  mutate(average_income = round(total_income / taxpayers)) |>
-  select(region_name, taxpayers, average_income) |>
-  arrange(desc(average_income))
-#>                     region_name taxpayers average_income
-#> 1                     Lombardia   7607245          29421
-#> 2  Trentino-Alto Adige/Südtirol    898821          27978
-#> 3                Emilia-Romagna   3523493          27434
-#> 4  Valle d'Aosta/Vallée d'Aoste     99839          27157
-#> 5                         Lazio   4049185          26895
-#> 6                      Piemonte   3251516          26624
-#> 7                        Veneto   3800241          26413
-#> 8         Friuli-Venezia Giulia    960295          26250
-#> 9                       Liguria   1203121          26043
-#> 10                      Toscana   2825605          25692
-#> 11                       Umbria    643527          24141
-#> 12                       Marche   1151655          23970
-#> 13                      Abruzzo    941635          21985
-#> 14                     Sardegna   1113301          21329
-#> 15                     Campania   3366687          20652
-#> 16                   Basilicata    375320          20077
-#> 17                      Sicilia   2955617          19958
-#> 18                       Puglia   2668405          19936
-#> 19                       Molise    211818          19889
-#> 20                     Calabria   1185332          18474
+  mutate(income_per_taxpayer = round(total_income / taxpayers)) |>
+  select(region_name, taxpayers, income_per_taxpayer) |>
+  arrange(desc(income_per_taxpayer))
+#>                     region_name taxpayers income_per_taxpayer
+#> 1                     Lombardia   7607245               29421
+#> 2  Trentino-Alto Adige/Südtirol    898821               27978
+#> 3                Emilia-Romagna   3523493               27434
+#> 4  Valle d'Aosta/Vallée d'Aoste     99839               27157
+#> 5                         Lazio   4049185               26895
+#> 6                      Piemonte   3251516               26624
+#> 7                        Veneto   3800241               26413
+#> 8         Friuli-Venezia Giulia    960295               26250
+#> 9                       Liguria   1203121               26043
+#> 10                      Toscana   2825605               25692
+#> 11                       Umbria    643527               24141
+#> 12                       Marche   1151655               23970
+#> 13                      Abruzzo    941635               21985
+#> 14                     Sardegna   1113301               21329
+#> 15                     Campania   3366687               20652
+#> 16                   Basilicata    375320               20077
+#> 17                      Sicilia   2955617               19958
+#> 18                       Puglia   2668405               19936
+#> 19                       Molise    211818               19889
+#> 20                     Calabria   1185332               18474
 ```
 
-In 2024, average total income per taxpayer is highest in Lombardia (29,421
+In 2024, total income per taxpayer is highest in Lombardia (29,421
 euros across 7,607,245 taxpayers), followed by Trentino-Alto Adige/Südtirol
 (27,978) and Emilia-Romagna (27,434), and lowest in Calabria (18,474 euros
 across 1,185,332 taxpayers), below Molise (19,889), Puglia (19,936) and Sicilia
-(19,958). Breakdowns by `"income_class"` and `"income_source"` are published
+(19,958). These are not the averages published by the MEF, which are higher
+(30,200 euros in Lombardia and 19,020 in Calabria): the MEF divides total income
+by the taxpayers who have one, while `taxpayers` also counts those whose only
+income is subject to a substitute tax, such as the flat-rate scheme for the
+self-employed.
+
+Breakdowns by `"income_class"` and `"income_source"` are published
 separately and cannot be combined; either returns `taxpayers`, `income` and
 `incomplete`. The next example shows the eight income classes for the province
 of Milano in 2024:
@@ -548,14 +557,18 @@ get_itapop(mef_income(by = "income_class"), years = 2024, province = "MI", geo_l
 
 In the province of Milano in 2024, `26000-55000` is the largest class by both
 taxpayers (884,410) and income (31.85 billion euros), while `120000+` accounts
-for 57,015 taxpayers and 15.61 billion euros; `incomplete` is `TRUE` for
-`0 or less`, `10000-15000` and `120000+`. Several caveats apply to
-`mef_income()`:
+for 57,015 taxpayers and 15.61 billion euros. The last two figures are too low,
+because the source hides this class in 50 of the 133 municipalities of the
+province: `incomplete` is `TRUE` for it, as for `0 or less` and `10000-15000`.
+The eight classes add up to 81.58 billion euros, 2.46 less than the total income
+of the province. Several caveats apply to `mef_income()`:
 
 - `total_income` exists only from 2023 (`NA` earlier), and `taxable_income` is
   not comparable over time because it follows each year's tax rules.
 - `incomplete` marks rows and sums that leave out values hidden for
   confidentiality (totals are unaffected).
+- From 2023 the source hides many more values in the highest income classes,
+  which are not comparable with earlier years above the municipal level.
 - `taxpayers` must not be summed over `income_source` because one taxpayer can
   have several sources.
 - Baranzate, Mappano and Misiliscemi have separate data from 2006, 2016 and
@@ -645,7 +658,7 @@ election_lists |>
 #> 7 PIU_EUROPA;IV;PSI;RADICALI;LDE;L_ITALIA_C_E;NOI_DI_CENTRO
 ```
 
-Three points matter when comparing elections:
+Four points matter when comparing elections:
 
 - A list of several parties counts entirely under the party that leads it, or under a
   code of its own when it has no leader: the votes of its single parties are unknown.
@@ -653,6 +666,8 @@ Three points matter when comparing elections:
 - In regional elections, lists named after a candidate can take many votes from the
   parties that support them. `by = "candidate"` sums the lists that supported the same
   candidate.
+- In the general elections of 2018 and 2022, the votes for a candidate and for no list are
+  not counted in the lists, whose votes are 2% to 7% lower than the official ones.
 - Regions vote in different years, and some elections are not available.
 
 See `?eligendo_elections` for the missing elections and the problems of the source.
@@ -660,7 +675,7 @@ See `?eligendo_elections` for the missing elections and the problems of the sour
 ## Downloading and storing the files
 
 Data files are not shipped inside the installed package. They are hosted in a
-GitHub release (157 MB in total across all files, 0.3 to 7 MB per file),
+GitHub release (157 MB in total across all files, 0.1 to 7 MB per file),
 downloaded on first use and cached locally in `tools::R_user_dir("itapop",
 "cache")`. Cached files are verified by MD5 checksum, so any file updated by a
 newer version of `{itapop}` or damaged on disk is downloaded again under the
@@ -693,12 +708,13 @@ See `?download_itapop` and `?clear_itapop_cache` for details.
 
 ## Tables of codes and names
 
-Five lookup tables are bundled directly in `{itapop}` and are available offline
+Seven lookup tables are bundled directly in `{itapop}` and are available offline
 without downloading data files: `municipalities`, `provinces`, `regions`,
-`countries` and `municipality_crosswalk`. The first three list the 2026
+`countries`, `municipality_crosswalk`, `parties` and `election_lists`. The first three list the 2026
 administrative codes and names accepted by `get_itapop()`, while `countries`
 lists the ISTAT country codes, Italian names, continents and geographic areas
-used by `istat_origin()`.
+used by `istat_origin()`. `parties` and `election_lists` describe the parties and
+the lists returned by `eligendo_elections()`.
 
 `municipalities` also carries ISTAT territorial classifications for all 7,896
 municipalities as of 1 January 2026: altitude zone (`altitude_zone`), town hall
@@ -742,7 +758,7 @@ codes), and the territorial classifications in `municipalities` describe the
 2026 municipalities and stay constant across years. The legal classification of
 mountain municipalities is excluded because no official ISTAT source covers the
 2026 municipalities. See `?municipalities`, `?provinces`, `?regions`,
-`?countries` and `?municipality_crosswalk` for column definitions.
+`?countries`, `?municipality_crosswalk`, `?parties` and `?election_lists` for column definitions.
 
 ## Converting old municipality codes
 
@@ -903,6 +919,15 @@ gap of 5.1 per 1,000 residents is smaller than in 2020 but far wider than in
 2002 and 2010. The chart displays the complete yearly trajectories of both
 series from 2002 to 2025.
 
+The same calculation at municipality level is wrong for the municipalities from
+which Baranzate, Mappano and Misiliscemi were split off, in the years before the
+split. `istat_population()` subtracts the estimated residents of the new
+municipality, whereas `istat_balance()` and the other datasets still count them in
+the municipality of origin. In 2020 Trapani would have 8.4 births per 1,000
+residents instead of 7.3. The rows concerned have `before_split = TRUE` in
+`istat_balance()`, and for them the mean of `population_jan_1` and
+`population_dec_31` of the same dataset is a consistent denominator.
+
 ## How has population changed across inner area classes?
 
 The `municipalities` table includes the 2020 SNAI inner areas classification
@@ -911,7 +936,9 @@ from service hubs (`Polo` and `Polo intercomunale`) and surrounding belts
 (`Cintura`) to progressively more remote inner areas (`Intermedio`, `Periferico`
 and `Ultraperiferico`). Because every year in `{itapop}` uses 2026 municipal
 boundaries, merging municipal population for 2002-2026 with `inner_area` by
-`municipality_code` tracks the exact same territories over all 25 years.
+`municipality_code` compares nearly the same territories over all 25 years: only a
+few small transfers of territory between existing municipalities are not reversed
+(see `?istat_population`).
 `summarise()` sums residents by class and year, and `mutate()` indexes each
 class to its 2002 population (`2002 = 100`).
 
@@ -965,7 +992,7 @@ Because `istat_origin()` defaults to country of citizenship and includes Italian
 citizens, querying 2026 at `geo_level = "region"` and excluding `"Italia"`
 leaves all foreign citizenships by region. Within each region, `slice_max()`
 keeps the row with the most residents, which identifies the largest foreign
-citizenship in all 20 regions (excluding the three municipalities absent from
+citizenship in all 20 regions (excluding the two municipalities absent from
 the 2026 origin files noted above).
 
 
@@ -981,7 +1008,7 @@ get_itapop(istat_origin(), years = 2026, geo_level = "region") |>
 #>    <chr>                        <chr>                   <int>
 #>  1 Piemonte                     Romania                123764
 #>  2 Valle d'Aosta/Vallée d'Aoste Romania                  2115
-#>  3 Lombardia                    Romania                165958
+#>  3 Lombardia                    Romania                165971
 #>  4 Trentino-Alto Adige/Südtirol Romania                 13905
 #>  5 Veneto                       Romania                122461
 #>  6 Friuli-Venezia Giulia        Romania                 24576
@@ -1002,7 +1029,7 @@ get_itapop(istat_origin(), years = 2026, geo_level = "region") |>
 ```
 
 Romania is the largest foreign citizenship in 17 of the 20 regions, reaching its
-highest regional counts in Lazio (185,396), Lombardia (165,958), Piemonte
+highest regional counts in Lazio (185,396), Lombardia (165,971), Piemonte
 (123,764) and Veneto (122,461), and its smallest among those 17 regions in Valle
 d'Aosta/Vallée d'Aoste (2,115) and Molise (2,769). Only three regions have a
 different top foreign citizenship in 2026: Albania in Liguria (21,766), Cina in

@@ -518,19 +518,22 @@ istat_fragility <- function(by = "fragility_class", base = 2021) {
 #' [download_itapop()]. The source is the Italian Ministry of Economy and Finance
 #' (MEF), not ISTAT.
 #'
-#' Amounts are in current euros, not adjusted for inflation. An amount divided by
-#' `taxpayers` is an average over all taxpayers. It is lower than the averages published
-#' by the MEF, which divide each amount by the taxpayers who have that item, a number
-#' not included in this dataset. For Italy in 2024, total income is 25,127 euros per
-#' taxpayer, against a published average of 25,820, and net tax is 4,608 against 5,790.
+#' Amounts are in current euros, not adjusted for inflation. The averages published by
+#' the MEF divide each amount by the taxpayers who have that item, and are obtained with
+#' the matching column: `total_income / total_income_taxpayers`, and likewise for
+#' `taxable_income` and `net_tax`. An amount divided by `taxpayers` is instead an average
+#' over all taxpayers, and is lower. For Italy in 2024, total income is 25,818 euros per
+#' taxpayer who has one (25,820 in the MEF report, which rounds to ten euros) and 25,127
+#' per taxpayer; net tax is 5,788 (5,790 in the report) and 4,608.
 #'
 #' To protect confidentiality, the source leaves blank the income classes and sources
 #' with few taxpayers in a municipality. These values are `NA`, and sums over several
 #' municipalities leave them out: `incomplete` is `TRUE` for every row affected, at
 #' all geographic levels. Totals (`by = NULL`) are not affected. In 2024, the hidden
-#' classes hold 0.3% of the taxpayers with an income and 2.4% of total income, mostly
-#' in the highest classes. From 2023 the source hides many more values: see the section
-#' on the highest income classes.
+#' classes hold 0.3% of the taxpayers with a total income and 2.4% of total income, mostly
+#' in the highest classes. From 2023 the source hides many more values, and the hidden
+#' classes are returned together as the category `"undisclosed"`: see the section on the
+#' highest income classes.
 #'
 #' Taxpayers without a total income are counted in `taxpayers` when `by` is `NULL` but
 #' belong to no income class: they are 2.7% of all taxpayers in 2024. They are not
@@ -542,10 +545,12 @@ istat_fragility <- function(by = "fragility_class", base = 2021) {
 #' Several features of the source limit comparisons:
 #'
 #' - `taxable_income` falls from 607 billion euros in 2002 to 427 in 2003 and rises
-#'   from 525 in 2006 to 741 in 2007, because it follows the tax rules of each year.
-#' - `total_income` is published only from 2023. For earlier years, the sum of the
-#'   income classes is a close but incomplete substitute. In 2006 and 2007 it also
-#'   leaves out the losses of the class `"0 or less"`.
+#'   from 525 in 2006 to 741 in 2007, because it follows the tax rules of each year. The
+#'   taxpayers who have one fall from 39.2 million in 2002 to 28.2 in 2003, and rise from
+#'   30.6 in 2006 to 40.4 in 2007.
+#' - `total_income` and `total_income_taxpayers` are published only from 2023. For
+#'   earlier years, the sum of the income classes is a close but incomplete substitute. In
+#'   2006 and 2007 it also leaves out the losses of the class `"0 or less"`.
 #' - The class `"0 or less"` is not published for 2006 and 2007: its values are `NA`, with
 #'   `incomplete = TRUE`. The source gives its 2008 amounts without the minus sign, which
 #'   is restored here. The class has between 145,000 and 213,000 taxpayers a year until
@@ -604,10 +609,28 @@ istat_fragility <- function(by = "fragility_class", base = 2021) {
 #' Trieste. As a result, its taxpayers in Italy seem to fall from 429,857 in 2022 to
 #' 350,285 in 2023, and their income from 97.6 to 79.3 billion euros.
 #'
-#' In all classes together, the hidden income is 24.9 billion euros in 2023 and 25.6 in
-#' 2024: this is the difference between `total_income` and the sum of the income classes,
-#' which can be calculated for any area. `incomplete` does not show the change, because
-#' at national level it is `TRUE` for `"120000+"` in every year.
+#' `incomplete` does not show the change, because at national level it is `TRUE` for
+#' `"120000+"` in every year.
+#'
+#' From 2023 the category `"undisclosed"` holds what belongs to no published class: its
+#' `income` is `total_income` minus the sum of the classes, and its `taxpayers` are
+#' `total_income_taxpayers` minus those in the classes. It has 133,743 taxpayers and 24.9
+#' billion euros in 2023, and 138,881 and 25.6 in 2024. With this category:
+#'
+#' - The categories of an area add up to `total_income` and `total_income_taxpayers`, at
+#'   all geographic levels.
+#' - `incomplete` is always `FALSE` for `"undisclosed"`, which has no missing values. It
+#'   is still `TRUE` for the classes that leave out hidden values: their sum with
+#'   `"undisclosed"` is complete, but each of them is too low.
+#' - A municipality without hidden classes has 0 taxpayers and 0 euros in it.
+#' - It is a remainder, so it would also include any difference in definition between total
+#'   income and the classes. In 2023 and 2024 there is none: it is exactly zero in every
+#'   municipality without hidden classes, and never negative.
+#' - It is the last level of the ordered factor, but not the highest class: a comparison
+#'   such as `income_class >= "75000-120000"` also selects it.
+#'
+#' Years before 2023 have no rows for `"undisclosed"`, because `total_income` is not
+#' published and the hidden values cannot be calculated.
 #'
 #' @param by Breakdown to retain: `"income_class"` or `"income_source"`. The default
 #'   `NULL` returns totals. The two breakdowns are published separately and cannot be
@@ -620,14 +643,19 @@ istat_fragility <- function(by = "fragility_class", base = 2021) {
 #'   \item{taxpayers}{Number of people who filed a tax return or whose employer or
 #'     pension institution filed one for them (integer).}
 #'   \item{total_income}{Total income; `NA` before 2023.}
+#'   \item{total_income_taxpayers}{Number of taxpayers with a total income (integer); `NA`
+#'     before 2023.}
 #'   \item{taxable_income}{Income subject to tax, after deductions.}
+#'   \item{taxable_income_taxpayers}{Number of taxpayers with a taxable income (integer).}
 #'   \item{net_tax}{Income tax due after tax credits.}
+#'   \item{net_tax_taxpayers}{Number of taxpayers with a net tax (integer).}
 #' }
 #' With a breakdown, it returns:
 #' \describe{
 #'   \item{income_class}{Ordered factor with the class of total income in euros:
 #'     `"0 or less"`, `"0-10000"`, `"10000-15000"`, `"15000-26000"`, `"26000-55000"`,
-#'     `"55000-75000"`, `"75000-120000"` and `"120000+"`.}
+#'     `"55000-75000"`, `"75000-120000"` and `"120000+"`. From 2023 a last category,
+#'     `"undisclosed"`, holds the total income that belongs to no published class.}
 #'   \item{income_source}{Factor with the source of income: `"employment"`,
 #'     `"pension"`, `"self_employment"`, `"business_ordinary"` and
 #'     `"business_simplified"` (sole proprietors with ordinary or simplified
@@ -636,7 +664,7 @@ istat_fragility <- function(by = "fragility_class", base = 2021) {
 #'   \item{taxpayers}{Number of taxpayers in the class or with that source (integer).}
 #'   \item{income}{Their total income, for classes, or their income from that source.}
 #'   \item{incomplete}{`TRUE` when values that the source hides for confidentiality, or
-#'     does not publish, are missing from the row.}
+#'     does not publish, are missing from the row. Always `FALSE` for `"undisclosed"`.}
 #' }
 #' At municipality level only, `before_split` is `TRUE` for Baranzate, Mappano,
 #' Misiliscemi and their municipalities of origin in years lacking separate data.

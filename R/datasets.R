@@ -145,7 +145,8 @@ S7::method(dataset_spec, income_class) <- function(x) {
   by <- intersect(x@by, dims)
   detail <- length(by) > 0
   list(title = "Income tax returns", years = 2002:2024, dims = dims, one_dim = TRUE,
-       values = if (detail) c("taxpayers", "income") else c("taxpayers", "total_income", "taxable_income", "net_tax"),
+       values = if (detail) c("taxpayers", "income") else c("taxpayers", "total_income", "total_income_taxpayers", "taxable_income",
+                                                            "taxable_income_taxpayers", "net_tax", "net_tax_taxpayers"),
        flag = "before_split", marks = if (detail) "incomplete",
        file = function(year) rep(paste0(if (detail) by[1] else "income_total", ".qs2"), length(year)))
 }

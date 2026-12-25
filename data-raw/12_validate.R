@@ -388,7 +388,8 @@ check_census("employment", c("employed", "unemployed", "retired", "student", "ho
 
 inc <- lapply(c(total = "total", class = "class", source = "source"), function(k) qs_read(file.path(out_dir, sprintf("income_%s.qs2", k))))
 rows <- n_mun * length(income_years)
-ok(nrow(inc$total) == rows && nrow(inc$class) == rows * 8 && nrow(inc$source) == rows * 7 &&
+# The category "undisclosed" is only in the years with total income, from 2023.
+ok(nrow(inc$total) == rows && nrow(inc$class) == rows * 8 + n_mun * sum(income_years >= 2023) && nrow(inc$source) == rows * 7 &&
      !anyDuplicated(inc$total, by = c("year", "municipality_code")) &&
      !anyDuplicated(inc$class, by = c("year", "municipality_code", "income_class")) &&
      !anyDuplicated(inc$source, by = c("year", "municipality_code", "income_source")),
@@ -397,6 +398,11 @@ new_codes <- c(15250L, 1316L, 81025L)
 ok(inc$total[is.na(taxpayers) | is.na(taxable_income) | is.na(net_tax), all(before_split & municipality_code %in% new_codes)] &&
      inc$total[year >= 2023, !anyNA(total_income)] && inc$total[year < 2023, all(is.na(total_income))],
    "income totals are missing only before a split, and total income before 2023")
+for (k in c("total_income", "taxable_income", "net_tax")) {
+  ok(inc$total[, all(is.na(get(k)) == is.na(get(paste0(k, "_taxpayers"))))] &&
+       inc$total[!is.na(get(k)), all(get(paste0(k, "_taxpayers")) <= taxpayers)],
+     paste("the taxpayers with", k, "are present with the amount and no more than all taxpayers"))
+}
 # Totals of all the rows of the source files, minus those without a municipality.
 ok(inc$total[, .(n = sum(taxpayers, na.rm = TRUE)), by = year][, n[year == 2002] == 39938515 &&
      n[year == 2008] == 41802902 - 207555 && n[year == 2024] == 42837963 - 5305], "taxpayers match the source files (2002, 2008, 2024)")
@@ -404,8 +410,29 @@ for (k in c("class", "source")) {
   ok(inc[[k]][, all(is.na(taxpayers) == is.na(income)) && all(incomplete[is.na(taxpayers) & !before_split])],
      paste("hidden values by", k, "are marked as incomplete"))
 }
-s <- inc$class[, .(n = sum(taxpayers, na.rm = TRUE), a = sum(income, na.rm = TRUE), incomplete = any(incomplete)), by = .(year, municipality_code)]
+s <- inc$class[income_class != "undisclosed", .(n = sum(taxpayers, na.rm = TRUE), a = sum(income, na.rm = TRUE), incomplete = any(incomplete)), by = .(year, municipality_code)]
 s <- inc$total[s, on = .(year, municipality_code)]
+# Total income without a published class, recomputed from the two files.
+u <- inc$class[income_class == "undisclosed"][s[year >= 2023], on = .(year, municipality_code)]
+ok(inc$class[income_class == "undisclosed", all(year >= 2023)] && identical(levels(inc$class$income_class)[9], "undisclosed") &&
+     u[, !anyNA(income) && !any(incomplete) && all(income == total_income - a) && all(taxpayers == total_income_taxpayers - n)],
+   "undisclosed income is total income minus the published classes, from 2023, for taxpayers and amounts")
+ok(u[, all(income >= 0 & taxpayers >= 0) && all((income == 0) == !i.incomplete) && all((taxpayers == 0) == !i.incomplete)],
+   "undisclosed income is never negative, and is zero exactly where no class is hidden")
+for (k in list("region_code", "province_code", character())) {
+  a <- inc$class[year >= 2023, .(a = sum(income, na.rm = TRUE), n = sum(taxpayers, na.rm = TRUE)), by = c("year", k)]
+  b <- inc$total[year >= 2023, .(b = sum(total_income), m = sum(total_income_taxpayers)), by = c("year", k)]
+  ok(a[b, on = c("year", k)][, all(a == b & n == m)],
+     paste("all the income classes add up to total income by", if (length(k)) sub("_code", "", k) else "year"))
+}
+# Averages of the MEF summary of 2024, rounded to ten euros.
+avg <- rbind(inc$total[year == 2024, .(area = "Italy", total_income, total_income_taxpayers, net_tax, net_tax_taxpayers)],
+             inc$total[year == 2024 & region_code %in% c(3, 18), .(area = fifelse(region_code == 3, "Lombardia", "Calabria"),
+                                                                 total_income, total_income_taxpayers, net_tax, net_tax_taxpayers)])
+avg <- avg[, .(income = round(sum(total_income) / sum(total_income_taxpayers), -1),
+               tax = round(sum(net_tax) / sum(net_tax_taxpayers), -1)), keyby = area]
+ok(identical(avg["Italy", income], 25820) && identical(avg["Italy", tax], 5790) && identical(avg["Lombardia", income], 30200) &&
+     identical(avg["Calabria", income], 19020), "average total income and net tax are those published by the MEF for 2024")
 # The amounts of the class "0 or less" are losses, and all the others are positive. This
 # class was not published in 2006 and 2007.
 low <- inc$class$income_class == "0 or less"
@@ -447,11 +474,12 @@ raw_income <- function(y) {
 r <- rbindlist(lapply(income_years, raw_income))
 r[item == "0 or less" & year == 2008, a := -a]
 p <- rbind(inc$class[, .(year, item = as.character(income_class), taxpayers, income)], inc$source[, .(year, item = as.character(income_source), taxpayers, income)],
-           melt(inc$total, id.vars = "year", measure.vars = c("taxpayers", "total_income", "taxable_income", "net_tax"), variable.name = "item",
-                value.name = "income", variable.factor = FALSE)[, taxpayers := NA_integer_])
+           rbindlist(lapply(c("taxpayers", "total_income", "taxable_income", "net_tax"), function(k) {
+             inc$total[, .(year, item = k, taxpayers = if (k == "taxpayers") NA_integer_ else get(paste0(k, "_taxpayers")), income = get(k))]
+           })))
 p <- p[, .(n = sum(taxpayers, na.rm = TRUE), a = sum(income, na.rm = TRUE)), by = .(year, item)]
 r <- p[r, on = .(year, item)]
-ok(nrow(r) == 18 * length(income_years) + 2 && r[, all(a == i.a)] && r[!item %in% c("taxpayers", "total_income", "taxable_income", "net_tax"), all(n == i.n)],
+ok(nrow(r) == 18 * length(income_years) + 2 && r[, all(a == i.a & n == i.n)],
    "taxpayers and amounts, in total and by class and source, match the source files in every year")
 
 # Billion euros published by the MEF in the yearly reports on tax returns, which include
@@ -486,7 +514,7 @@ message(sprintf("Taxpayers in an income class, over all taxpayers: from %.3f to 
                 min(s[, sum(n) / sum(taxpayers, na.rm = TRUE), by = year]$V1), max(s[, sum(n) / sum(taxpayers, na.rm = TRUE), by = year]$V1)))
 ok(s[!is.na(taxpayers), all(n <= taxpayers)] && all(s[, sum(n) / sum(taxpayers, na.rm = TRUE), by = year]$V1 > 0.96),
    "income classes cover no more than all taxpayers, and at least 96% of them")
-ok(s[incomplete == FALSE & year >= 2023, all(abs(a / total_income - 1) < 0.001)], "income classes add up to total income when no value is hidden")
+ok(s[incomplete == FALSE & year >= 2023, all(a == total_income & n == total_income_taxpayers)], "income classes add up to total income when no value is hidden")
 s <- d[, .(pop = sum(population_jan_1)), by = .(year, municipality_code)][s, on = .(year, municipality_code)]
 message(sprintf("Taxpayers per resident: from %.2f to %.2f", min(s$taxpayers / s$pop, na.rm = TRUE), max(s$taxpayers / s$pop, na.rm = TRUE)))
 ok(s[!is.na(taxpayers) & pop >= 500, all(taxpayers / pop > 0.25 & taxpayers / pop < 1.9)], "taxpayers are plausible compared with residents")

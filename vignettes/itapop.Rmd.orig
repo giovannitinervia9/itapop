@@ -408,31 +408,32 @@ with each other. See `?istat_fragility`.
 `mef_income()` uses income tax returns (IRPEF) published by the Italian
 Ministry of Economy and Finance (MEF), not ISTAT. `year` is the tax year in
 which the income was earned, and all amounts are in current euros (not adjusted
-for inflation). Without a breakdown, it returns `taxpayers`, `total_income`,
-`taxable_income` and `net_tax`. The example below divides total income by all
-taxpayers, by region, for 2024:
+for inflation). Without a breakdown, it returns `taxpayers`, then `total_income`,
+`taxable_income` and `net_tax`, each followed by the number of taxpayers who have
+it, such as `total_income_taxpayers`. The MEF divides each amount by this number,
+so the example below gives the published averages, by region, for 2024:
 
 ```{r income}
 get_itapop(mef_income(), years = 2024, geo_level = "region") |>
-  mutate(income_per_taxpayer = round(total_income / taxpayers)) |>
-  select(region_name, taxpayers, income_per_taxpayer) |>
-  arrange(desc(income_per_taxpayer))
+  mutate(average_income = round(total_income / total_income_taxpayers),
+         average_net_tax = round(net_tax / net_tax_taxpayers)) |>
+  select(region_name, total_income_taxpayers, average_income, average_net_tax) |>
+  arrange(desc(average_income))
 ```
 
-In 2024, total income per taxpayer is highest in Lombardia (29,421
-euros across 7,607,245 taxpayers), followed by Trentino-Alto Adige/Südtirol
-(27,978) and Emilia-Romagna (27,434), and lowest in Calabria (18,474 euros
-across 1,185,332 taxpayers), below Molise (19,889), Puglia (19,936) and Sicilia
-(19,958). These are not the averages published by the MEF, which are higher
-(30,200 euros in Lombardia and 19,020 in Calabria): the MEF divides total income
-by the taxpayers who have one, while `taxpayers` also counts those whose only
-income is subject to a substitute tax, such as the flat-rate scheme for the
-self-employed.
+In 2024, average total income is highest in Lombardia (30,202 euros across
+7,410,352 taxpayers), followed by Trentino-Alto Adige/Südtirol (28,553) and
+Emilia-Romagna (28,079), and lowest in Calabria (19,022 euros across 1,151,191
+taxpayers), below Molise (20,455), Puglia (20,468) and Sicilia (20,565). The MEF
+publishes them rounded to ten euros: 30,200 in Lombardia and 19,020 in Calabria. Dividing by
+`taxpayers` gives lower values (29,421 euros in Lombardia and 18,474 in
+Calabria), because it also counts those whose only income is subject to a
+substitute tax, such as the flat-rate scheme for the self-employed.
 
 Breakdowns by `"income_class"` and `"income_source"` are published
 separately and cannot be combined; either returns `taxpayers`, `income` and
-`incomplete`. The next example shows the eight income classes for the province
-of Milano in 2024:
+`incomplete`. The next example shows the income classes for the province of
+Milano in 2024:
 
 ```{r income-class}
 get_itapop(mef_income(by = "income_class"), years = 2024, province = "MI", geo_level = "province") |>
@@ -444,15 +445,18 @@ taxpayers (884,410) and income (31.85 billion euros), while `120000+` accounts
 for 57,015 taxpayers and 15.61 billion euros. The last two figures are too low,
 because the source hides this class in 50 of the 133 municipalities of the
 province: `incomplete` is `TRUE` for it, as for `0 or less` and `10000-15000`.
-The eight classes add up to 81.58 billion euros, 2.46 less than the total income
-of the province. Several caveats apply to `mef_income()`:
+The last category, `undisclosed`, holds what the source hides in all the classes:
+12,018 taxpayers and 2.46 billion euros. With it, the categories add up to the
+total income of the province, 84.04 billion euros. Several caveats apply to `mef_income()`:
 
-- `total_income` exists only from 2023 (`NA` earlier), and `taxable_income` is
-  not comparable over time because it follows each year's tax rules.
+- `total_income` and `total_income_taxpayers` exist only from 2023 (`NA` earlier),
+  and `taxable_income` is not comparable over time because it follows each year's
+  tax rules.
 - `incomplete` marks rows and sums that leave out values hidden for
   confidentiality (totals are unaffected).
 - From 2023 the source hides many more values in the highest income classes,
-  which are not comparable with earlier years above the municipal level.
+  which are not comparable with earlier years above the municipal level. The
+  category `undisclosed` exists only from 2023, and cannot be assigned to a class.
 - `taxpayers` must not be summed over `income_source` because one taxpayer can
   have several sources.
 - Baranzate, Mappano and Misiliscemi have separate data from 2006, 2016 and

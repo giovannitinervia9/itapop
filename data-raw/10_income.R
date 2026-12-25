@@ -1,7 +1,8 @@
 # 10_income.R -----------------------------------------------------------------------
 # Income tax returns by municipality of residence, tax years 2002-2024, from the open
 # data of the Ministry of Economy and Finance (MEF), Department of Finance. Writes:
-#   data-raw/output/income_total.qs2   taxpayers, total income, taxable income, net tax;
+#   data-raw/output/income_total.qs2   taxpayers, total income, taxable income and net tax,
+#                                      each with the number of taxpayers who have it;
 #   data-raw/output/income_class.qs2   taxpayers and total income by income class;
 #   data-raw/output/income_source.qs2  taxpayers and income by source of income.
 # Amounts are in current euros. Requires pkgload.
@@ -10,6 +11,9 @@
 # taxpayers. A blank is NA; when municipalities are summed, `incomplete` marks the
 # sums that leave out a blank. In 2009-2011 the source also leaves blank the zeros of
 # the sources of income, which cannot be told apart from the hidden values.
+#
+# From 2023, when total income is published, the taxpayers and the income of the hidden
+# classes are known as a whole: they are the category "undisclosed" of the income classes.
 
 source("data-raw/config.R")
 pkgload::load_all(".", quiet = TRUE)
@@ -18,6 +22,8 @@ classes <- c("0 or less" = "minore (o uguale )?(di|a) zero", "0-10000" = "da 0 a
              "15000-26000" = "da 15000 a 26000", "26000-55000" = "da 26000 a 55000", "55000-75000" = "da 55000 a 75000",
              "75000-120000" = "da 75000 a 120000", "120000+" = "oltre 120000")
 classes <- stats::setNames(paste("^reddito complessivo", classes), names(classes))
+residual <- "undisclosed"  # Total income that belongs to no published class.
+total_income_from <- 2023L # First year with total income.
 # Until 2005 income from self-employment is split into sections E-IA and E-IB. In 2002
 # and 2003 there is also a section E-II (about 100,000 taxpayers and 0.8 billion euros),
 # left out because it is not published later.
@@ -79,9 +85,13 @@ read_year <- function(y) {
                blank = parts[[1]]$blank | parts[[2]]$blank)
   }
   id <- data.table(year = y, code = as.integer(x[[code_col]]), name = x[["Denominazione Comune"]])
-  total <- data.table(id, taxpayers = to_number(x[[grep("^numero contribuenti", head)]]),
-                      total_income = if (y >= 2023) pair("^reddito complessivo -")$a else NA_real_,
-                      taxable_income = pair("^reddito imponibile -")$a, net_tax = pair("^imposta netta")$a)
+  total <- data.table(id, taxpayers = to_number(x[[grep("^numero contribuenti", head)]]))
+  patterns <- c(total_income = "^reddito complessivo -", taxable_income = "^reddito imponibile -", net_tax = "^imposta netta")
+  stopifnot(any(grepl(patterns[["total_income"]], head)) == (y >= total_income_from))
+  for (k in names(patterns)) {
+    v <- if (k == "total_income" && y < total_income_from) list(a = NA_real_, n = NA_real_) else pair(patterns[[k]])
+    set(total, j = c(k, paste0(k, "_taxpayers")), value = list(v$a, v$n))
+  }
   long <- function(patterns) rbindlist(lapply(names(patterns), function(k) data.table(id, category = k, pair(patterns[[k]]))))
   class <- fix_lowest_class(long(classes), y)
   source <- long(sources)
@@ -129,6 +139,8 @@ sum_or_na <- function(x) if (all(is.na(x))) NA_real_ else sum(x, na.rm = TRUE)
 
 finish <- function(dt, dims, values, grid, name) {
   dt <- dt[do.call(CJ, grid), on = names(grid)]
+  # The residual category has no rows in the years without total income.
+  if (name == "income_class") dt <- dt[income_class != residual | year >= total_income_from]
   dt[, before_split := FALSE]
   for (i in seq_len(nrow(fam))) {
     dt[municipality_code == fam$municipality_code[i] & year < fam$first[i], before_split := TRUE]
@@ -137,7 +149,8 @@ finish <- function(dt, dims, values, grid, name) {
     stopifnot(dt[is.na(incomplete), all(before_split & municipality_code %in% fam$new)])
     dt[is.na(incomplete), incomplete := FALSE]
   }
-  dt[, taxpayers := as.integer(taxpayers)]
+  counts <- grep("taxpayers$", values, value = TRUE)
+  dt[, (counts) := lapply(.SD, as.integer), .SDcols = counts]
   add_areas(dt, c(dims, values, "before_split"))
   setkeyv(dt, c("year", "municipality_code", dims))
   out <- file.path(out_dir, paste0(name, ".qs2"))
@@ -147,15 +160,30 @@ finish <- function(dt, dims, values, grid, name) {
 areas <- list(year = as.integer(income_years), municipality_code = targets)
 
 tot <- data$total[ids, on = c("year", "code", "name")]
-items <- c("taxpayers", "total_income", "taxable_income", "net_tax")
+items <- c("taxpayers", "total_income", "total_income_taxpayers", "taxable_income", "taxable_income_taxpayers",
+           "net_tax", "net_tax_taxpayers")
 tot <- tot[, lapply(.SD, sum_or_na), by = .(year, municipality_code), .SDcols = items]
 finish(tot, character(), items, areas, "income_total")
+
+# Total income minus the published classes, by municipality. In the source it is exactly
+# zero where no class is hidden, and positive elsewhere. Nothing is missing from this
+# category, so it is never incomplete.
+add_residual <- function(x) {
+  res <- x[year >= total_income_from, .(n = sum(taxpayers, na.rm = TRUE), a = sum(income, na.rm = TRUE), hidden = any(incomplete)),
+           by = .(year, municipality_code)]
+  res <- tot[year >= total_income_from][res, on = .(year, municipality_code)]
+  res <- res[, .(year, municipality_code, category = residual, taxpayers = total_income_taxpayers - n, income = total_income - a,
+                 incomplete = FALSE, hidden)]
+  stopifnot(!anyNA(res), res[hidden == FALSE, all(taxpayers == 0 & income == 0)], res[hidden == TRUE, all(taxpayers > 0 & income > 0)])
+  rbind(x, res[, !"hidden"])
+}
 
 for (k in c("class", "source")) {
   dim <- paste0("income_", k)
   x <- data[[k]][ids, on = c("year", "code", "name")]
   x <- x[, .(taxpayers = sum_or_na(n), income = sum_or_na(a), incomplete = any(blank)), by = .(year, municipality_code, category)]
-  lev <- names(if (k == "class") classes else sources)
+  if (k == "class") x <- add_residual(x)
+  lev <- if (k == "class") c(names(classes), residual) else names(sources)
   x[, category := factor(category, levels = lev, ordered = k == "class")]
   setnames(x, "category", dim)
   finish(x, dim, c("taxpayers", "income", "incomplete"),

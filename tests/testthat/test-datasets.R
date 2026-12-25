@@ -134,7 +134,8 @@ test_that("income is summed and hidden values are marked", {
   expect_identical(mun$taxpayers, c(20L, NA))
   expect_identical(tail(names(mun), 2), c("before_split", "incomplete"))
   tot <- get_itapop(mef_income(), 2022:2023, "national")
-  expect_identical(names(tot), c("year", "taxpayers", "total_income", "taxable_income", "net_tax"))
+  expect_identical(names(tot), c("year", "taxpayers", "total_income", "total_income_taxpayers", "taxable_income",
+                                      "taxable_income_taxpayers", "net_tax", "net_tax_taxpayers"))
   expect_identical(tot$total_income, c(NA, 4e9))
   expect_identical(get_itapop(mef_income, 2022:2023, "national"), tot)
 })

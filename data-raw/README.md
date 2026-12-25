@@ -199,6 +199,14 @@ estimated: the new municipality is `NA`, the parent retains the counts, and
   municipality of origin. For Mappano this is Caselle Torinese.
 - **Hidden values**: classes and sources with few taxpayers are blank in the source and
   `NA` in the files. `incomplete` marks the rows that contain or leave out a blank.
+- **Undisclosed income**: from 2023 the source publishes total income and the taxpayers
+  who have one, so `10_income.R` adds to the income classes the category `"undisclosed"`,
+  equal to the total minus the published classes. It is exactly zero in the
+  municipalities without blanks and positive in the others; the script stops otherwise.
+  Earlier years have no rows for it.
+- **Taxpayers of each item**: total income, taxable income and net tax are kept with the
+  number of taxpayers who have them, used by the MEF for its averages.
+  `12_validate.R` reproduces the averages published for 2024.
 
 ### Municipal fragility
 

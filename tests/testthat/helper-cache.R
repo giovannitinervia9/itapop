@@ -126,7 +126,9 @@ fake_income_class <- function(y = 2024L) {
 
 fake_income_total <- function() {
   data.table::data.table(year = 2022:2023, region_code = 3L, province_code = 215L, municipality_code = 15146L,
-                         taxpayers = c(15L, 16L), total_income = c(NA, 4e9), taxable_income = c(2e9, 3e9), net_tax = c(5e8, 6e8),
+                         taxpayers = c(15L, 16L), total_income = c(NA, 4e9), total_income_taxpayers = c(NA, 14L),
+                         taxable_income = c(2e9, 3e9), taxable_income_taxpayers = c(12L, 13L), net_tax = c(5e8, 6e8),
+                         net_tax_taxpayers = c(10L, 11L),
                          before_split = FALSE)
 }
 
